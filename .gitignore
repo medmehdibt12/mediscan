@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.pyc
+.env
+*.db
+data/raw/
+data/images/
+*.pt
+*.h5
+*.keras
+node_modules/
+.DS_Store
