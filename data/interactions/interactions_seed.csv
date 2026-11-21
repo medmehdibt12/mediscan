@@ -1,0 +1,12 @@
+dci_a,dci_b,severity,message
+warfarine,ibuprofène,majeure,Risque accru de saignement
+warfarine,diclofénac,majeure,Risque accru de saignement
+warfarine,acide acétylsalicylique,majeure,Risque accru de saignement
+warfarine,paracétamol,modérée,Effet anticoagulant renforcé en cas d'usage prolongé à forte dose
+simvastatine,clarithromycine,majeure,Risque de rhabdomyolyse (atteinte musculaire grave)
+méthotrexate,ibuprofène,majeure,Toxicité accrue du méthotrexate
+méthotrexate,diclofénac,majeure,Toxicité accrue du méthotrexate
+ramipril,spironolactone,majeure,Risque d'hyperkaliémie
+ramipril,ibuprofène,modérée,Risque d'atteinte rénale et baisse d'efficacité du traitement
+ibuprofène,acide acétylsalicylique,modérée,Risque digestif accru et baisse de l'effet antiagrégant de l'aspirine
+clopidogrel,oméprazole,modérée,Efficacité du clopidogrel pouvant être diminuée
