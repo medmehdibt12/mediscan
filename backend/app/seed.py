@@ -12,7 +12,7 @@ def run():
     db = SessionLocal()
     try:
         if db.query(models.Drug).count() == 0:
-            df = pd.read_csv(ROOT / "data" / "drugs" / "drugs_seed.csv", encoding="utf-8")
+            df = pd.read_csv(ROOT / "data" / "drugs" / "drugs_v1.csv", encoding="utf-8")
             for r in df.itertuples():
                 db.add(models.Drug(
                     brand_name=r.brand_name,
@@ -24,7 +24,7 @@ def run():
                 ))
 
         if db.query(models.Interaction).count() == 0:
-            df = pd.read_csv(ROOT / "data" / "interactions" / "interactions_seed.csv", encoding="utf-8")
+            df = pd.read_csv(ROOT / "data" / "interactions" / "interactions_v1.csv", encoding="utf-8")
             for r in df.itertuples():
                 db.add(models.Interaction(
                     dci_a=r.dci_a.strip().lower(),

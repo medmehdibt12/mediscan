@@ -10,3 +10,4 @@ data/images/
 *.keras
 node_modules/
 .DS_Store
+data/interactions/ddinter/

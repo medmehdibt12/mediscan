@@ -1,0 +1,53 @@
+brand_name,dci,strength,form,therapeutic_class,max_daily_mg
+Doliprane 1000mg,paracétamol,1000 mg,comprimé,antalgique,4000
+Efferalgan 500mg,paracétamol,500 mg,comprimé effervescent,antalgique,4000
+Aspegic 500mg,acide acétylsalicylique,500 mg,sachet,antalgique,3000
+Advil 400mg,ibuprofène,400 mg,comprimé,AINS,1200
+Voltarène 50mg,diclofénac,50 mg,comprimé,AINS,150
+Clamoxyl 1g,amoxicilline,1 g,comprimé,antibiotique,3000
+Klacid 500mg,clarithromycine,500 mg,comprimé,antibiotique,1000
+Coumadine 5mg,warfarine,5 mg,comprimé,anticoagulant,
+Zocor 20mg,simvastatine,20 mg,comprimé,statine,40
+Mopral 20mg,oméprazole,20 mg,gélule,inhibiteur de la pompe à protons,40
+Plavix 75mg,clopidogrel,75 mg,comprimé,antiagrégant,75
+Glucophage 850mg,metformine,850 mg,comprimé,antidiabétique,3000
+Triatec 5mg,ramipril,5 mg,comprimé,IEC,10
+Aldactone 25mg,spironolactone,25 mg,comprimé,diurétique,100
+Spasfon 80mg,phloroglucinol,80 mg,comprimé,antispasmodique,
+Methotrexate 2.5mg,méthotrexate,2.5 mg,comprimé,immunosuppresseur,
+Paracétamol 500mg,paracétamol,500 mg,comprimé,antalgique,
+Ibuprofène 200mg,ibuprofène,200 mg,comprimé,AINS,
+Kétoprofène 100mg,kétoprofène,100 mg,comprimé,AINS,
+Naproxène 500mg,naproxène,500 mg,comprimé,AINS,
+Tramadol 50mg,tramadol,50 mg,gélule,antalgique,
+Aspirine 100mg,acide acétylsalicylique,100 mg,comprimé,antiagrégant,
+Amoxicilline 500mg,amoxicilline,500 mg,gélule,antibiotique,
+Azithromycine 500mg,azithromycine,500 mg,comprimé,antibiotique,
+Ciprofloxacine 500mg,ciprofloxacine,500 mg,comprimé,antibiotique,
+Céfixime 200mg,céfixime,200 mg,comprimé,antibiotique,
+Doxycycline 100mg,doxycycline,100 mg,comprimé,antibiotique,
+Métronidazole 500mg,métronidazole,500 mg,comprimé,antibiotique,
+Ésoméprazole 40mg,ésoméprazole,40 mg,comprimé,inhibiteur de la pompe à protons,
+Pantoprazole 40mg,pantoprazole,40 mg,comprimé,inhibiteur de la pompe à protons,
+Dompéridone 10mg,dompéridone,10 mg,comprimé,antiémétique,
+Métoclopramide 10mg,métoclopramide,10 mg,comprimé,antiémétique,
+Lopéramide 2mg,lopéramide,2 mg,gélule,antidiarrhéique,
+Amlodipine 5mg,amlodipine,5 mg,comprimé,inhibiteur calcique,
+Périndopril 5mg,périndopril,5 mg,comprimé,IEC,
+Bisoprolol 5mg,bisoprolol,5 mg,comprimé,bêtabloquant,
+Aténolol 50mg,aténolol,50 mg,comprimé,bêtabloquant,
+Losartan 50mg,losartan,50 mg,comprimé,sartan,
+Valsartan 80mg,valsartan,80 mg,comprimé,sartan,
+Atorvastatine 20mg,atorvastatine,20 mg,comprimé,statine,
+Furosémide 40mg,furosémide,40 mg,comprimé,diurétique,
+Gliclazide 60mg,gliclazide,60 mg,comprimé,antidiabétique,
+Glimépiride 2mg,glimépiride,2 mg,comprimé,antidiabétique,
+Sitagliptine 100mg,sitagliptine,100 mg,comprimé,antidiabétique,
+Metformine 500mg,metformine,500 mg,comprimé,antidiabétique,
+Lévothyroxine 100µg,lévothyroxine,100 µg,comprimé,hormone thyroïdienne,
+Montélukast 10mg,montélukast,10 mg,comprimé,antiasthmatique,
+Cétirizine 10mg,cétirizine,10 mg,comprimé,antihistaminique,
+Loratadine 10mg,loratadine,10 mg,comprimé,antihistaminique,
+Prednisolone 20mg,prednisolone,20 mg,comprimé,corticoïde,
+Prednisone 5mg,prednisone,5 mg,comprimé,corticoïde,
+Salbutamol 100µg,salbutamol,100 µg/dose,aérosol doseur,bronchodilatateur,
