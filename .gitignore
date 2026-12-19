@@ -1,13 +1,69 @@
+
+# Python
 venv/
+.venv/
+env/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environment
 .env
+.env.*
+!.env.example
+
+# Database
 *.db
+
+# Datasets
 data/raw/
 data/images/
+data/dataset_v2/
+data/interactions/ddinter/
+data/drugs/
+data/prescriptions/
+dataset_v2.zip
+*.zip
+
+# Generated results
+results/
+results_dataset_54med/
+
+# AI models
 *.pt
+*.pth
 *.h5
 *.keras
+*.onnx
+*.ckpt
+*.safetensors
+
+# Node.js
 node_modules/
+
+# IDE
+.vscode/
+.idea/
+
+# Existing exclusions
 .DS_Store
 data/interactions/ddinter/
+
+# IDE
+.vscode/
+.idea/
+
+# System
+.DS_Store
+Thumbs.db
+
+# AI model weights
+*.safetensors
+*.pth
+*.pt
+*.onnx
+*.bin
+
+# Model archives
+backend/models/**/*.zip

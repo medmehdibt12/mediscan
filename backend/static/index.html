@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MediScan : assistant d’ordonnances</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f4f6fa;
+            --card: #fff;
+            --txt: #1b2430;
+            --mut: #5a6677;
+            --bd: #d9e0ea;
+            --btn: #1565c0;
+            --dg: #b71c1c;
+            --dgbg: #fdecea;
+            --wn: #8a5300;
+            --wnbg: #fff3dc;
+            --in: #0d47a1;
+            --inbg: #e7f0fb;
+            --ok: #1b5e20;
+            --okbg: #e6f4e7
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root {
+                --bg: #0f141b;
+                --card: #171f29;
+                --txt: #e7ecf3;
+                --mut: #9aa6b6;
+                --bd: #2b3745;
+                --btn: #1e6fd0;
+                --dg: #ffb4ab;
+                --dgbg: #3b1e1e;
+                --wn: #ffd08a;
+                --wnbg: #3a2d16;
+                --in: #a9cdff;
+                --inbg: #1a2b41;
+                --ok: #a5d6a7;
+                --okbg: #1b3220
+            }
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--txt);
+            line-height: 1.45
+        }
+
+        header {
+            background: #0d47a1;
+            color: #fff;
+            padding: 18px 24px
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 22px
+        }
+
+        header p {
+            margin: 4px 0 0;
+            font-size: 14px;
+            opacity: .92
+        }
+
+        main {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 12px 16px 40px
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-radius: 12px;
+            padding: 18px;
+            margin: 16px 0
+        }
+
+        .card h2 {
+            margin: 0 0 12px;
+            font-size: 17px
+        }
+
+        .step {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            text-align: center;
+            border-radius: 50%;
+            background: var(--btn);
+            color: #fff;
+            font-size: 13px;
+            margin-right: 8px
+        }
+
+        .notice {
+            margin-top: 16px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: var(--inbg);
+            color: var(--in);
+            font-size: 14px
+        }
+
+        .hint {
+            color: var(--mut);
+            font-size: 14px;
+            margin: 0 0 10px
+        }
+
+        .btn {
+            background: var(--btn);
+            color: #fff;
+            border: 0;
+            border-radius: 8px;
+            padding: 9px 16px;
+            font-size: 15px;
+            cursor: pointer;
+            margin: 6px 6px 6px 0
+        }
+
+        .btn.secondary {
+            background: transparent;
+            color: var(--btn);
+            border: 1px solid var(--btn)
+        }
+
+        .btn:disabled {
+            opacity: .5;
+            cursor: wait
+        }
+
+        input {
+            font: inherit;
+            color: var(--txt);
+            background: var(--bg);
+            border: 1px solid var(--bd);
+            border-radius: 6px;
+            padding: 7px 9px;
+            width: 100%
+        }
+
+        input[type=file] {
+            width: auto;
+            border: 0;
+            background: transparent
+        }
+
+        input.warn {
+            border-color: #e08a00;
+            background: var(--wnbg)
+        }
+
+        .status {
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--mut)
+        }
+
+        .status.err {
+            color: var(--dg)
+        }
+
+        .status.ok {
+            color: var(--ok)
+        }
+
+        #preview {
+            max-width: 100%;
+            max-height: 340px;
+            margin-top: 10px;
+            border: 1px solid var(--bd);
+            border-radius: 8px
+        }
+
+        .scroll {
+            overflow-x: auto
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 720px
+        }
+
+        th {
+            text-align: left;
+            font-size: 13px;
+            color: var(--mut);
+            padding: 4px 6px
+        }
+
+        td {
+            padding: 5px 6px;
+            vertical-align: top
+        }
+
+        td:first-child {
+            min-width: 240px
+        }
+
+        .lu {
+            font-size: 12px;
+            color: var(--mut);
+            margin-top: 3px
+        }
+
+        .badge {
+            font-size: 13px;
+            padding: 4px 8px;
+            border-radius: 6px
+        }
+
+        .badge.warn {
+            background: var(--wnbg);
+            color: var(--wn)
+        }
+
+        .badge.ok {
+            background: var(--okbg);
+            color: var(--ok)
+        }
+
+        .icon {
+            background: transparent;
+            border: 0;
+            color: var(--mut);
+            font-size: 16px;
+            cursor: pointer
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px
+        }
+
+        label {
+            font-size: 14px;
+            color: var(--mut)
+        }
+
+        label input {
+            margin-top: 4px
+        }
+
+        .banner {
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            margin-bottom: 12px
+        }
+
+        .banner.danger {
+            background: var(--dgbg);
+            color: var(--dg)
+        }
+
+        .banner.warn {
+            background: var(--wnbg);
+            color: var(--wn)
+        }
+
+        .banner.info {
+            background: var(--inbg);
+            color: var(--in)
+        }
+
+        .banner.ok {
+            background: var(--okbg);
+            color: var(--ok)
+        }
+
+        .alert {
+            border-left: 5px solid;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin: 8px 0
+        }
+
+        .alert.danger {
+            background: var(--dgbg);
+            border-color: var(--dg)
+        }
+
+        .alert.attention {
+            background: var(--wnbg);
+            border-color: #e08a00
+        }
+
+        .alert.info {
+            background: var(--inbg);
+            border-color: var(--in)
+        }
+
+        .alert-meds {
+            font-size: 14px;
+            color: var(--mut);
+            margin: 2px 0 4px
+        }
+
+        h3 {
+            margin: 18px 0 8px;
+            font-size: 16px
+        }
+
+        .slot {
+            display: flex;
+            gap: 12px;
+            padding: 7px 0;
+            border-bottom: 1px solid var(--bd)
+        }
+
+        .time {
+            font-weight: 700;
+            min-width: 56px
+        }
+
+        details {
+            margin-top: 14px
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 600
+        }
+
+        footer {
+            text-align: center;
+            color: var(--mut);
+            font-size: 13px;
+            padding: 10px
+        }
+
+        @media print {
+            .noprint {
+                display: none !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="noprint">
+        <h1>MediScan</h1>
+        <p>Lecture d’ordonnance, vérification de sécurité et planning de prises</p>
+    </header>
+    <main>
+        <div class="notice noprint">MediScan est une aide à la décision : il ne remplace ni un médecin ni un pharmacien.
+            L’image envoyée est analysée en mémoire et n’est jamais enregistrée.</div>
+
+        <section class="card noprint">
+            <h2><span class="step">1</span>Ordonnance</h2>
+            <input type="file" id="file" accept="image/*">
+            <button class="btn" id="btnScan" type="button">Lire l’ordonnance</button>
+            <button class="btn secondary" id="btnManual" type="button">Saisie manuelle</button>
+            <div id="status" class="status" role="status"></div>
+            <img id="preview" alt="Aperçu de l’ordonnance" hidden>
+        </section>
+
+        <section class="card noprint" id="cardConfirm" hidden>
+            <h2><span class="step">2</span>Vérifiez les médicaments</h2>
+            <p class="hint">Corrigez les erreurs de lecture. Les champs en orange sont illisibles ou à confirmer.
+                Choisissez le nom du médicament dans la liste proposée.</p>
+            <div class="scroll">
+                <table id="tbl">
+                    <thead>
+                        <tr>
+                            <th>Médicament</th>
+                            <th>Dose</th>
+                            <th>Fréquence</th>
+                            <th>Durée</th>
+                            <th>État</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <button class="btn secondary" id="btnAdd" type="button">+ Ajouter un médicament</button>
+            <datalist id="drugs"></datalist>
+        </section>
+
+        <section class="card noprint" id="cardPatient" hidden>
+            <h2><span class="step">3</span>Patient et horaires</h2>
+            <div class="grid">
+                <label>Allergies (substances actives, séparées par des virgules)<input id="allergies"
+                        placeholder="ex. amoxicilline, ibuprofène"></label>
+                <label>Réveil<input id="wake" type="time" value="08:00"></label>
+                <label>Coucher<input id="bed" type="time" value="22:00"></label>
+                <label>Début du traitement<input id="start" type="date"></label>
+            </div>
+            <button class="btn" id="btnAnalyze" type="button">Analyser l’ordonnance</button>
+        </section>
+
+        <section class="card" id="cardResults" hidden>
+            <h2><span class="step noprint">4</span>Résultat</h2>
+            <div id="results"></div>
+        </section>
+    </main>
+    <footer class="noprint">MediScan est un projet pédagogique. Interactions : DDInter (CC BY-NC-SA 4.0).</footer>
+
+    <script>
+        const $ = (s) => document.querySelector(s);
+
+        function el(tag, props = {}, ...kids) {
+            const e = document.createElement(tag);
+            for (const [k, v] of Object.entries(props)) {
+                if (k === "class") e.className = v;
+                else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+                else e.setAttribute(k, v);
+            }
+            for (const c of kids) { if (c !== null && c !== undefined) e.append(c); }
+            return e;
+        }
+
+        const FIELDS = ["dose", "frequence", "duree"];
+        let rows = [];
+
+        function newRow(m = {}) {
+            return {
+                nom: m.nom || "", nom_lu: m.nom_lu || "",
+                dose: m.dose || "", frequence: m.frequence || "", duree: m.duree || "",
+                orig_nom: m.nom || "", orig_flag: !!m.a_confirmer, note: m.note || ""
+            };
+        }
+
+        function stillFlagged(r) { return r.orig_flag && r.nom.trim() === r.orig_nom; }
+
+        const PATTERNS = {
+                dose: /^\d+\s*\p{L}.*$/u,
+                frequence: /^(\d+\s*fois\s*\/\s*jour|matin et soir|le matin|le soir)$/i,
+                duree: /^\d+\s*(jours?|semaines?|mois)$/i
+            };
+
+            function fieldBad(key, v) {
+                v = v.trim();
+                return !v || v.includes("?") || !PATTERNS[key].test(v);
+            }
+
+            function rowState(r) {
+                const msgs = [];
+                if (!r.nom.trim()) msgs.push("Nom à choisir");
+                else if (stillFlagged(r)) msgs.push(r.note || "À vérifier");
+                if (FIELDS.some((f) => fieldBad(f, r[f]))) msgs.push("Champ à compléter ou format non reconnu");
+                return msgs;
+            }
+
+        function setStatus(msg, kind = "") {
+            const s = $("#status"); s.textContent = msg; s.className = "status " + kind;
+        }
+
+        function renderRows() {
+            const tb = $("#tbl tbody");
+            tb.replaceChildren();
+            rows.forEach((r, i) => {
+                const badge = el("div", { class: "badge" });
+                const inputs = [];
+                const refresh = () => {
+                    const msgs = rowState(r);
+                    badge.className = "badge " + (msgs.length ? "warn" : "ok");
+                    badge.textContent = msgs.length ? msgs.join(" · ") : "OK";
+                    inputs.forEach(([key, input]) => {
+                        const bad = key === "nom" ? !r.nom.trim() : fieldBad(key, r[key]);
+                        input.classList.toggle("warn", bad);
+                    });
+                };
+                const mk = (key, extra = {}) => {
+                    const input = el("input", { type: "text", ...extra });
+                    input.value = r[key];
+                    input.addEventListener("input", () => { r[key] = input.value; refresh(); });
+                    inputs.push([key, input]);
+                    return input;
+                };
+                const nameCell = el("td", {}, mk("nom", { list: "drugs", placeholder: "Nom du médicament" }),
+                    r.nom_lu ? el("div", { class: "lu" }, "Lu : " + r.nom_lu) : null);
+                tb.append(el("tr", {},
+                    nameCell,
+                    el("td", {}, mk("dose")), el("td", {}, mk("frequence")), el("td", {}, mk("duree")),
+                    el("td", {}, badge),
+                    el("td", {}, el("button", {
+                        class: "icon", type: "button", title: "Supprimer",
+                        onclick: () => { rows.splice(i, 1); renderRows(); }
+                    }, "✕"))));
+                refresh();
+            });
+        }
+
+        function showConfirm() {
+            $("#cardConfirm").hidden = false;
+            $("#cardPatient").hidden = false;
+            if (!$("#start").value) $("#start").value = new Date().toLocaleDateString("en-CA");
+            renderRows();
+        }
+
+        async function loadDrugs() {
+            try {
+                const list = await (await fetch("/drugs")).json();
+                const dl = $("#drugs");
+                list.forEach((d) => dl.append(el("option", { value: d.brand_name })));
+            } catch (e) { /* la liste de choix est facultative */ }
+        }
+
+        function errorText(e) {
+            if (typeof e.detail === "string") return e.detail;
+            return "Erreur de requête";
+        }
+
+        $("#btnScan").addEventListener("click", async () => {
+            const f = $("#file").files[0];
+            if (!f) { setStatus("Choisissez d’abord une image.", "err"); return; }
+            const prev = $("#preview");
+            prev.src = URL.createObjectURL(f);
+            prev.hidden = false;
+            $("#btnScan").disabled = true;
+            setStatus("Lecture en cours… La première lecture peut durer 30 secondes.");
+            try {
+                const fd = new FormData();
+                fd.append("file", f);
+                const r = await fetch("/prescriptions/scan", { method: "POST", body: fd });
+                if (!r.ok) throw new Error(errorText(await r.json().catch(() => ({}))));
+                const data = await r.json();
+                rows = data.medicaments.map(newRow);
+                showConfirm();
+                setStatus(rows.length
+                    ? rows.length + " ligne(s) détectée(s). Vérifiez-les à l’étape 2."
+                    : "Aucun médicament détecté : ajoutez-les manuellement.", rows.length ? "ok" : "err");
+            } catch (e) {
+                setStatus("Échec : " + e.message, "err");
+            } finally {
+                $("#btnScan").disabled = false;
+            }
+        });
+
+        $("#btnManual").addEventListener("click", () => {
+            rows = [newRow(), newRow()];
+            showConfirm();
+            setStatus("Saisie manuelle : remplissez les lignes à l’étape 2.");
+        });
+
+        $("#btnAdd").addEventListener("click", () => { rows.push(newRow()); renderRows(); });
+
+        const TYPES = {
+            doublon: "Doublon de substance", interaction: "Interaction", dose_max: "Dose maximale",
+            pas_de_donnees: "Pas de données", a_confirmer: "À confirmer",
+            dose_non_verifiable: "Dose non vérifiable", allergie: "Allergie"
+        };
+        const LEVELS = { danger: "Danger", attention: "Attention", info: "Information" };
+        const BANNERS = {
+            danger: ["danger", "Alertes importantes : demandez l’avis d’un pharmacien ou d’un médecin avant de prendre ces médicaments."],
+            attention: ["warn", "Points à vérifier avant de commencer le traitement."],
+            info: ["info", "Informations à lire. Aucune alerte majeure détectée dans notre base."],
+            aucun: ["ok", "Aucune alerte détectée dans notre base. Cela ne garantit pas l’absence de risque : en cas de doute, demandez conseil à un pharmacien."]
+        };
+
+        function fmtDate(s) {
+            return new Date(s + "T00:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+        }
+
+        function groupBy(arr, keyFn) {
+            const m = new Map();
+            arr.forEach((x) => { const k = keyFn(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
+            return m;
+        }
+
+        function renderResults(d) {
+            const box = $("#results");
+            box.replaceChildren();
+            const [cls, txt] = BANNERS[d.niveau_max] || BANNERS.aucun;
+            box.append(el("div", { class: "banner " + cls }, txt));
+
+            d.alertes.forEach((a) => {
+                box.append(el("div", { class: "alert " + a.niveau },
+                    el("strong", {}, (LEVELS[a.niveau] || a.niveau) + " · " + (TYPES[a.type] || a.type)),
+                    el("div", { class: "alert-meds" }, a.medicaments.join(", ")),
+                    el("div", {}, a.message)));
+            });
+
+            const today = d.aujourdhui || [];
+            box.append(el("h3", {}, today.length ? "Planning du " + fmtDate(today[0].date) : "Planning du premier jour"));
+            if (!today.length) box.append(el("p", { class: "hint" }, "Aucune prise prévue ce jour-là."));
+            groupBy(today, (p) => p.heure).forEach((items, heure) => {
+                box.append(el("div", { class: "slot" }, el("span", { class: "time" }, heure),
+                    el("span", {}, items.map((p) => p.medicament + " (" + p.dose + ")").join(" · "))));
+            });
+
+            if (d.planning.length) {
+                const det = el("details", {}, el("summary", {}, "Planning complet (" + d.planning.length + " prises)"));
+                groupBy(d.planning, (p) => p.date).forEach((items, date) => {
+                    det.append(el("h3", {}, fmtDate(date)));
+                    items.forEach((p) => det.append(el("div", { class: "slot" }, el("span", { class: "time" }, p.heure),
+                        el("span", {}, p.medicament + " (" + p.dose + ")"))));
+                });
+                box.append(det);
+            }
+
+            if (d.non_planifies.length) {
+                box.append(el("h3", {}, "Médicaments non planifiés"));
+                d.non_planifies.forEach((n) => box.append(el("p", {}, n.medicament + " : " + n.raison)));
+            }
+
+            box.append(el("p", { class: "hint" }, d.avertissement));
+            box.append(el("button", { class: "btn secondary noprint", type: "button", onclick: () => window.print() }, "Imprimer"));
+        }
+
+        $("#btnAnalyze").addEventListener("click", async () => {
+            const meds = rows.filter((r) => r.nom.trim() || r.nom_lu).map((r) => ({
+                nom: r.nom.trim() || null,
+                nom_lu: r.nom_lu || null,
+                dose: r.dose.trim() || null,
+                frequence: r.frequence.trim() || null,
+                duree: r.duree.trim() || null,
+                a_confirmer: stillFlagged(r),
+                note: stillFlagged(r) ? (r.note || null) : null
+            }));
+            if (!meds.length) { setStatus("Ajoutez au moins un médicament.", "err"); return; }
+
+            const body = {
+                medicaments: meds,
+                patient: {
+                    allergies: $("#allergies").value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+                    reveil: $("#wake").value || "08:00",
+                    coucher: $("#bed").value || "22:00"
+                },
+                debut: $("#start").value || null
+            };
+
+            $("#btnAnalyze").disabled = true;
+            try {
+                const r = await fetch("/prescriptions/analyze", {
+                    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+                });
+                if (!r.ok) throw new Error(errorText(await r.json().catch(() => ({}))));
+                renderResults(await r.json());
+                $("#cardResults").hidden = false;
+                $("#cardResults").scrollIntoView({ behavior: "smooth" });
+            } catch (e) {
+                setStatus("Échec de l’analyse : " + e.message, "err");
+            } finally {
+                $("#btnAnalyze").disabled = false;
+            }
+        });
+
+        loadDrugs();
+    </script>
+</body>
+
+</html>
