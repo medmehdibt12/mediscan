@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from .. import models
 from ..extraction import FIELDS
-from . import catalog
+from . import catalog, products
 
 DISCLAIMER = (
     "MediScan est une aide à la décision : il ne remplace ni un médecin ni un pharmacien. "
@@ -15,6 +15,7 @@ DISCLAIMER = (
 
 
 def create_scan(db: Session, user: models.User, result: dict) -> models.ScanSession:
+    products.annotate_items(db, user, result["items"])          # rapproche des produits personnels de l'utilisateur
     scan = models.ScanSession(
         user_id=user.id, status="needs_review", engine=result["engine"],
         page_count=len(result["quality"]), quality=result["quality"], ocr_lines=result["ocr"])
@@ -35,7 +36,7 @@ def create_scan(db: Session, user: models.User, result: dict) -> models.ScanSess
 def effective(item: models.ExtractedMedication) -> dict:
     """Valeurs retenues : la correction de l'utilisateur prime sur la lecture automatique."""
     c = item.corrections or {}
-    out = {"drug_name": c.get("drug_name") or item.drug_name}
+    out = {"drug_name": c.get("drug_name") or item.drug_name, "perso": bool(c.get("perso"))}
     for f in FIELDS:
         out[f] = c[f] if f in c else item.fields.get(f, {}).get("value")
     return out
@@ -84,7 +85,7 @@ def _clean(v: str | None) -> str | None:
     return None if not v or v.startswith("?") else v
 
 
-def correct_item(db: Session, scan, item_id: int, payload) -> models.ExtractedMedication:
+def correct_item(db: Session, user: models.User, scan, item_id: int, payload) -> models.ExtractedMedication:
     if scan.status == "confirmed":
         raise HTTPException(409, "Scan déjà confirmé.")
     item = _get_item(scan, item_id)
@@ -92,10 +93,23 @@ def correct_item(db: Session, scan, item_id: int, payload) -> models.ExtractedMe
         raise HTTPException(409, "Médicament déjà confirmé.")
     changes = payload.model_dump(exclude_unset=True)
     corr = dict(item.corrections or {})
-    if "drug_name" in changes and changes["drug_name"]:
-        if catalog.get_drug(db, changes["drug_name"]) is None:
-            raise HTTPException(422, "Ce médicament n'existe pas dans la base : choisissez un nom proposé.")
-        corr["drug_name"] = changes["drug_name"]
+    if changes.get("custom_name"):
+        # produit hors catalogue : l'utilisateur le nomme lui-même ; il est enregistré dans SES produits, non vérifié
+        if catalog.get_drug(db, changes["custom_name"]) is not None:
+            raise HTTPException(422, "Ce nom existe déjà dans la base : choisissez-le dans les propositions.")
+        prod = products.create_product(db, user, changes["custom_name"], changes.get("category") or "autre",
+                                       changes.get("composition"), source="ordonnance")
+        corr["drug_name"], corr["perso"] = prod.name, True
+    elif "drug_name" in changes and changes["drug_name"]:
+        if catalog.get_drug(db, changes["drug_name"]) is not None:
+            corr["drug_name"] = changes["drug_name"]
+            corr.pop("perso", None)
+        elif products.get_product(db, user, changes["drug_name"]) is not None:
+            corr["drug_name"] = products.get_product(db, user, changes["drug_name"]).name
+            corr["perso"] = True
+        else:
+            raise HTTPException(422, "Ce médicament n'existe pas dans la base : choisissez un nom proposé, "
+                                     "ou enregistrez-le comme produit personnel (custom_name).")
     for f in FIELDS:
         if f in changes:
             corr[f] = _clean(changes[f])
@@ -119,10 +133,16 @@ def confirm_items(db: Session, user: models.User, scan, item_ids: list[int], sta
             raise HTTPException(409, f"Le médicament {iid} est déjà traité.")
         eff = effective(item)
         drug = catalog.get_drug(db, eff["drug_name"]) if eff["drug_name"] else None
-        if drug is None:
-            raise HTTPException(422, f"Médicament {iid} : le nom n'est pas reconnu, choisissez-le avant de confirmer.")
+        prod = None if drug is not None or not eff["drug_name"] else products.get_product(db, user, eff["drug_name"])
+        if drug is None and prod is None:
+            raise HTTPException(422, f"Médicament {iid} : le nom n'est pas reconnu, choisissez-le "
+                                     "(ou enregistrez-le comme produit personnel) avant de confirmer.")
+        # produit personnel : « dci » = composition saisie si elle existe (jamais inventée), sinon le nom ; aucune donnée d'interaction
         med = models.UserMedication(
-            user_id=user.id, scan_id=scan.id, drug_name=drug.brand_name, dci=drug.dci.strip().lower(),
+            user_id=user.id, scan_id=scan.id,
+            drug_name=drug.brand_name if drug else prod.name,
+            dci=drug.dci.strip().lower() if drug else (prod.composition or prod.name).strip().lower()[:255],
+            catalog_status="catalogue" if drug else "personnel",
             dose=eff["dose"], frequence=eff["frequence"], duree=eff["duree"], start_date=start or date.today())
         db.add(med)
         item.status = "confirmed"

@@ -4,6 +4,8 @@ prescription (signature, tampon, ombre de bord) sont repérées et exclues de la
 Sans modèle : morphologie mathématique OpenCV. Sert (1) de détecteur de secours quand EasyOCR n'est pas là,
 (2) à classer les zones trouvées par EasyOCR. Les règles sont des heuristiques (voir tests/test_zones.py) : elles ne
 remplacent pas un vrai classifieur entraîné sur ordonnances annotées."""
+import os
+
 import cv2
 import numpy as np
 
@@ -102,3 +104,87 @@ def segment(img) -> list[dict]:
     ref = reference_height(lines)
     zs = [{"box": b, **classify(img, b, ref)} for b in lines + tall]
     return sorted(zs, key=lambda z: (z["box"][1], z["box"][0]))
+
+
+COLUMN_GAP = 2.5          # un vide horizontal de plus de 2,5 hauteurs de caractère = changement de colonne (un espace entre mots : ~0,3)
+
+
+def split_columns(img, box, gap: float = COLUMN_GAP) -> list[list[int]]:
+    """Découpe une ligne en colonnes séparées par un grand vide (ex. consigne à gauche, « QSP 8 jours » / « AR 3 fois » dans la
+    marge de droite). Chaque colonne est lue séparément : un modèle entraîné sur des lignes continues lit mal ou abandonne
+    après un grand vide. Renvoie [box] si la ligne est d'un seul tenant."""
+    x1, y1, x2, y2 = box
+    mask = _ink_mask(img[y1:y2, x1:x2])
+    rows = np.flatnonzero((mask > 0).any(axis=1))
+    if rows.size == 0:
+        return [list(box)]
+    hmed = max(0.8 * float(rows[-1] - rows[0] + 1), 4.0)     # hauteur de caractère ~ étendue verticale de l'encre de la ligne
+    ink = (mask > 0).any(axis=0)
+    segs, start, blank = [], None, 0
+    for i, v in enumerate(ink):
+        if v:
+            if start is None:
+                start = i
+            blank = 0
+        elif start is not None:
+            blank += 1
+            if blank > gap * hmed:
+                segs.append((start, i - blank + 1))
+                start, blank = None, 0
+    if start is not None:
+        segs.append((start, len(ink) - blank if blank else len(ink)))
+    if len(segs) < 2:
+        return [list(box)]
+    m = 4
+    return [[max(x1 + a - m, 0), y1, min(x1 + b + m, x2), y2] for a, b in segs]
+
+
+# TrOCR redimensionne chaque ligne en carré : au-delà d'un certain rapport largeur/hauteur les caractères deviennent trop fins
+# et la lecture se dégrade (« aside ascorbique : 30 mg : 1 fer, 1sulfate ferrex/j… » sur une ligne de ~110 caractères).
+# Seuils HEURISTIQUES, non calibrés (variables d'environnement) : à régler avec tools/debug_zones.py sur de vraies lignes.
+TROCR_MAX_RATIO = float(os.getenv("TROCR_MAX_RATIO", "32"))      # au-dessus : la ligne est découpée
+TROCR_TARGET_RATIO = float(os.getenv("TROCR_TARGET_RATIO", "22"))  # rapport visé pour chaque morceau
+
+
+# Le critère le plus fiable est le NOMBRE DE CARACTÈRES de la ligne (connu par l'autre moteur) : TrOCR a été entraîné sur des lignes
+# de ~60 caractères ; au-delà il « décroche » (« aside ascorbique : 30 mg : 1 fer, 1sulfate ferrex/j… » sur 110 caractères), quel que
+# soit le rapport largeur/hauteur (le cadre de détection a une marge qui fausse ce rapport).
+TROCR_MAX_CHARS = int(os.getenv("TROCR_MAX_CHARS", "70"))        # au-dessus : la ligne est découpée
+TROCR_CHUNK_CHARS = int(os.getenv("TROCR_CHUNK_CHARS", "50"))    # longueur visée par morceau
+
+
+def split_wide(img, box, max_ratio: float | None = None, target: float | None = None, chars: int | None = None) -> list[list[int]]:
+    """Découpe une ligne trop longue en morceaux, TOUJOURS dans un espace entre deux mots (jamais au milieu d'un mot, sauf
+    s'il n'y a aucun espace à proximité). `chars` : nombre de caractères de la ligne si on le connaît (autre moteur) ; sinon le
+    rapport largeur/hauteur décide. Renvoie [box] si la ligne n'est pas trop longue."""
+    max_ratio = TROCR_MAX_RATIO if max_ratio is None else max_ratio
+    target = TROCR_TARGET_RATIO if target is None else target
+    x1, y1, x2, y2 = box
+    w, h = x2 - x1, max(y2 - y1, 1)
+    n = 1
+    if chars is not None and chars > TROCR_MAX_CHARS:
+        n = int(np.ceil(chars / TROCR_CHUNK_CHARS))
+    if w / h > max_ratio:
+        n = max(n, int(np.ceil(w / (h * target))))
+    if n <= 1:
+        return [list(box)]
+    mask = _ink_mask(img[y1:y2, x1:x2]) > 0
+    ink = mask.any(axis=0)
+    rows = np.flatnonzero(mask.any(axis=1))
+    h_ink = float(rows[-1] - rows[0] + 1) if rows.size else float(h)      # hauteur de l'encre : le cadre de détection a une marge
+    gaps, start = [], None                                  # (centre, largeur) des espaces : vides >= 0,15 x hauteur de l'encre
+    for i, v in enumerate(np.append(ink, True)):
+        if not v and start is None:
+            start = i
+        elif v and start is not None:
+            if i - start >= max(2, 0.15 * h_ink):                 # espace entre mots ~0,2-0,4 x hauteur ; entre lettres < 0,1
+                gaps.append(((start + i) // 2, i - start))
+            start = None
+    cuts = []
+    for k in range(1, n):
+        t = k * w / n
+        near = [g for g in gaps if abs(g[0] - t) <= w / (2 * n) and (not cuts or g[0] > cuts[-1] + h_ink)]
+        # le plus proche de la cible, avec une préférence pour un grand espace (vraie frontière de mot) sur un petit
+        cuts.append(min(near, key=lambda g: abs(g[0] - t) - 2 * g[1])[0] if near else int(t))
+    edges = [0, *cuts, w]
+    return [[x1 + a, y1, x1 + b, y2] for a, b in zip(edges, edges[1:]) if b - a > 4]

@@ -24,7 +24,8 @@ def analyze_user(user: models.User, meds: list[models.UserMedication]) -> dict:
     payload = [{"nom": m.drug_name, "dose": m.dose, "frequence": m.frequence, "duree": m.duree,
                 "a_confirmer": False} for m in meds]
     res = analyze(payload, {"allergies": user.allergies or []})
-    return {**res, "medicaments_analyses": [m.drug_name for m in meds], "avis": NO_DATA_NOTICE}
+    return {**res, "medicaments_analyses": [m.drug_name for m in meds], "avis": NO_DATA_NOTICE,
+            "produits_non_verifies": [m.drug_name for m in meds if m.catalog_status != "catalogue"]}
 
 
 def build_graph(db: Session, only_dci: set[str] | None = None, severity: list[str] | None = None,

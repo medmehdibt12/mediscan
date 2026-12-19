@@ -63,9 +63,20 @@ class SettingsIn(BaseModel):
     allergies: list[str] | None = None
 
 
+class ProductIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    category: str = "autre"
+    composition: str | None = Field(None, max_length=255)
+    form: str | None = Field(None, max_length=100)
+
+
 class ItemCorrection(BaseModel):
     """Corrections de l'utilisateur ; un champ absent n'est pas modifié."""
     drug_name: str | None = None
+    # produit hors catalogue (complément alimentaire...) : enregistré dans « mes produits » puis retenu comme nom, NON vérifié
+    custom_name: str | None = Field(None, max_length=120)
+    category: str | None = None
+    composition: str | None = Field(None, max_length=255)
     dose: str | None = Field(None, max_length=60)
     frequence: str | None = Field(None, max_length=60)
     duree: str | None = Field(None, max_length=60)

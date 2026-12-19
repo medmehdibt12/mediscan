@@ -7,10 +7,22 @@ from . import models
 ROOT = Path(__file__).resolve().parents[2]  # dossier mediscan
 
 
+def _ensure_columns():
+    """create_all ne modifie pas une table existante : une base de développement créée avant la migration 0004 reçoit ici la
+    colonne manquante (sans toucher aux données). Alembic reste la voie normale en production."""
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    if "user_medications" in insp.get_table_names() and \
+            "catalog_status" not in {c["name"] for c in insp.get_columns("user_medications")}:
+        with engine.begin() as cx:
+            cx.execute(text("ALTER TABLE user_medications ADD COLUMN catalog_status VARCHAR(12) NOT NULL DEFAULT 'catalogue'"))
+
+
 def run(create_tables: bool = True):
     """Importe médicaments et interactions (une seule fois). create_tables=False quand Alembic gère le schéma."""
     if create_tables:
         Base.metadata.create_all(bind=engine)
+        _ensure_columns()
     db = SessionLocal()
     try:
         # Ajoute les médicaments absents (sans toucher aux existants) : une base déjà créée reçoit les nouveaux ajouts.

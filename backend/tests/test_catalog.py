@@ -230,3 +230,34 @@ def test_format_inattendu_signale(tmp_path, client, auth, monkeypatch):
 
 def test_nom_trop_court_refuse(client, auth, bdpm):
     assert client.post("/catalog/lookup", headers=auth, json={"query": "ab"}).status_code == 422
+
+
+# ---- recherche en lecture seule pour l'écran de vérification (sans compte) ----
+def test_recherche_publique_lecture_seule(client, bdpm):
+    with Session(engine) as db:
+        avant = (db.query(models.CatalogProposal).count(), db.query(models.Drug).count())
+    r = client.get("/catalog/search", params={"q": "TESTOMEP 20 mg, 1 gélule le matin pendant 5 jours"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["query"] and "gélule" not in body["query"]                       # jamais la posologie dans la requête
+    top = body["results"][0]
+    assert top["brand_name"].lower().startswith("testomep") and top["dci"] and top["url"] and top["deja_au_catalogue"] is None
+    assert "validation" in body["avertissement"]
+    with Session(engine) as db:
+        assert (db.query(models.CatalogProposal).count(), db.query(models.Drug).count()) == avant   # n'écrit rien
+
+
+def test_recherche_signale_ce_qui_est_deja_au_catalogue(client, bdpm):
+    r = client.get("/catalog/search", params={"q": "Doliprane 1000"}).json()
+    assert any(x["deja_au_catalogue"] == "Doliprane 1000mg" for x in r["results"])
+
+
+def test_recherche_sans_source_503_et_requete_trop_courte_422(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "bdpm_dir", "")
+    assert client.get("/catalog/search", params={"q": "Testomep"}).status_code == 503
+    assert client.get("/catalog/search", params={"q": "a"}).status_code == 422
+
+
+def test_recherche_desactivee_avec_la_demo_anonyme(client, bdpm, monkeypatch):
+    monkeypatch.setattr(get_settings(), "allow_anonymous_scan", False)
+    assert client.get("/catalog/search", params={"q": "Testomep"}).status_code == 401

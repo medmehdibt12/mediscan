@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -103,6 +103,8 @@ class UserMedication(Base):
     dose: Mapped[str | None] = mapped_column(String(60), nullable=True)
     frequence: Mapped[str | None] = mapped_column(String(60), nullable=True)
     duree: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    # catalogue = médicament du catalogue (interactions vérifiées) ; personnel = produit enregistré par l'utilisateur, NON vérifié
+    catalog_status: Mapped[str] = mapped_column(String(12), default="catalogue", server_default="catalogue")
     start_date: Mapped[date] = mapped_column(Date, default=date.today)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
@@ -194,3 +196,21 @@ class CatalogAuditLog(Base):
     before: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     after: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class UserProduct(Base):
+    """Produit de santé propre à un utilisateur : médicament absent du catalogue, complément alimentaire, parapharmacie...
+    Jamais partagé, jamais vérifié : MediScan n'a aucune donnée d'interaction dessus. Sert à reconnaître le produit aux
+    scans suivants et à le confirmer dans le traitement, avec la mention « non vérifié »."""
+    __tablename__ = "user_products"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_user_product_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    key: Mapped[str] = mapped_column(String(120))                 # nom normalisé (sans accents ni casse) : unicité par utilisateur
+    category: Mapped[str] = mapped_column(String(30), default="autre")
+    composition: Mapped[str | None] = mapped_column(String(255), nullable=True)   # tel que lu ou saisi, jamais complété
+    form: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    source: Mapped[str] = mapped_column(String(40), default="saisie")              # saisie | ordonnance
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)

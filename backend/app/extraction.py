@@ -249,9 +249,12 @@ def canon_unit(u):
 
 
 def parse_dose(t):
-    m = DOSE_RE.search(t)
-    if not m:
+    # « cp (TIMOFEROL 50) 1 comprimé matin » : la forme galénique « cp » précède la prise « 1 comprimé » ; on préfère
+    # l'occurrence qui porte une quantité chiffrée, sinon la première.
+    found = list(DOSE_RE.finditer(t))
+    if not found:
         return None
+    m = next((x for x in found if x.group(1) and x.group(1).isdigit()), found[0])
     qty = m.group(1)
     qty = "?" if qty is None else re.sub(r"[lI|]", "1", qty)  # '?' = chiffre illisible
     unit = canon_unit(m.group(2))
@@ -283,6 +286,7 @@ def parse_freq(t):
 
 
 def parse_duree(t):
+    t = re.sub(r"(?<![A-Za-zÀ-ÿ'’])[lI|]\s?(?=(?:mois|semaines?|jours?)\b)", "1", t)    # « Imois » : le « 1 » lu comme un I
     m = DUREE_RE.search(t)
     if m:
         unit = m.group(2).lower()
@@ -313,13 +317,63 @@ def _apply_colist(e, text):
     if dci and generic and len(brand) <= 1:
         name, score, ok = (brand or generic)[0]
         autres = [c[0] for c in cl if c[0] != name]
-        e.update(nom=name, score=round(score, 1), a_confirmer=not ok)
+        e.update(nom=name, score=round(score, 1), a_confirmer=not ok, dosage_ok=ok)
         e["note"] = (f"Même substance citée sous plusieurs noms ({name}, {', '.join(autres)}) : une seule prise à confirmer."
                      if ok else f"dosage lu différent de la base ({name})")
     else:
         e["coligne"] = [c for c in cl if c[0] != e["nom"]]
         e["a_confirmer"] = True
         e["note"] = "Plusieurs médicaments sur la même ligne : vérifiez chacun (même consigne recopiée)."
+
+
+STOP_HINTS = {"voie", "orale", "sol", "buv", "comprime", "comprimes", "gelule", "gelules", "sirop", "ampoule", "poudre"}
+MARQUE_RE = re.compile(r"\(\s*([A-ZÉÈÀÇÂÊÎÔÛ][A-ZÉÈÀÇÂÊÎÔÛ'\-]{3,}(?:\s+[A-ZÉÈÀÇÂÊÎÔÛ][A-ZÉÈÀÇÂÊÎÔÛ'\-]{2,})*)")
+
+
+def name_hints(line):
+    """Indices de nom pour un médicament ABSENT du catalogue, à chercher dans la base officielle : marque en MAJUSCULES entre
+    parenthèses (« … cp (TIMOFEROL 50) ») puis substances écrites avant le premier « ; » (« acide ascorbique * 30 mg + fer … »).
+    Ce ne sont que des pistes de recherche : rien n'en est retenu comme nom de médicament."""
+    out = []
+    for m in MARQUE_RE.finditer(line):
+        if norm(m.group(1)) not in STOP_HINTS and m.group(1).strip() not in out:
+            out.append(m.group(1).strip())
+    if ";" in line:
+        for part in re.split(r"\s\+\s", line.split(";", 1)[0]):
+            sub = re.split(r"[*\d]", part, 1)[0].strip(" -•*")
+            inner = re.search(r"\(([^)]+)\)?", sub)
+            sub = re.sub(r"\s*\([^)]*\)?", "", sub).strip()
+            if len(sub) < 5 and inner:                                      # « fer (sulfate ferreux) » -> « sulfate ferreux »
+                sub = inner.group(1).strip()
+            if len(re.sub(r"[^A-Za-zÀ-ÿ]", "", sub)) >= 5 and sub.lower() not in [h.lower() for h in out]:
+                out.append(sub)
+    # « – LACTIBIANE, 1 sachet… » / « Lactibiane 1 sachet… » : les premiers mots, avant la virgule, les deux-points ou le premier chiffre
+    lead = re.split(r"[,:;*()\[\]|{}\d]", line.lstrip("-–—•* ").strip(), 1)[0].strip()
+    words = [w for w in lead.split() if re.sub(r"[^A-Za-zÀ-ÿ]", "", w)]
+    if len(words) > 3:
+        words = words[:1]                                              # pas de séparateur lisible : on garde le premier mot
+    lead = " ".join(words)
+    if (len(re.sub(r"[^A-Za-zÀ-ÿ]", "", lead)) >= 5 and norm(lead) not in STOP_LEAD
+            and not any(fuzz.ratio(norm(lead), norm(h)) >= 80 for h in out)):
+        out.append(lead)
+    return out[:4]
+
+
+STOP_LEAD = {"prendre", "traitement", "ordonnance", "posologie", "matin", "soir", "pendant", "voie orale", "dose", "duree",
+             "renouvelable", "comprime", "comprimes", "gelule", "gelules", "sachet", "sachets"}
+
+
+HEADER_RE = re.compile(
+    r"\b(patient(?:e)?|madame|monsieur|mme|mlle|docteur|dr|n[ée]\(?e?\)?\s+le|ordonnance|adeli|rpps|cabinet|m[ée]decin)\b"
+    r"|\b\d{1,2}\s+(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\s+\d{4}\b"
+    r"|\b(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+\d{1,2}\b|\b\d+\s*ans\b|\b\d+\s*kg\b",
+    re.I,
+)
+
+
+def is_header(text):
+    """Ligne d'en-tête (patient, médecin, date) : jamais un médicament, sauf si un nom de médicament y est lu."""
+    return bool(text and HEADER_RE.search(text)) and match_drug(text) is None
 
 
 def extract_line(line):
@@ -331,11 +385,13 @@ def extract_line(line):
 
     dose, freq, duree = parse_dose(rest), parse_freq(rest), parse_duree(rest)
     has_info = any([dose, freq, duree])
-    base = {"nom_lu": cand[:60], "dose": dose, "frequence": freq, "duree": duree, "seul": False}
+    hints = name_hints(line)
+    nom_lu = hints[0] if (hints and not has_colon) else cand[:60]      # ligne « DCI ; voie ; forme (MARQUE) » : la marque, pas 60 caractères
+    base = {"nom_lu": nom_lu, "hints": hints, "dose": dose, "frequence": freq, "duree": duree, "seul": False}
 
     if m and (has_info or (has_colon and m[1] >= 95)):  # nom seul + « : » : il faut un nom quasi exact
         name, score, dosage_ok, lu = m
-        e = {**base, "nom": name, "score": round(score, 1), "a_confirmer": not dosage_ok}
+        e = {**base, "nom": name, "score": round(score, 1), "a_confirmer": not dosage_ok, "dosage_ok": dosage_ok}
         if not dosage_ok:
             e["note"] = _dosage_note(name, lu)
         _apply_colist(e, head if has_colon else line)
@@ -350,9 +406,10 @@ def extract_line(line):
     if m and not has_colon:
         # ligne qui ne contient que le nom (la consigne est sur la ligne suivante)
         name, score, dosage_ok, lu = m
-        e = {**base, "nom": name, "score": round(score, 1), "a_confirmer": not dosage_ok, "seul": True}
+        e = {**base, "nom": name, "score": round(score, 1), "a_confirmer": not dosage_ok, "seul": True, "dosage_ok": dosage_ok}
         if not dosage_ok:
             e["note"] = _dosage_note(name, lu)
+        _apply_colist(e, line)          # « AMOXICILLINE 500 mg, CLAMOXYL 500 mg » : plusieurs noms même si la consigne est illisible
         return e
     return None
 
@@ -387,7 +444,7 @@ def extract_all(lines):
             out.append(e)
             last = e
             for name, score, ok in e.pop("coligne", []):   # même consigne, autre médicament : entrée séparée
-                out.append({**e, "idx": [i], "nom": name, "score": round(score, 1), "a_confirmer": True,
+                out.append({**e, "idx": [i], "nom": name, "score": round(score, 1), "a_confirmer": True, "dosage_ok": ok,
                             "note": "Même ligne que le médicament précédent : vérifiez ce nom et le dosage."})
     return out
 

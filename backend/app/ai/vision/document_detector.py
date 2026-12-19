@@ -16,7 +16,7 @@ def detect(img_bgr: np.ndarray) -> dict:
     """Cherche le plus grand quadrilatère convexe de l'image.
     Renvoie {found, corners (coordonnées de l'image d'origine), area_ratio, should_warp}."""
     h, w = img_bgr.shape[:2]
-    s = 800 / max(h, w)
+    s = min(1.0, 800 / max(h, w))                                  # jamais d'agrandissement : s > 1 décalait les coins (image < 800 px)
     small = cv2.resize(img_bgr, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else img_bgr
     sh, sw = small.shape[:2]
 

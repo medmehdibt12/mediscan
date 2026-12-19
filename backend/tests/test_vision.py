@@ -131,3 +131,15 @@ def test_route_packaging_exige_confirmation(client, auth, fake_ocr):
     body = r.json()
     assert r.status_code == 200 and body["requires_confirmation"] is True
     assert body["candidates"][0]["name"] == "Doliprane 1000mg" and body["visible_text"] == fake_ocr["lines"]
+
+
+def test_petite_image_feuille_non_rognee():
+    """Régression : image < 800 px. Les coins étaient divisés par un facteur > 1 et la feuille rognée (colonne de droite perdue)."""
+    img = np.full((371, 660, 3), 90, np.uint8)
+    img[10:361, 100:560] = 245
+    cv2.putText(img, "QSP 8 jours", (440, 200), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
+    from app.ai.vision import document_detector as D
+    d = D.detect(img)
+    assert d["found"]
+    xs = [c[0] for c in d["corners"]]
+    assert max(xs) >= 555 and min(xs) <= 105                # la feuille entière, pas 70 % de sa largeur

@@ -87,3 +87,6 @@ Un médicament absent peut être cherché dans la BDPM (fichiers locaux) mais n'
 Prétraitement conditionnel, OCR **par zones** (la signature n'est pas lue), fusion TrOCR + EasyOCR avec confiance **par champ**,
 matching « sûr » (un nom n'est jamais choisi sur une ressemblance approximative) et interface de validation. Détails, mesures
 et limites : [docs/PIPELINE_OCR.md](docs/PIPELINE_OCR.md). Outils : `python -m tools.eval_fusion`, `python -m tools.eval_preprocess`.
+
+## Produits hors catalogue
+Compléments alimentaires, parapharmacie et médicaments non référencés : lus, retenus et reconnus aux scans suivants comme « produits personnels » non vérifiés. Voir `docs/PRODUITS_PERSONNELS.md`.

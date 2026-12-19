@@ -38,7 +38,7 @@ def get_report(scan_id: int, user: models.User = Depends(current_user), db: Sess
 def correct_item(scan_id: int, item_id: int, body: schemas.ItemCorrection,
                  user: models.User = Depends(current_user), db: Session = Depends(get_db)):
     scan = scan_service.get_owned_scan(db, user, scan_id)
-    return scan_service.serialize_item(scan_service.correct_item(db, scan, item_id, body))
+    return scan_service.serialize_item(scan_service.correct_item(db, user, scan, item_id, body))
 
 
 @router.post("/{scan_id}/confirm")
@@ -47,7 +47,8 @@ def confirm(scan_id: int, body: schemas.ConfirmIn, user: models.User = Depends(c
     scan = scan_service.get_owned_scan(db, user, scan_id)
     created = scan_service.confirm_items(db, user, scan, body.item_ids, body.start_date)
     return {"scan_status": scan.status, "medications": [
-        {"id": m.id, "drug_name": m.drug_name, "dose": m.dose, "frequence": m.frequence, "duree": m.duree} for m in created]}
+        {"id": m.id, "drug_name": m.drug_name, "dose": m.dose, "frequence": m.frequence, "duree": m.duree,
+         "verifie": m.catalog_status == "catalogue"} for m in created]}
 
 
 @router.delete("/{scan_id}", status_code=204)

@@ -14,6 +14,7 @@ INK_CONTRAST_MIN = 100    # papier - encre ; en dessous : contraste faible
 NOISE_MAX = 5.0           # écart-type du bruit estimé (niveaux de gris)
 TEXT_H_MIN = 14           # hauteur de caractère (px) en dessous de laquelle on agrandit
 TEXT_H_TARGET = 24
+HIGHLIGHT_MIN = 0.004    # part de pixels surlignés au-delà de laquelle on neutralise le surlignage
 MAX_SCALE = 3.0
 MAX_SIDE_OUT = 3200
 
@@ -54,6 +55,32 @@ def _center_crop(gray, side=1000):
     return gray[y0:y0 + side, x0:x0 + side]
 
 
+def highlight_mask(img):
+    """Pixels de surligneur (jaune / vert / rose vifs et clairs). L'encre est sombre : elle n'en fait pas partie."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h, sat, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+    return ((h >= 18) & (h <= 85) & (sat > 70) & (v > 150)) | ((h >= 150) & (h <= 175) & (sat > 60) & (v > 170))
+
+
+def remove_highlight(img):
+    """Neutralise le surlignage. Zone = pixels de surligneur, bouchée pour inclure les traits d'encre qu'elle entoure ; dans cette zone
+    on divise la luminosité par celle du surligneur (aplatissement du fond) et on passe en gris : le fond devient du papier, l'encre
+    garde ses nuances (anti-crénelage inclus). Renvoie (image, part de pixels concernée)."""
+    m = highlight_mask(img)
+    frac = float(m.mean())
+    if frac < HIGHLIGHT_MIN:
+        return img, frac
+    region = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    region = cv2.dilate(region, np.ones((3, 3), np.uint8)).astype(bool)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    bg = float(np.median(gray[m]))                                # luminosité du surligneur
+    paper = float(np.clip(np.percentile(gray[~region], 90) if (~region).any() else 245, 200, 255))
+    flat = np.clip(gray / max(bg, 1.0) * paper, 0, 255).astype(np.uint8)
+    out = img.copy()
+    out[region] = np.repeat(flat[region][:, None], 3, axis=1)
+    return out, frac
+
+
 def diagnose(img) -> dict:
     gray = _gray(img)
     s = 900 / max(gray.shape)
@@ -81,8 +108,11 @@ def enhance(img, mode: str = "auto"):
     """Renvoie (image, steps). mode : 'auto' (conditionnel), 'off' (aucune retouche)."""
     if mode == "off":
         return img, []
-    d0 = diagnose(img)
     steps, out = [], img
+    out, frac = remove_highlight(out)                            # 0. surlignage : fond coloré qui perturbe surtout le TrOCR
+    if out is not img:
+        steps.append({"step": "surlignage", "avant": round(frac, 3), "apres": round(float(highlight_mask(out).mean()), 3)})
+    d0 = diagnose(out)
 
     if d0["bg_spread"] > BG_SPREAD_MAX:                         # 1. luminosité : ombre, éclairage inégal
         lab = cv2.cvtColor(out, cv2.COLOR_BGR2LAB)

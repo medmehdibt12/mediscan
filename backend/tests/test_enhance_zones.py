@@ -94,3 +94,28 @@ def test_demo_de_l_ordonnance_si_disponible():
         return
     zs = zones.segment(cv2.imread(p))
     assert sum(z["kind"] == "texte" for z in zs) == 6 and any(z["kind"] == "signature" for z in zs)
+
+
+# ---- surlignage ----
+def highlighted_page():
+    img = page(extra=False)
+    cv2.rectangle(img, (20, 120), (1000, 170), (40, 235, 250), -1)            # surligneur jaune (BGR), derrière la 2e ligne
+    cv2.putText(img, TEXTS[1], (30, 150), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (20, 20, 20), 2, cv2.LINE_AA)
+    return img
+
+
+def test_surlignage_neutralise_sans_abimer_l_encre():
+    img = highlighted_page()
+    out, steps = enhance.enhance(img)
+    s = next(x for x in steps if x["step"] == "surlignage")
+    assert s["avant"] > enhance.HIGHLIGHT_MIN and s["apres"] == 0
+    band = out[125:165, 40:990].astype(int)
+    assert band.min(axis=(0, 1)).max() < 80                                    # l'encre est toujours sombre
+    assert np.percentile(band, 60) > 200                                       # le fond jaune est devenu clair et neutre
+    assert np.abs(band[:, :, 0] - band[:, :, 2]).mean() < 6                    # plus de teinte jaune (B ~ R)
+    assert zones.segment(out)                                                  # et la ligne reste détectable
+
+
+def test_pas_de_surlignage_pas_de_retouche():
+    p = page(extra=False)
+    assert not any(x["step"] == "surlignage" for x in enhance.enhance(p)[1])

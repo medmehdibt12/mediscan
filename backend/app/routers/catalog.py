@@ -25,6 +25,34 @@ def reviewer(user: models.User = Depends(current_user)) -> models.User:
     return user
 
 
+@router.get("/search")
+def search(q: str, limit: int = 6, db: Session = Depends(get_db)):
+    """Recherche en LECTURE SEULE dans la source de référence (BDPM locale) pour l'écran de vérification, sans compte.
+    N'écrit rien : ni proposition, ni catalogue, ni historique. Pour qu'un résultat entre au catalogue : /catalog/lookup
+    (compte) puis validation par un relecteur."""
+    if not get_settings().allow_anonymous_scan:
+        raise HTTPException(401, "Connectez-vous : utilisez POST /catalog/lookup avec un compte.")
+    try:
+        query = review.clean_query(q)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    live = [s for s in get_sources(get_settings()) if s.available()]
+    if not live:
+        raise HTTPException(503, "Aucune source de référence configurée (BDPM_DIR). Voir docs/CATALOGUE.md.")
+    out = []
+    for src in live:
+        try:
+            records = src.search(query, limit=max(1, min(limit, 10)))
+        except review.SourceError as e:
+            raise HTTPException(503, str(e))
+        for r in records:
+            exact, _ = review.find_duplicates(db, r.brand_name)
+            out.append({"brand_name": r.brand_name, "dci": r.dci, "strength": r.strength, "form": r.form, "source": r.source,
+                        "url": r.url, "version": r.version, "score": r.score, "notes": r.notes,
+                        "deja_au_catalogue": exact.brand_name if exact is not None else None})
+    return {"query": query, "results": out, "avertissement": NOTICE}
+
+
 @router.get("/sources")
 def sources(_user: models.User = Depends(current_user)):
     return [{"name": s.name, "disponible": s.available(), "version": s.version()} for s in get_sources(get_settings())]

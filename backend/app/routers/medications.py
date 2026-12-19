@@ -11,7 +11,8 @@ router = APIRouter(tags=["medications"])
 
 def _out(m: models.UserMedication) -> dict:
     return {"id": m.id, "drug_name": m.drug_name, "dci": m.dci, "dose": m.dose, "frequence": m.frequence,
-            "duree": m.duree, "start_date": m.start_date.isoformat(), "active": m.active, "scan_id": m.scan_id}
+            "duree": m.duree, "start_date": m.start_date.isoformat(), "active": m.active, "scan_id": m.scan_id,
+            "verifie": m.catalog_status == "catalogue"}
 
 
 def _own(db, user, med_id) -> models.UserMedication:

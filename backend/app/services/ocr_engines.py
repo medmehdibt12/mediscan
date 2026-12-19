@@ -1,7 +1,9 @@
 """Accès aux moteurs OCR (EasyOCR + TrOCR affiné). Isolé ici pour pouvoir le remplacer dans les tests."""
 import logging
+import re
 
 from .. import ml
+from ..ai.vision import zones as zn
 from ..ocr_eval import to_lines
 
 log = logging.getLogger(__name__)
@@ -52,7 +54,6 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
     Renvoie [{box, kind, trocr: {text, conf}|None, easyocr: {text, conf}|None}]. Les zones qui ne sont pas du texte
     (signature, bord d'ombre) sont listées mais NON lues : le TrOCR y « hallucinerait » du texte. Zones : détecteur
     d'EasyOCR s'il est là (meilleur sur le manuscrit), sinon morphologie OpenCV."""
-    from ..ai.vision import zones as zn
     shapes = zn.segment(img_bgr)                       # zones OpenCV : sert au classement (signature, ombre)
     reader = None
     try:
@@ -95,16 +96,62 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
     for z in out:
         if z["kind"] != "texte":
             continue
-        x1, y1, x2, y2 = z["box"]
-        if reader is not None:
-            z["easyocr"] = _read_easy_zone(reader, img_bgr, z["box"])
-        if tr_ok:
-            try:
-                text, conf = ml.recognize(img_bgr[y1:y2, x1:x2])
-                z["trocr"] = {"text": text, "conf": round(float(conf), 3)} if (text or "").strip() else None
-            except Exception as e:
-                log.warning("TrOCR (zone) en erreur : %s", type(e).__name__)
+        segs = zn.split_columns(img_bgr, z["box"])
+        parts = []
+        for sb in segs:
+            easy = _read_easy_zone(reader, img_bgr, sb) if reader is not None else None
+            n = len(easy["text"]) if easy else None
+            parts.append((easy, _read_trocr(img_bgr, sb, n) if tr_ok else None))
+        z["easyocr"], z["trocr"] = assemble(parts, 0), assemble(parts, 1)
+        z["colonnes"] = len(segs)
+        z["morceaux_trocr"] = sum(len(zn.split_wide(img_bgr, sb, chars=len(p[0]["text"]) if p[0] else None))
+                                  for sb, p in zip(segs, parts))
+        z["marge"] = [t for t in (_marge(parts, i) for i in range(1, len(parts))) if t]
     return out
+
+
+def _read_trocr(img, box, chars=None):
+    """TrOCR sur une zone ; une ligne trop longue est lue morceau par morceau (zn.split_wide) puis recollée.
+    `chars` : longueur de la ligne lue par EasyOCR (critère principal de découpe)."""
+    texts, confs = [], []
+    for x1, y1, x2, y2 in zn.split_wide(img, box, chars=chars):
+        try:
+            text, conf = ml.recognize(img[y1:y2, x1:x2])
+        except Exception as e:
+            log.warning("TrOCR (zone) en erreur : %s", type(e).__name__)
+            return None
+        if (text or "").strip():
+            texts.append(text.strip())
+            confs.append(float(conf))
+    if not texts:
+        return None
+    return {"text": " ".join(texts), "conf": round(min(confs), 3)}      # minimum : un morceau illisible doit se voir
+
+
+# Texte de marge à rattacher à la ligne : une durée (« QSP 8 jours », « pendant 1 mois »). Le reste (« AR 3 fois » = à renouveler 3 fois,
+# « NS » = non substituable, « NR »...) n'est PAS une posologie : « 3 fois » y serait lu à tort comme « 3 fois par jour ».
+DUREE_MARGE = re.compile(r"\bqsp\b|\bpendant\b|\bdur[ée]e\b|\d+\s*(jours?|j\b|semaines?|sem\b|mois)", re.I)
+
+
+def _keep(i: int, text: str) -> bool:
+    return i == 0 or bool(DUREE_MARGE.search(text or ""))
+
+
+def assemble(parts, which: int):
+    """Texte d'une zone = colonne principale + colonnes de marge utiles (durées). {text, conf} ou None."""
+    kept = [p[which] for i, p in enumerate(parts) if p[which] and _keep(i, p[which]["text"])]
+    if not parts[0][which]:
+        return None                                   # colonne principale illisible pour ce moteur : pas de lecture partielle
+    return {"text": " ".join(k["text"] for k in kept), "conf": round(sum(k["conf"] for k in kept) / len(kept), 3)}
+
+
+def _marge(parts, i):
+    """Texte de marge écarté (pour la trace) : lecture du premier moteur disponible."""
+    for which in (1, 0):
+        r = parts[i][which]
+        if r and not _keep(i, r["text"]):
+            return r["text"]
+    return None
 
 
 def _inside(a, b, tol=0.6):

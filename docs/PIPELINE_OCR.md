@@ -15,10 +15,13 @@ On **mesure** d'abord (`diagnose`), puis on n'applique que la correction nécess
 
 | mesure | seuil | correction |
 |---|---|---|
+| surlignage (jaune, vert, rose vifs) sur > 0,4 % de l'image | présent | fond remplacé par du papier clair (aplatissement de la luminosité dans la zone, encre conservée) |
 | éclairage de fond inégal (écart relatif p95-p5 / médiane) | > 15 % | division par l'éclairage estimé (canal L) |
 | bruit (Immerkaer, médiane) | > 5 | débruitage non local, force proportionnelle au bruit |
 | contraste encre / papier (Otsu) | < 100 | étirement + CLAHE sur L |
 | hauteur de caractère (mesurée après débruitage) | < 14 px | agrandissement bicubique, ×3 maximum, 3200 px maximum |
+
+Le surlignage a été ajouté après un scan réel : sur ton ordonnance, le TrOCR « lisait » la ligne surlignée en jaune comme du texte absurde alors qu'EasyOCR la lisait presque juste. **Hypothèse non vérifiée** (pas de TrOCR ici) : le fond jaune perturbe le TrOCR ; à confirmer en rescannant. Vérifié seulement que le texte reste intact après traitement (`tests/test_enhance_zones.py`).
 
 Pas de binarisation : le TrOCR est entraîné sur des lignes en couleur. Chaque étape appliquée est renvoyée avec sa mesure avant /
 après dans `quality[].pretraitement`. `MEDISCAN_PREPROCESS=off` désactive tout.
@@ -65,19 +68,38 @@ Chaque moteur est extrait séparément, puis les résultats sont alignés par zo
 | deux valeurs différentes | `conflict` | **aucune** ; les deux sont conservées et affichées | 0,15 |
 | rien | `missing` | aucune | 0 |
 
-Une confiance de ligne TrOCR < `OCR_CONF_MIN` (0,6) ou une lecture suspecte rétrograde `ok` en `uncertain`. Ce sont des **scores à
+**Lecture illisible écartée** : si une lecture n'identifie aucun nom et a une confiance basse alors que l'autre moteur lit un nom exact, ses valeurs (dose...) ne sont pas rattachées au médicament (note « lecture écartée »). Sans cette règle, la dose parasite « 1 comprimé » d'un TrOCR perdu s'affichait sur le bon médicament lu par EasyOCR. Un TrOCR confiant mais en désaccord n'est jamais écarté : c'est un désaccord affiché.
+
+Seuils « lecture peu fiable » séparés : TrOCR `OCR_CONF_MIN` (0,6), EasyOCR `EASYOCR_CONF_MIN` (0,3, **non calibré** : l'échelle de confiance d'EasyOCR n'est pas celle du TrOCR). Une confiance de ligne TrOCR < `OCR_CONF_MIN` (0,6) ou une lecture suspecte rétrograde `ok` en `uncertain`. Ce sont des **scores à
 seuils**, pas des probabilités calibrées. Avec un seul moteur disponible, les champs numériques sont `uncertain` (rien ne les recoupe).
 
 ## 4. Matching sécurisé
 
 Un nom n'est **présélectionné** que s'il est lu **tel quel** (occurrence exacte du nom du catalogue, dosage compatible). Sinon :
 
-- ressemblance approximative seule -> `to_choose` : 0 à 5 propositions classées, **aucune choisie** ;
+- ressemblance approximative seule -> `to_choose` : 0 à 5 propositions classées (ressemblance ≥ 70 %), **aucune choisie** ;
 - deux noms exacts différents selon les moteurs -> `conflict` ;
 - nom du vocabulaire OCR absent du catalogue -> `hors_base`, non confirmable (aucun contrôle d'interactions possible) ;
 - un exact d'un côté, un approximatif de l'autre -> l'exact est proposé en `uncertain` (jamais l'approximatif).
 
 Le choix de l'utilisateur est un `PATCH /scans/{id}/items/{item}` explicite ; sans nom du catalogue, `confirm` renvoie 422.
+
+### Nom absent de la base : recherche officielle, jamais d'ajout automatique
+
+Sur un nom « À choisir », « Hors base » ou manquant, l'écran propose **« Chercher dans la base officielle »** (`GET /catalog/search`,
+lecture seule, sans compte, rien n'est écrit) : substance active, dosage, forme, avertissements (autorisation abrogée, non
+commercialisé) et lien vers la fiche officielle de la BDPM. Si le médicament est déjà au catalogue sous un autre nom, un bouton le
+sélectionne. Pour qu'un résultat **entre au catalogue** : `POST /catalog/lookup` (compte) puis validation par un relecteur
+(`docs/CATALOGUE.md`). Pourquoi pas d'ajout automatique : un nom mal lu par l'OCR ajouterait une fausse substance active au
+catalogue de référence, qui sert ensuite aux contrôles d'interactions. La BDPM ne contient que des médicaments autorisés : un
+complément alimentaire n'y figure pas.
+
+### Plusieurs noms sur une ligne
+
+« AMOXICILLINE 500 mg, CLAMOXYL 500 mg, 2 gélules matin et soir » = **une seule prise** (générique + marque de la même substance) : une
+seule carte, avec une note « même substance citée sous plusieurs noms ». Deux **marques** de la même substance (Doliprane +
+Efferalgan) restent **deux** cartes : c'est une double prise de paracétamol à signaler, pas à masquer. Corrigé après un scan réel :
+la fusion ne s'appliquait pas quand la consigne était illisible.
 
 ## 5. Confiance indépendante par champ
 
@@ -169,3 +191,39 @@ Lecture :
   documentation ; en cas d'erreur le moteur est ignoré proprement (journalisé) et le TrOCR continue seul. Premier test à faire chez vous.
 - Le « second avis » du NER (`MEDISCAN_FUSION=1`, `app/fusion.py`) n'est plus branché dans le pipeline : la fusion TrOCR/EasyOCR le
   remplace. Le module reste dans le dépôt, inutilisé.
+
+## Lignes à colonnes (consigne + marge) et correction de la détection de feuille
+
+**Cause réelle de la durée « Manquant »** (scan de l'ordonnance de démonstration, 660 px de large) : `document_detector.detect`
+divisait les coins par un facteur `800 / max(h, w)` supérieur à 1 pour les images de moins de 800 px, alors que l'image n'était
+pas agrandie. La feuille redressée était rognée à ~70 % de sa largeur : la colonne de droite (« QSP 8 jours », « AR 3 fois, NS »,
+« NR ») disparaissait **avant** toute lecture, ce qui explique qu'aucun des deux moteurs ne l'ait vue. Corrigé (`s = min(1, …)`),
+test de non-régression `test_petite_image_feuille_non_rognee`. Les images de 800 px ou plus n'étaient pas concernées.
+
+**Découpe en colonnes** (`zones.split_columns`) : une ligne contenant un vide horizontal de plus de 2,5 hauteurs de caractère est
+lue colonne par colonne (un modèle entraîné sur des lignes continues lit mal une ligne avec un grand vide). Seule la marge qui
+ressemble à une durée (`QSP`, `pendant`, « 8 jours », « 1 mois »…) est rattachée à la ligne ; « AR 3 fois, NS », « NR » sont
+écartés (tracés dans `zone["marge"]`) : « AR 3 fois » = à renouveler 3 fois, pas « 3 fois par jour ».
+Seuil heuristique, **non calibré sur des ordonnances réelles** ; il est vérifié sur l'image de démonstration (3 lignes à marge
+découpées, 3 lignes d'en-tête non découpées) et sur des tests synthétiques (espaces entre mots : jamais coupés).
+
+**Diagnostic** : `python -m tools.debug_zones ordonnance.jpg` écrit `ordonnance.debug.png` (zones, colonnes) et affiche, par zone,
+la lecture de chaque moteur et la fusion.
+
+## Ordonnances « DCI ; voie ; forme (MARQUE) » et lignes d'en-tête (2e scan réel)
+
+Constats sur un scan de pharmacie (3 lignes de texte typographié, 1 ligne patient/date) et corrections :
+
+| Constat | Correction |
+|---|---|
+| La ligne « Patiente … Le jeudi 10 décembre 2020 » devenait une carte « médicament » (durée « 10 jours » lue par TrOCR) | `ocr_fusion.mark_headers` : une ligne qui contient patient(e), madame, docteur, une date, « 59 ans », « 64 kg »… et aucun nom de médicament est marquée `entete` et n'entre pas dans les cartes |
+| Dose « cp » (forme galénique) au lieu de « 1 comprimé » | `parse_dose` préfère l'occurrence avec quantité chiffrée |
+| TrOCR illisible sur une ligne de ~110 caractères (« aside ascorbique : 30 mg : 1 fer… », durée « 50 jours » en désaccord avec EasyOCR « 3 mois ») | `zones.split_wide` : une ligne de plus de 70 caractères (`TROCR_MAX_CHARS`, longueur connue par EasyOCR ; ~50 par morceau, `TROCR_CHUNK_CHARS`) ou de rapport largeur/hauteur > 32 (`TROCR_MAX_RATIO`) est lue par morceaux, coupés dans les espaces entre mots, pour TrOCR seulement ; confiance = minimum des morceaux. Le nombre de caractères remplace le seul rapport l/h : le cadre de détection a une marge, et sur un vrai scan le rapport restait sous le seuil alors que la ligne (110 caractères) était illisible pour TrOCR |
+| « Cholecalciferol 250mg » affiché alors que l'ordonnance dit 100 000 UI | le nom du lexique est affiché sans son dosage (« Cholecalciferol »), avec « dosage à vérifier sur l'ordonnance » |
+| Aucune piste pour un produit hors catalogue | `extraction.name_hints` : marque en majuscules entre parenthèses (TIMOFEROL, UVEDOSE) puis substances avant le premier « ; » ; l'écran lance seul **une recherche en lecture seule** dans la base officielle (BDPM locale) avec la première piste, et propose un bouton par autre piste |
+
+Limites à connaître :
+- Les seuils TrOCR (70 caractères / 50 par morceau, ou rapport 32 / 22) sont des **hypothèses** : ils n'ont pas été calibrés sur de vraies lignes, car TrOCR n'est pas exécutable ici. Réglez-les avec `tools/debug_zones.py` ; ils se changent dans `.env`.
+- Un médicament absent du catalogue (Timoférol, Uvédose…) ou un complément alimentaire (Lactibiane) se retient désormais comme **produit personnel non vérifié** (voir `PRODUITS_PERSONNELS.md`) ; il n'entre dans le catalogue commun que par `/catalog/lookup` + relecteur.
+- Les compléments alimentaires et produits de parapharmacie (Lactibiane) ne sont pas dans la BDPM : la recherche automatique répond « aucun résultat » ; on les retient comme produits personnels.
+- Le motif d'en-tête est une liste de mots français : une ligne d'en-tête sans aucun de ces mots reste une carte (à supprimer avec ✕).

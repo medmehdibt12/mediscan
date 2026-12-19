@@ -12,12 +12,13 @@ QUEL dans le texte (occurrence exacte). Sinon « to_choose » : propositions cla
 
 Les confiances sont des scores heuristiques à seuils (pas des probabilités calibrées) ; leur fiabilité est mesurée par
 simulation dans tools/eval_fusion.py (voir docs/ETUDE_FUSION.md)."""
+import os
 import re
 
 from rapidfuzz import fuzz, process
 
 from .. import ml
-from ..extraction import FIELDS, KEY2NAMES, KEYS, LEXIQUE_SEUL, _missing, brand_key, extract_all, norm, same
+from ..extraction import DCI_OF, FIELDS, is_header, KEY2NAMES, KEYS, LEXIQUE_SEUL, _missing, brand_key, extract_all, match_drug, norm, same
 
 ENGINES = ("trocr", "easyocr")
 AGREE_CONF = 0.93          # deux moteurs d'accord
@@ -25,7 +26,8 @@ SINGLE_BASE, SINGLE_SPAN = 0.45, 0.30   # un seul moteur : 0.45 à 0.75 selon sa
 CONFLICT_CONF = 0.15
 NAME_BOTH, NAME_SINGLE = 0.97, 0.60
 OK_MIN = 0.85              # en dessous : jamais « ok »
-NEIGHBOR_MIN, MAX_CANDIDATES = 60, 5
+NEIGHBOR_MIN, MAX_CANDIDATES = 70, 5   # propositions de noms : en dessous de 70 % de ressemblance, ce serait du bruit
+EASY_MIN = float(os.getenv("EASYOCR_CONF_MIN", "0.3"))   # seuil « lecture peu fiable » d'EasyOCR (échelle différente du TrOCR ; non calibré)
 
 
 def looks_hallucinated(text: str) -> bool:
@@ -50,7 +52,7 @@ def tier(r) -> str | None:
         return None
     if r["nom"] in LEXIQUE_SEUL:
         return "hors_base"
-    return "exact" if r.get("score", 0) >= 99.9 and not r.get("a_confirmer") else "approx"
+    return "exact" if r.get("score", 0) >= 99.9 and r.get("dosage_ok", False) else "approx"
 
 
 def neighbors(nom_lu: str, limit: int = 3) -> list[dict]:
@@ -75,6 +77,20 @@ def _candidates(readings: dict, nom_lu: str) -> list[dict]:
     return sorted(cand.values(), key=lambda c: (-len(c["engines"]), -c["score"]))[:MAX_CANDIDATES]
 
 
+def _same_substance(names) -> str | None:
+    """Deux noms exacts lus par les deux moteurs pour la MÊME ligne (« AMOXICILLINE 500 mg, CLAMOXYL 500 mg » : l'un lit la
+    marque, l'autre la substance) ne sont pas un désaccord s'ils désignent la même substance au même dosage. Renvoie le nom à
+    retenir (la marque si elle est parmi eux), sinon None : le désaccord reste un désaccord (substances ou dosages différents)."""
+    names = sorted(set(names))
+    dcis = {DCI_OF.get(n) for n in names}
+    doses = {re.sub(r"\D", "", n) for n in names}
+    if len(dcis) != 1 or None in dcis or len(doses) != 1:
+        return None
+    dci = next(iter(dcis))
+    brands = [n for n in names if norm(brand_key(n)) != norm(dci)]
+    return (brands or names)[0]
+
+
 def _fuse_name(readings, engines_ran, nom_lu, suspect, conf):
     tiers = {e: tier(r) for e, r in readings.items()}
     exact = {e: readings[e]["nom"] for e, t in tiers.items() if t == "exact"}
@@ -82,6 +98,8 @@ def _fuse_name(readings, engines_ran, nom_lu, suspect, conf):
     cands = _candidates(readings, nom_lu)
     base = {"normalized": None, "readings": {e: (readings[e] or {}).get("nom") for e in ENGINES if e in readings},
             "conflicts": None}
+    if len(set(exact.values())) > 1 and (unified := _same_substance(exact.values())):
+        exact = {e: unified for e in exact}
     if len(set(exact.values())) > 1:
         return {**base, "value": None, "status": "conflict", "confidence": CONFLICT_CONF, "conflicts": exact,
                 "source": "trocr+easyocr"}, cands, "Les deux moteurs lisent deux médicaments différents : choisissez."
@@ -95,14 +113,14 @@ def _fuse_name(readings, engines_ran, nom_lu, suspect, conf):
                 "confidence": round(min(c, 0.97) if ok else min(c, 0.8), 2), "source": "+".join(exact)}, cands, None
     if hors:
         return {**base, "value": None, "status": "hors_base", "confidence": 0.0, "source": "vocabulaire OCR"}, [], (
-            f"Nom reconnu : « {hors} », mais absent de la base de médicaments : aucune vérification d'interactions "
-            "possible. Ajoutez-le au catalogue pour pouvoir le confirmer.")
+            f"Nom reconnu : « {brand_key(hors)} » (dosage à vérifier sur l'ordonnance), mais absent de la base de médicaments : aucune vérification d'interactions "
+            "possible. Vous pouvez le retenir comme produit personnel (non vérifié) pour le confirmer.")
     best = max((r.get("score") or 0 for r in readings.values() if r and r.get("nom")), default=0)
     if cands:
         return {**base, "value": None, "status": "to_choose", "confidence": round(0.4 * best / 100, 2),
                 "source": "ressemblance"}, cands, "Nom non reconnu avec certitude : choisissez dans les propositions."
     return {**base, "value": None, "status": "missing", "confidence": 0.0, "source": None}, [], (
-        "Médicament non reconnu : choisissez-le dans la base avant de confirmer.")
+        "Médicament non reconnu : choisissez-le dans la base, ou retenez le nom lu comme produit personnel (non vérifié).")
 
 
 def _fuse_field(f, ra, rb, ca, cb, text_a, text_b, suspect):
@@ -147,8 +165,19 @@ def _align(A, B, to_zone):
     return out
 
 
+def mark_headers(zones: list[dict]) -> None:
+    """Les lignes patient / médecin / date ne sont pas des médicaments : kind -> « entete » (jamais présentées comme telles).
+    Une seule lecture suffit à la reconnaître, mais seulement si aucun nom de médicament n'y est lu."""
+    for z in zones:
+        if z.get("kind", "texte") == "texte":
+            texts = [_text(z, e) for e in ENGINES]
+            if any(is_header(t) for t in texts) and not any(t and match_drug(t) for t in texts):
+                z["kind"] = "entete"
+
+
 def fuse(zones: list[dict]) -> list[dict]:
     """zones : [{box, kind, trocr: {text, conf}|None, easyocr: {text, conf}|None}]. Renvoie les médicaments fusionnés."""
+    mark_headers(zones)
     text_idx = [i for i, z in enumerate(zones) if z.get("kind", "texte") == "texte"]
     ran = tuple(e for e in ENGINES if any(zones[i].get(e) for i in text_idx))
     lines = {e: [_text(zones[i], e) for i in text_idx] for e in ENGINES}
@@ -159,8 +188,24 @@ def fuse(zones: list[dict]) -> list[dict]:
         readings = {"trocr": a, "easyocr": b}
         text = {e: " ".join(_text(zones[i], e) for i in zl).strip() for e in ENGINES}
         conf = {e: _mean_conf(zones, zl, e) for e in ENGINES}
-        suspect = looks_hallucinated(text["trocr"])
-        nom_lu = ((a or b) or {}).get("nom_lu") or ""
+        floor = {"trocr": ml.SEUIL, "easyocr": EASY_MIN}
+        dropped = []
+        # Lecture illisible : ni nom reconnu, confiance basse, alors que l'autre moteur lit un nom exact -> ses valeurs (dose...)
+        # seraient celles d'un autre texte (ex. TrOCR perdu sur un surlignage) : on ne les rattache pas au médicament.
+        for eng, other in (("trocr", "easyocr"), ("easyocr", "trocr")):
+            r, o = readings[eng], readings[other]
+            if r is not None and not r.get("nom") and o is not None and tier(o) == "exact" \
+                    and conf[eng] is not None and conf[eng] < floor[eng]:
+                readings[eng] = None
+                dropped.append(eng)
+        a, b = readings["trocr"], readings["easyocr"]
+        suspect = looks_hallucinated(text["trocr"]) and "trocr" not in dropped
+        nom_lu = ((b or a) or {}).get("nom_lu") or ""            # EasyOCR d'abord : meilleur sur les lignes longues
+        hints = []
+        for r in (b, a):
+            for h in (r or {}).get("hints") or []:
+                if not any(fuzz.ratio(norm(h), norm(x)) >= 80 for x in hints):
+                    hints.append(h)
         name_f, cands, name_note = _fuse_name(readings, ran, nom_lu, suspect, conf)
         fields = {"nom": {**name_f, "original_ocr": text["trocr"] or text["easyocr"] or None}}
         notes = [name_note] if name_note else []
@@ -170,17 +215,21 @@ def fuse(zones: list[dict]) -> list[dict]:
                 c = fields[f]["conflicts"]
                 notes.append(f"Désaccord TrOCR / EasyOCR sur {f} : « {c['trocr']} » ou « {c['easyocr']} ».")
         for r in (a, b):
-            if r and r.get("note") and r.get("nom") and tier(r) != "exact" and r["note"] not in notes:
+            if r and r.get("note") and r.get("nom") and (tier(r) != "exact" or r["note"].startswith("Même substance")) \
+                    and r["note"] not in notes:
                 notes.append(r["note"])
         if suspect:
             notes.append("Lecture suspecte (texte répété) : ce n'est peut-être pas du texte d'ordonnance.")
-        low = [e for e in ENGINES if conf[e] is not None and conf[e] < ml.SEUIL]
+        for eng in dropped:
+            notes.append(f"Lecture {eng} illisible sur cette ligne : écartée (ses valeurs ne sont pas utilisées).")
+        low = [e for e in ENGINES if e not in dropped and conf[e] is not None and conf[e] < floor[e]]
         if low:
             notes.append(f"Lecture peu fiable ({'/'.join(low)}) : à vérifier.")
         statuses = [v["status"] for v in fields.values()]
         boxes = [zones[i]["box"] for i in zl if zones[i].get("box")]
         items.append({
             "nom_lu": nom_lu or None,
+            "hints": hints[:4],
             "nom": name_f["value"],
             "score": next((r["score"] for r in (a, b) if r and r.get("nom") == name_f["value"] and name_f["value"]), None),
             "a_confirmer": any(s != "ok" for s in statuses),

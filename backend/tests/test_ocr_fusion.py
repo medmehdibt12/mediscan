@@ -158,3 +158,38 @@ def test_ancienne_route_garde_sa_forme(client, fake_ocr):
     m = r["medicaments"][0]
     assert set(m) >= {"nom_lu", "nom", "dose", "frequence", "duree", "a_confirmer", "note"} and r["necessite_confirmation"]
     assert r["items"][0]["fields"]["nom"]["status"] in ("ok", "uncertain")
+
+
+# ---- cas réel : TrOCR perdu sur une ligne surlignée, EasyOCR lit presque juste ----
+def test_lecture_illisible_ecartee_ses_valeurs_ne_polluent_pas_le_bon_medicament():
+    it = one(Z("MAGIC 100MGIM 3MG 1 comprimé 3 comprimés", "AMOXICILLINE 500 mg, CLAMOXYL 500 ms , 2 gélulcs motin 0t soit", ct=0.3, ce=0.45))
+    assert it["nom"] == "Clamoxyl 500mg" and "Même substance" in it["note"]                           # « amoxicilline, Clamoxyl » = 1 prise
+    assert it["fields"]["dose"]["value"] is None and it["fields"]["dose"]["status"] == "missing"     # pas « 1 comprimé » du TrOCR
+    assert it["fields"]["nom"]["readings"]["trocr"] is None and "illisible" in it["note"] and "écartée" in it["note"]
+
+
+def test_lecture_trocr_confiante_mais_differente_n_est_pas_ecartee():
+    it = one(Z("MAGIC 100MGIM 3MG 1 comprimé", "LOSEC 20 mg, 1 gélule le matin", ct=0.9, ce=0.9))
+    assert it["fields"]["dose"]["status"] == "conflict"                                               # confiant : on ne tranche pas à sa place
+
+
+def test_seuil_easyocr_distinct_de_celui_du_trocr():
+    it = one(Z(LOSEC, LOSEC, ct=0.9, ce=0.45))                                                        # 0,45 : normal pour EasyOCR
+    assert "peu fiable" not in (it["note"] or "") and st(it)["nom"] == "ok"
+    it = one(Z(LOSEC, LOSEC, ct=0.9, ce=0.1))
+    assert "peu fiable (easyocr)" in it["note"]
+
+
+def test_propositions_de_noms_sans_bruit():
+    it = one(Z("LaCTBIONE, 1 sachet le matin pendant 10 jours", "LaCTBIONE, 1 sachet le matin pendant 10 jours"))
+    assert all(c["score"] >= 70 for c in it["candidates"]) and it["nom"] is None
+
+
+def test_deux_noms_meme_substance_une_seule_prise_meme_si_la_consigne_est_illisible():
+    it = one(Z(None, "AMOXICILLINE 500 mg, CLAMOXYL 500 ms , 2 gélulcs motin 0t soit"))
+    assert it["nom"] == "Clamoxyl 500mg" and "Même substance" in it["note"]
+
+
+def test_deux_marques_meme_substance_restent_deux_prises():
+    items = fuse([Z(None, "Doliprane 1000mg, Efferalgan 500mg")])
+    assert sorted(i["nom"] for i in items) == ["Doliprane 1000mg", "Efferalgan 500mg"] and all(i["a_confirmer"] for i in items)

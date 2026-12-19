@@ -60,8 +60,15 @@ def analyze(meds, patient=None):
 
     for m in meds:
         nom = m.get("nom")
-        if not nom or nom not in by_name:
-            lu = nom or m.get("nom_lu") or "?"
+        if nom and nom not in by_name:
+            # nom donné mais hors base (complément alimentaire, produit personnel...) : on ne dit PAS « non reconnu », on dit
+            # clairement que rien n'a été vérifié
+            alertes.append(alerte("attention", "non_verifie", [nom],
+                                  "Produit absent de la base de MediScan (complément alimentaire, produit personnel...) : ses "
+                                  "interactions et ses doses maximales n'ont PAS été vérifiées. Demandez conseil à un pharmacien."))
+            continue
+        if not nom:
+            lu = m.get("nom_lu") or "?"
             alertes.append(alerte("attention", "a_confirmer", [lu],
                                   "Médicament non reconnu : le patient doit confirmer le nom."))
             continue

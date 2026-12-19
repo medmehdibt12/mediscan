@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from . import models
 from .core.config import get_settings
 from .database import get_db
-from .routers import auth, catalog, chatbot, interactions, medications, scans, schedule, vision
+from .routers import auth, catalog, chatbot, interactions, medications, products, scans, schedule, vision
 from .rules import analyze as analyze_rules
 from .scheduler import build_schedule, prises_du_jour
 from .services import scan_pipeline, upload
@@ -38,7 +38,7 @@ if settings.cors_origins.strip():
     app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
                        allow_methods=["*"], allow_headers=["*"])
 
-for r in (auth, scans, medications, interactions, schedule, chatbot, vision, catalog):
+for r in (auth, scans, medications, interactions, schedule, chatbot, vision, catalog, products):
     app.include_router(r.router)
 
 

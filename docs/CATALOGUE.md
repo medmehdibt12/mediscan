@@ -65,3 +65,7 @@ Après une validation, la reconnaissance OCR est rechargée immédiatement et au
 - Les médicaments validés n'ont pas d'interactions tant que la base d'interactions (DDInter) ne couvre pas leur DCI.
 - Pas de séparation des tâches imposée (le même compte peut proposer, soumettre et valider s'il est relecteur) : tout est tracé dans le journal.
 - La suppression de compte met `created_by` à vide ; le journal garde l'identifiant numérique de l'acteur, sans e-mail.
+
+## Recherche en lecture seule depuis l'écran de vérification
+
+`GET /catalog/search?q=NOM` (sans compte, désactivée si `ALLOW_ANONYMOUS_SCAN=false`) interroge la BDPM locale et renvoie les fiches trouvées ; elle ne crée ni proposition ni médicament. L'ajout au catalogue passe toujours par `POST /catalog/lookup` puis la validation d'un relecteur.
