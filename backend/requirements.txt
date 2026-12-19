@@ -1,0 +1,21 @@
+# MediScan : dépendances d'exécution de l'API (légères).
+# Les moteurs OCR / modèles appris sont optionnels : voir requirements-ml.txt.
+fastapi>=0.115
+uvicorn[standard]>=0.30          # serveur ASGI
+sqlalchemy>=2.0                  # ORM
+psycopg2-binary>=2.9             # pilote PostgreSQL
+alembic>=1.13                    # migrations de base de données
+pydantic>=2.7
+pydantic-settings>=2.3           # configuration par variables d'environnement
+email-validator>=2.1             # validation des e-mails (EmailStr)
+python-multipart>=0.0.9          # envoi de fichiers (scan d'ordonnance)
+python-dotenv>=1.0
+pyjwt>=2.8                       # jetons d'accès
+bcrypt>=4.1                      # hachage des mots de passe
+httpx>=0.27                      # appel du LLM du chatbot (et client de test)
+pandas>=2.2                      # chargement des CSV médicaments / interactions
+numpy>=1.26
+rapidfuzz>=3.6                   # appariement flou des noms de médicaments
+opencv-python-headless>=4.9      # qualité d'image, redressement, comparaison
+pillow>=10.0
+pymupdf>=1.24                    # lecture des PDF

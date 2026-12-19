@@ -343,6 +343,159 @@
             padding: 10px
         }
 
+
+        .summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0 0 12px
+        }
+
+        .pill {
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600
+        }
+
+        .pill.ok,
+        .badge.s-ok,
+        .badge.s-user {
+            background: var(--okbg);
+            color: var(--ok)
+        }
+
+        .pill.warn,
+        .badge.s-uncertain,
+        .badge.s-to_choose,
+        .badge.s-hors_base {
+            background: var(--wnbg);
+            color: var(--wn)
+        }
+
+        .pill.bad,
+        .badge.s-conflict,
+        .badge.s-missing {
+            background: var(--dgbg);
+            color: var(--dg)
+        }
+
+        .legend {
+            font-size: 13px;
+            color: var(--mut);
+            margin: 0 0 12px
+        }
+
+        .item {
+            border: 1px solid var(--bd);
+            border-radius: 10px;
+            padding: 12px;
+            margin: 10px 0
+        }
+
+        .item.flag {
+            border-left: 5px solid #e08a00
+        }
+
+        .item.fine {
+            border-left: 5px solid var(--ok)
+        }
+
+        .item-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            align-items: flex-start
+        }
+
+        .fgrid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+            margin-top: 8px
+        }
+
+        @media (max-width:760px) {
+            .fgrid {
+                grid-template-columns: 1fr 1fr
+            }
+        }
+
+        .fcell .flabel {
+            font-size: 13px;
+            color: var(--mut);
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 3px
+        }
+
+        .fcell .badge {
+            font-size: 12px;
+            padding: 1px 6px;
+            white-space: nowrap
+        }
+
+        input.s-conflict,
+        input.s-missing {
+            border-color: var(--dg);
+            background: var(--dgbg)
+        }
+
+        input.s-uncertain,
+        input.s-to_choose,
+        input.s-hors_base {
+            border-color: #e08a00;
+            background: var(--wnbg)
+        }
+
+        input.s-ok,
+        input.s-user {
+            border-color: var(--ok)
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+            align-items: center
+        }
+
+        .chip {
+            font: inherit;
+            font-size: 12px;
+            border: 1px solid var(--btn);
+            color: var(--btn);
+            background: transparent;
+            border-radius: 999px;
+            padding: 2px 8px;
+            cursor: pointer
+        }
+
+        .chip.small {
+            border-color: var(--bd);
+            color: var(--mut)
+        }
+
+        .rawocr {
+            font-size: 12px;
+            color: var(--mut);
+            margin-top: 8px
+        }
+
+        .rawocr code {
+            display: block;
+            white-space: pre-wrap;
+            word-break: break-word
+        }
+
+        .itemnote {
+            font-size: 13px;
+            color: var(--wn);
+            margin-top: 6px
+        }
+
         @media print {
             .noprint {
                 display: none !important
@@ -371,23 +524,13 @@
 
         <section class="card noprint" id="cardConfirm" hidden>
             <h2><span class="step">2</span>Vérifiez les médicaments</h2>
-            <p class="hint">Corrigez les erreurs de lecture. Les champs en orange sont illisibles ou à confirmer.
-                Choisissez le nom du médicament dans la liste proposée.</p>
-            <div class="scroll">
-                <table id="tbl">
-                    <thead>
-                        <tr>
-                            <th>Médicament</th>
-                            <th>Dose</th>
-                            <th>Fréquence</th>
-                            <th>Durée</th>
-                            <th>État</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+            <p class="hint">Chaque information est lue séparément, avec son propre niveau de confiance. Un nom n’est
+                jamais choisi à votre place sur une simple ressemblance : cliquez sur une proposition ou tapez-le.</p>
+            <div class="summary" id="summary" aria-live="polite"></div>
+            <p class="legend"><b>Reconnu</b> : les deux lectures concordent · <b>Incertain</b> : une seule lecture ou
+                lecture peu fiable, à vérifier · <b>Désaccord</b> : les deux lectures diffèrent, rien n’est présélectionné ·
+                <b>Manquant</b> : non lu, à saisir · <b>Validé par vous</b> : vous l’avez saisi ou validé.</p>
+            <div id="items"></div>
             <button class="btn secondary" id="btnAdd" type="button">+ Ajouter un médicament</button>
             <datalist id="drugs"></datalist>
         </section>
@@ -426,75 +569,152 @@
         }
 
         const FIELDS = ["dose", "frequence", "duree"];
+        const LABELS = { nom: "Médicament", dose: "Dose", frequence: "Fréquence", duree: "Durée" };
+        const STATUS_TXT = {
+            ok: "Reconnu", uncertain: "Incertain", conflict: "Désaccord", missing: "Manquant",
+            to_choose: "À choisir", hors_base: "Hors base", user: "Validé par vous"
+        };
+        const PATTERNS = {
+            dose: /^\d+\s*\p{L}.*$/u,
+            frequence: /^(\d+\s*fois\s*\/\s*jour|matin et soir|le matin|le soir)$/i,
+            duree: /^\d+\s*(jours?|semaines?|mois)$/i
+        };
         let rows = [];
 
-        function newRow(m = {}) {
-            return {
-                nom: m.nom || "", nom_lu: m.nom_lu || "",
-                dose: m.dose || "", frequence: m.frequence || "", duree: m.duree || "",
-                orig_nom: m.nom || "", orig_flag: !!m.a_confirmer, note: m.note || ""
-            };
+        const blank = () => ({ value: "", status: "missing", confidence: 0, readings: {}, conflicts: null });
+
+        function newRow(it = null) {
+            const r = { nom_lu: "", candidates: [], ocr_text: null, note: "", touched: {}, f: {} };
+            if (!it) {
+                ["nom", ...FIELDS].forEach((k) => { r.f[k] = blank(); });
+                return r;
+            }
+            r.nom_lu = it.nom_lu || ""; r.candidates = it.candidates || []; r.ocr_text = it.ocr_text; r.note = it.note || "";
+            ["nom", ...FIELDS].forEach((k) => {
+                const f = (it.fields || {})[k] || blank();
+                r.f[k] = { ...f, value: f.value || "" };
+            });
+            r.f.nom.value = it.nom || "";
+            return r;
         }
 
-        function stillFlagged(r) { return r.orig_flag && r.nom.trim() === r.orig_nom; }
+        function fieldBad(key, v) {
+            v = (v || "").trim();
+            return !v || v.includes("?") || (PATTERNS[key] && !PATTERNS[key].test(v));
+        }
 
-        const PATTERNS = {
-                dose: /^\d+\s*\p{L}.*$/u,
-                frequence: /^(\d+\s*fois\s*\/\s*jour|matin et soir|le matin|le soir)$/i,
-                duree: /^\d+\s*(jours?|semaines?|mois)$/i
-            };
-
-            function fieldBad(key, v) {
-                v = v.trim();
-                return !v || v.includes("?") || !PATTERNS[key].test(v);
-            }
-
-            function rowState(r) {
-                const msgs = [];
-                if (!r.nom.trim()) msgs.push("Nom à choisir");
-                else if (stillFlagged(r)) msgs.push(r.note || "À vérifier");
-                if (FIELDS.some((f) => fieldBad(f, r[f]))) msgs.push("Champ à compléter ou format non reconnu");
-                return msgs;
-            }
+        // état affiché : ce que vous avez saisi ou validé prime sur la lecture automatique
+        function state(r, key) {
+            const f = r.f[key], v = (f.value || "").trim();
+            if (!v) return f.status === "to_choose" || f.status === "hors_base" || f.status === "conflict" ? f.status : "missing";
+            if (r.touched[key]) return key !== "nom" && fieldBad(key, v) ? "uncertain" : "user";
+            return f.status === "missing" ? "uncertain" : f.status;
+        }
+        const GOOD = new Set(["ok", "user"]);
+        const stillFlagged = (r) => ["nom", ...FIELDS].some((k) => !GOOD.has(state(r, k)));
 
         function setStatus(msg, kind = "") {
             const s = $("#status"); s.textContent = msg; s.className = "status " + kind;
         }
 
+        function renderSummary() {
+            let good = 0, doubt = 0, miss = 0;
+            rows.forEach((r) => ["nom", ...FIELDS].forEach((k) => {
+                const st = state(r, k);
+                if (GOOD.has(st)) good++; else if (st === "missing") miss++; else doubt++;
+            }));
+            $("#summary").replaceChildren(
+                el("span", { class: "pill ok" }, good + " reconnue(s) ou validée(s)"),
+                el("span", { class: "pill warn" }, doubt + " incertaine(s) ou en désaccord"),
+                el("span", { class: "pill bad" }, miss + " manquante(s)"));
+        }
+
         function renderRows() {
-            const tb = $("#tbl tbody");
-            tb.replaceChildren();
+            const box = $("#items");
+            box.replaceChildren();
             rows.forEach((r, i) => {
-                const badge = el("div", { class: "badge" });
-                const inputs = [];
+                const card = el("div", { class: "item" });
+                let noteEl = null;
+                const grid = el("div", { class: "fgrid" });
+                const cells = {};
+
                 const refresh = () => {
-                    const msgs = rowState(r);
-                    badge.className = "badge " + (msgs.length ? "warn" : "ok");
-                    badge.textContent = msgs.length ? msgs.join(" · ") : "OK";
-                    inputs.forEach(([key, input]) => {
-                        const bad = key === "nom" ? !r.nom.trim() : fieldBad(key, r[key]);
-                        input.classList.toggle("warn", bad);
+                    ["nom", ...FIELDS].forEach((k) => {
+                        const st = state(r, k), c = cells[k];
+                        c.input.className = "s-" + st;
+                        c.badge.className = "badge s-" + st;
+                        const conf = r.f[k].confidence;
+                        c.badge.textContent = STATUS_TXT[st] + (st !== "user" && st !== "missing" && conf ? " · " + Math.round(conf * 100) + " %" : "");
+                        c.extra.replaceChildren(...extras(k, st));
                     });
+                    const flagged = stillFlagged(r);
+                    card.className = "item " + (flagged ? "flag" : "fine");
+                    if (noteEl) noteEl.hidden = !flagged;          // la remarque disparaît quand tout est validé
+                    renderSummary();
                 };
-                const mk = (key, extra = {}) => {
-                    const input = el("input", { type: "text", ...extra });
-                    input.value = r[key];
-                    input.addEventListener("input", () => { r[key] = input.value; refresh(); });
-                    inputs.push([key, input]);
-                    return input;
+
+                const pick = (k, value) => { r.f[k].value = value; r.touched[k] = true; cells[k].input.value = value; refresh(); };
+
+                const extras = (k, st) => {
+                    const f = r.f[k], out = [];
+                    if (k === "nom") {
+                        if (!r.f.nom.value && r.candidates.length) {
+                            out.push(el("span", { class: "lu" }, "Propositions (aucune n’est choisie d’office) :"));
+                            r.candidates.forEach((c) => out.push(el("button", {
+                                class: "chip", type: "button", title: "Choisir ce médicament",
+                                onclick: () => pick("nom", c.name)
+                            }, c.name + (c.score ? " (" + Math.round(c.score) + " %)" : ""))));
+                        }
+                    } else if (!GOOD.has(st)) {
+                        const rd = f.readings || {}, seen = new Set();
+                        [["trocr", "TrOCR"], ["easyocr", "EasyOCR"]].forEach(([eng, lab]) => {
+                            const v = rd[eng];
+                            if (v && !seen.has(v + eng)) {
+                                seen.add(v + eng);
+                                out.push(el("button", {
+                                    class: "chip", type: "button", title: "Retenir cette lecture",
+                                    onclick: () => pick(k, v)
+                                }, lab + " : " + v));
+                            }
+                        });
+                        if (f.value && !r.touched[k] && st === "uncertain") {
+                            out.push(el("button", {
+                                class: "chip small", type: "button", title: "Je confirme cette valeur",
+                                onclick: () => { r.touched[k] = true; refresh(); }
+                            }, "✓ valider"));
+                        }
+                    }
+                    return out;
                 };
-                const nameCell = el("td", {}, mk("nom", { list: "drugs", placeholder: "Nom du médicament" }),
-                    r.nom_lu ? el("div", { class: "lu" }, "Lu : " + r.nom_lu) : null);
-                tb.append(el("tr", {},
-                    nameCell,
-                    el("td", {}, mk("dose")), el("td", {}, mk("frequence")), el("td", {}, mk("duree")),
-                    el("td", {}, badge),
-                    el("td", {}, el("button", {
-                        class: "icon", type: "button", title: "Supprimer",
-                        onclick: () => { rows.splice(i, 1); renderRows(); }
-                    }, "✕"))));
+
+                ["nom", ...FIELDS].forEach((k) => {
+                    const input = el("input", { type: "text", ...(k === "nom" ? { list: "drugs", placeholder: "Nom du médicament" } : {}) });
+                    input.value = r.f[k].value;
+                    input.addEventListener("input", () => { r.f[k].value = input.value; r.touched[k] = true; refresh(); });
+                    const badge = el("span", { class: "badge" });
+                    const extra = el("div", { class: "chips" });
+                    cells[k] = { input, badge, extra };
+                    grid.append(el("div", { class: "fcell" },
+                        el("div", { class: "flabel" }, el("span", {}, LABELS[k]), badge), input, extra));
+                });
+
+                card.append(
+                    el("div", { class: "item-head" },
+                        el("div", { class: "lu" }, r.nom_lu ? "Lu : " + r.nom_lu : "Ligne ajoutée à la main"),
+                        el("button", { class: "icon", type: "button", title: "Supprimer ce médicament",
+                            onclick: () => { rows.splice(i, 1); renderRows(); } }, "✕")),
+                    grid);
+                if (r.note) { noteEl = el("div", { class: "itemnote" }, r.note); card.append(noteEl); }
+                const o = r.ocr_text || {};
+                if (o.trocr || o.easyocr) {
+                    card.append(el("details", { class: "rawocr" }, el("summary", {}, "Texte lu par chaque moteur"),
+                        o.trocr ? el("code", {}, "TrOCR : " + o.trocr) : null,
+                        o.easyocr ? el("code", {}, "EasyOCR : " + o.easyocr) : null));
+                }
+                box.append(card);
                 refresh();
             });
+            renderSummary();
         }
 
         function showConfirm() {
@@ -531,7 +751,7 @@
                 const r = await fetch("/prescriptions/scan", { method: "POST", body: fd });
                 if (!r.ok) throw new Error(errorText(await r.json().catch(() => ({}))));
                 const data = await r.json();
-                rows = data.medicaments.map(newRow);
+                rows = (data.items || []).map((it) => newRow(it));
                 showConfirm();
                 setStatus(rows.length
                     ? rows.length + " ligne(s) détectée(s). Vérifiez-les à l’étape 2."
@@ -615,16 +835,20 @@
         }
 
         $("#btnAnalyze").addEventListener("click", async () => {
-            const meds = rows.filter((r) => r.nom.trim() || r.nom_lu).map((r) => ({
-                nom: r.nom.trim() || null,
-                nom_lu: r.nom_lu || null,
-                dose: r.dose.trim() || null,
-                frequence: r.frequence.trim() || null,
-                duree: r.duree.trim() || null,
+            const kept = rows.filter((r) => r.f.nom.value.trim() || r.nom_lu);
+            if (!kept.length) { setStatus("Ajoutez au moins un médicament.", "err"); return; }
+            if (kept.some((r) => !r.f.nom.value.trim())) {
+                setStatus("Choisissez le nom des médicaments marqués « À choisir » (ou supprimez-les) avant l’analyse.", "err");
+                $("#cardConfirm").scrollIntoView({ behavior: "smooth" });
+                return;
+            }
+            const val = (r, k) => (r.f[k].value || "").trim() || null;
+            const meds = kept.map((r) => ({
+                nom: val(r, "nom"), nom_lu: r.nom_lu || null,
+                dose: val(r, "dose"), frequence: val(r, "frequence"), duree: val(r, "duree"),
                 a_confirmer: stillFlagged(r),
-                note: stillFlagged(r) ? (r.note || null) : null
+                note: stillFlagged(r) ? (r.note || "Informations à vérifier") : null
             }));
-            if (!meds.length) { setStatus("Ajoutez au moins un médicament.", "err"); return; }
 
             const body = {
                 medicaments: meds,

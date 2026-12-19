@@ -60,6 +60,7 @@ def veto(primary, secondary):
         if s:
             for f in FIELDS:
                 if not _missing(e[f]) and not _missing(s[f]) and not _agree(f, e[f], s[f]):
+                    o.setdefault("conflits", {})[f] = {"trocr": e[f], "easyocr": s[f]}
                     o[f] = PLACEHOLDER[f]
         out.append(o)
     for s in secondary:

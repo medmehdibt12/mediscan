@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest>=8.0
+# entraînement / évaluation (notebooks Colab) : jiwer, accelerate, matplotlib, scikit-learn

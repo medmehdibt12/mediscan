@@ -11,6 +11,37 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        INSTALL_ML: ${INSTALL_ML:-0}      # INSTALL_ML=1 docker compose up --build  : image avec OCR
+    container_name: mediscan_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      ENV: ${ENV:-dev}
+      AUTO_CREATE_TABLES: "false"          # le schéma vient d'Alembic (lancé au démarrage du conteneur)
+      JWT_SECRET: ${JWT_SECRET:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      ALLOW_ANONYMOUS_SCAN: ${ALLOW_ANONYMOUS_SCAN:-true}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+    volumes:
+      - ./backend/models:/srv/backend/models:ro    # poids TrOCR / NER (non versionnés)
+    ports:
+      - "8000:8000"
 
 volumes:
   pgdata:

@@ -46,11 +46,54 @@ def brand_key(name):
     return " ".join(toks) if toks else name
 
 
-NAMES = pd.read_csv(DRUGS, encoding="utf-8")["brand_name"].tolist()
+LEXIQUE = ROOT / "data" / "lexique" / "ocr_v2.csv"   # noms vus à l'entraînement du TrOCR, hors catalogue
+
+_cat = pd.read_csv(DRUGS, encoding="utf-8")
+NAMES = _cat["brand_name"].tolist()
+DCI_OF = {r.brand_name: str(r.dci).strip().lower() for r in _cat.itertuples()}
 KEY2NAMES = {}
 for _n in NAMES:
     KEY2NAMES.setdefault(norm(brand_key(_n)), []).append(_n)
 KEYS = list(KEY2NAMES)
+
+# Lexique de reconnaissance seule : ces noms sont lisibles par l'OCR mais n'ont ni DCI ni interactions dans la base.
+LEX_KEY2NAMES = {}
+if LEXIQUE.exists():
+    for _n in pd.read_csv(LEXIQUE, encoding="utf-8")["brand_name"].tolist():
+        if _n not in DCI_OF:
+            LEX_KEY2NAMES.setdefault(norm(brand_key(_n)), []).append(_n)
+LEX_KEYS = list(LEX_KEY2NAMES)
+LEXIQUE_SEUL = {n for v in LEX_KEY2NAMES.values() for n in v}
+_LEX_ALL = sorted(LEXIQUE_SEUL)
+
+
+def set_catalog(rows):
+    """Recharge le catalogue de reconnaissance depuis la base : [(nom de marque, DCI)].
+    Modifie les structures EN PLACE (d'autres modules les importent par référence). Un nom du lexique qui entre au
+    catalogue (proposition validée) cesse d'être « hors base »."""
+    NAMES[:] = [n for n, _ in rows]
+    DCI_OF.clear()
+    DCI_OF.update({n: str(d or "").strip().lower() for n, d in rows})
+    KEY2NAMES.clear()
+    for n in NAMES:
+        KEY2NAMES.setdefault(norm(brand_key(n)), []).append(n)
+    KEYS[:] = list(KEY2NAMES)
+    LEX_KEY2NAMES.clear()
+    for n in _LEX_ALL:
+        if n not in DCI_OF:
+            LEX_KEY2NAMES.setdefault(norm(brand_key(n)), []).append(n)
+    LEX_KEYS[:] = list(LEX_KEY2NAMES)
+    LEXIQUE_SEUL.clear()
+    LEXIQUE_SEUL.update(n for v in LEX_KEY2NAMES.values() for n in v)
+
+
+def _leading_number(after):
+    """Nombre collé au nom ('500maoalulos' -> '500'), 'o/s/l' lus comme 0/5/1. Vide si aucun vrai chiffre."""
+    after = re.split(r"[mµu]?g", after)[0]
+    m = re.match(r"[0-9osl]{1,5}", after)
+    if not m or not any(c.isdigit() for c in m.group()):
+        return ""
+    return re.sub(r"\D", "", m.group().translate(OCR_DIGITS))
 
 
 def strength_digits(t, key):
@@ -59,27 +102,94 @@ def strength_digits(t, key):
     if pos < 0:
         return ""
     after = t[pos + len(key): pos + len(key) + 10]
-    after = re.split(r"[mµu]?g", after)[0].translate(OCR_DIGITS)
-    return re.sub(r"\D", "", after)
+    return _leading_number(after)   # '500 ma oalulos' -> '500', pas '500011'
+
+
+def _fold_with_breaks(text):
+    """Comme norm(), mais renvoie aussi les positions où un mot commence (là où des espaces ont été retirés)."""
+    s = unicodedata.normalize("NFD", str(text).lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    out, starts, pending = [], set(), False
+    for c in s:
+        if c.isspace():
+            pending = True
+            continue
+        if pending:
+            starts.add(len(out))
+            pending = False
+        out.append(c)
+    return "".join(out), starts
+
+
+EMBED_MIN = 3   # lettres collées devant un nom connu, dans le même mot : c'est un autre mot, pas un nom bruité
+
+
+def _embedded(t, starts, a):
+    """Vrai si le nom trouvé en position a est la fin d'un mot plus long (ex. 'prednisolone' dans 'methylprednisolone')."""
+    n, i = 0, a
+    while i > 0 and i not in starts and t[i - 1].isalpha():
+        n, i = n + 1, i - 1
+    return n >= EMBED_MIN
+
+
+def _candidates(t, starts, keys, key2names, lexicon):
+    out = []
+    for key, score, _ in process.extract(t, keys, scorer=fuzz.partial_ratio, limit=6, score_cutoff=SEUIL):
+        if len(key) <= 4:
+            continue
+        if len(key) > len(t):                 # texte plus court que le nom : comparaison complète, pas « contenu dans »
+            score = fuzz.ratio(key, t)
+            if score < SEUIL:
+                continue
+        elif _embedded(t, starts, fuzz.partial_ratio_alignment(key, t).dest_start):
+            continue   # « Levamlodipine » n'est pas « Amlodipine » : deux médicaments différents
+        out.append((score, len(key), key, key2names[key], lexicon))
+    return out
 
 
 def match_drug(text):
-    """Cherche une marque connue dans le texte, puis vérifie que le dosage lu correspond à la base."""
-    t = norm(text)
+    """Cherche une marque connue dans le texte, puis vérifie que le dosage lu correspond à la base.
+    Garde-fous : un nom contenu dans un mot plus long est écarté ; entre deux noms quasi aussi bien lus,
+    le plus long (le plus spécifique) l'emporte ; le lexique (hors catalogue) ne passe que s'il colle au moins aussi bien."""
+    t, starts = _fold_with_breaks(text)
     if len(t) < 5:
         return None
-    best = process.extractOne(t, KEYS, scorer=fuzz.partial_ratio)
-    if not best or best[1] < SEUIL:
+    cands = _candidates(t, starts, KEYS, KEY2NAMES, False)
+    if LEX_KEYS:
+        cands += _candidates(t, starts, LEX_KEYS, LEX_KEY2NAMES, True)
+    if not cands:
         return None
-    key, score = best[0], best[1]
+    top = max(c[0] for c in cands)
+    score, _, key, names, _lex = max((c for c in cands if c[0] >= top - 2), key=lambda c: (c[1], c[0], not c[4]))
     digits = strength_digits(t, key)
-    names = KEY2NAMES[key]
     if len(names) > 1 and digits:
         pick = max(names, key=lambda n: fuzz.ratio(digits, re.sub(r"\D", "", n)))
     else:
         pick = names[0]
-    dosage_ok = (not digits) or fuzz.ratio(digits, re.sub(r"\D", "", pick)) >= 70
+    # plusieurs dosages possibles et aucun lu : on ne choisit pas en silence
+    dosage_ok = (not digits and len(names) == 1) or (bool(digits) and fuzz.ratio(digits, re.sub(r"\D", "", pick)) >= 70)
     return pick, score, dosage_ok, digits
+
+
+def _dosage_note(name, lu):
+    if lu:
+        return f"dosage lu '{lu}' différent de la base ({name})"
+    key = norm(brand_key(name))
+    others = [n for n in KEY2NAMES.get(key, []) if n != name]
+    return f"dosage non lu, plusieurs possibles ({', '.join([name] + others)}) : choisissez celui de l'ordonnance"
+
+
+def co_listed(text):
+    """Noms de médicaments cités dans une même ligne ('AMOXICILLINE 500 mg, CLAMOXYL 500 mg, 2 gélules...').
+    Renvoie [(nom, score, dosage_ok)] pour chaque segment séparé par , ; + ou « ou », en gardant 1 entrée par nom."""
+    out, seen = [], set()
+    for seg in re.split(r"\s*[,;]\s*|\s+\+\s+|\s+ou\s+", text):
+        m = match_drug(seg)
+        if m and m[0] not in seen:
+            seen.add(m[0])
+            out.append((m[0], m[1], m[2]))
+    return out
+
 
 SUGG_MIN, SUGG_MARGIN = 68, 8   # similarité minimale, écart minimal avec le 2e candidat
 
@@ -92,7 +202,7 @@ def suggest_drug(cand):
     if len(t) < 5:
         return None
     after = norm(cand)[len(key):][:10]
-    digits = re.sub(r"\D", "", re.split(r"[mµu]?g", after)[0].translate(OCR_DIGITS))
+    digits = _leading_number(after)
     found = []
     for k, score, _ in process.extract(t, KEYS, scorer=fuzz.ratio, limit=5, score_cutoff=SUGG_MIN):
         for n in KEY2NAMES[k]:
@@ -108,11 +218,11 @@ def suggest_drug(cand):
 
 DOSE_RE = re.compile(
     r"(?:((?<![^\W\d_])\d+|(?<!\w)(?-i:[lI|]))\s*)?"
-    r"(c\w{0,2}pri\w{1,3}|cp\b|g\w?lules?|sachets?|ampoules?|"
+    r"(c\w{0,2}pri\w{1,3}|cp\b|g\w?lules?|g[eé\w]l\.|sach\w{0,3}\.?|ampoules?|bouff\w{0,4}\.?|"
     r"cuill\w+\s+\w+\s+caf\w+|unit\w{1,2}s?)",
     re.I,
 )
-DUREE_RE = re.compile(r"(\d+)\s*(jo\w{2,3}s?|jc\w{2,3}|j\b|semaines?|mois)\b", re.I)
+DUREE_RE = re.compile(r"(\d+)\s*(jo\w{2,3}s?|jc\w{2,3}|jrs?\b|j\b|sem(?:aines?\b|\.|\b)|mois)", re.I)
 DUREE_SEULE_RE = re.compile(r"(?<![/\w])(jours|joury|jcurs|semaines|mois)\b", re.I)
 CONT_RE = re.compile(
     r"^\W*(\d|(?-i:[lI|])\s|c\w{0,2}pri|cp\b|g\w?lule|sachet|ampoule|cuill|matin|soir|pendant|qsp)",
@@ -121,19 +231,21 @@ CONT_RE = re.compile(
 
 
 def canon_unit(u):
+    """Unité au singulier ; parse_dose met le pluriel selon la quantité ('2 gél.' -> '2 gélules')."""
     u = u.lower()
-    plural = "s" if u.endswith("s") else ""
     if re.match(r"c\w{0,2}pri|cp", u):
-        return "comprimé" + plural
-    if re.match(r"g\w?lule", u):
-        return "gélule" + plural
-    if u.startswith("sachet"):
-        return "sachet" + plural
+        return "comprimé"
+    if re.match(r"g\w?lule|g[eé\w]l\.", u):
+        return "gélule"
+    if u.startswith("sach"):
+        return "sachet"
     if u.startswith("ampoule"):
-        return "ampoule" + plural
+        return "ampoule"
+    if u.startswith("bouff"):
+        return "bouffée"
     if u.startswith("cuill"):
         return "cuillère à café"
-    return "unité" + plural
+    return "unité"
 
 
 def parse_dose(t):
@@ -142,22 +254,30 @@ def parse_dose(t):
         return None
     qty = m.group(1)
     qty = "?" if qty is None else re.sub(r"[lI|]", "1", qty)  # '?' = chiffre illisible
-    return f"{qty} {canon_unit(m.group(2))}"
+    unit = canon_unit(m.group(2))
+    plural = (qty.isdigit() and int(qty) > 1) or (qty == "?" and m.group(2).lower().endswith("s"))
+    if plural and unit != "cuillère à café":
+        unit += "s"
+    return f"{qty} {unit}"
 
 
 def parse_freq(t):
     t = t.lower()
-    if re.search(r"matin\W*\w{0,2}\W*so\w{1,3}", t):
+    if re.search(r"matin\W*(?:\w{1,2}\W+){0,2}midi\W*(?:\w{1,2}\W+){0,2}so\w{1,3}", t):
+        return "3 fois/jour"
+    if re.search(r"matin\W*(?:\w{1,2}\W+){0,2}so\w{1,3}", t):    # « matin et soir », « le matin et le soir », « matin/soir »
         return "matin et soir"
     m = re.search(r"(\d)?\s*f\w{2}s\s*[/l|i\s]*\s*(?:par\s*)?j\w{2,3}r", t)
     if m:
         return f"{m.group(1) or '?'} fois/jour"
-    m = re.search(r"x\s*(\d)\s*/\s*j", t)
+    m = re.search(r"x\s*(\d)\s*/\s*j", t) or re.search(r"(?<![\d/])(\d)\s*x?\s*/\s*j", t)   # x2/j, 2x/jour, 1/j
     if m:
         return f"{m.group(1)} fois/jour"
+    if re.search(r"r[eé]v\w?[il1]l", t):
+        return "le matin"
     if "matin" in t:
         return "le matin"
-    if re.search(r"so[iuf]r?\b", t):
+    if re.search(r"couch\w{1,3}", t) or re.search(r"so[iuf]r?\b", t):
         return "le soir"
     return None
 
@@ -168,7 +288,7 @@ def parse_duree(t):
         unit = m.group(2).lower()
         if unit.startswith("j"):
             unit = "jours"
-        elif unit.startswith("semaine"):
+        elif unit.startswith("sem"):
             unit = "semaines"
         return f"{m.group(1)} {unit}"
     m = DUREE_SEULE_RE.search(t)  # durée sans chiffre lisible
@@ -177,6 +297,29 @@ def parse_duree(t):
         unit = "mois" if unit == "mois" else ("semaines" if unit.startswith("sem") else "jours")
         return f"? {unit}"
     return None
+
+
+def _apply_colist(e, text):
+    """Plusieurs noms sur la même ligne : même substance -> un seul médicament ; sinon on garde les autres à part."""
+    cl = co_listed(text)
+    if len(cl) < 2:
+        return
+    dcis = {DCI_OF.get(n) for n, _, _ in cl}
+    dci = next(iter(dcis)) if len(dcis) == 1 else None
+    generic = [c for c in cl if dci and norm(brand_key(c[0])) == norm(dci)]
+    brand = [c for c in cl if c not in generic]
+    # Fusion seulement pour « DCI + une marque » (même produit écrit deux fois). Deux marques de la même substance
+    # (ex. Doliprane + Efferalgan) restent deux lignes : double prise de paracétamol à signaler, jamais à masquer.
+    if dci and generic and len(brand) <= 1:
+        name, score, ok = (brand or generic)[0]
+        autres = [c[0] for c in cl if c[0] != name]
+        e.update(nom=name, score=round(score, 1), a_confirmer=not ok)
+        e["note"] = (f"Même substance citée sous plusieurs noms ({name}, {', '.join(autres)}) : une seule prise à confirmer."
+                     if ok else f"dosage lu différent de la base ({name})")
+    else:
+        e["coligne"] = [c for c in cl if c[0] != e["nom"]]
+        e["a_confirmer"] = True
+        e["note"] = "Plusieurs médicaments sur la même ligne : vérifiez chacun (même consigne recopiée)."
 
 
 def extract_line(line):
@@ -194,7 +337,8 @@ def extract_line(line):
         name, score, dosage_ok, lu = m
         e = {**base, "nom": name, "score": round(score, 1), "a_confirmer": not dosage_ok}
         if not dosage_ok:
-            e["note"] = f"dosage lu '{lu}' différent de la base ({name})"
+            e["note"] = _dosage_note(name, lu)
+        _apply_colist(e, head if has_colon else line)
         return e
     if has_info:
         s = suggest_drug(cand)
@@ -208,7 +352,7 @@ def extract_line(line):
         name, score, dosage_ok, lu = m
         e = {**base, "nom": name, "score": round(score, 1), "a_confirmer": not dosage_ok, "seul": True}
         if not dosage_ok:
-            e["note"] = f"dosage lu '{lu}' différent de la base ({name})"
+            e["note"] = _dosage_note(name, lu)
         return e
     return None
 
@@ -218,8 +362,10 @@ def _missing(v):
 
 
 def extract_all(lines):
+    """Médicaments d'une liste de lignes. Chaque entrée porte `idx` : positions des lignes d'origine (traçabilité,
+    et alignement entre deux moteurs OCR qui lisent les mêmes zones)."""
     out, last = [], None
-    for line in lines:
+    for i, line in enumerate(lines):
         e = extract_line(line)
         if e is None:
             last = None
@@ -235,9 +381,14 @@ def extract_all(lines):
             for f in FIELDS:
                 if _missing(last[f]) and e[f] is not None:
                     last[f] = e[f]
+            last["idx"].append(i)
         else:
+            e["idx"] = [i]
             out.append(e)
             last = e
+            for name, score, ok in e.pop("coligne", []):   # même consigne, autre médicament : entrée séparée
+                out.append({**e, "idx": [i], "nom": name, "score": round(score, 1), "a_confirmer": True,
+                            "note": "Même ligne que le médicament précédent : vérifiez ce nom et le dosage."})
     return out
 
 
