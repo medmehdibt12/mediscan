@@ -84,3 +84,80 @@ def build_graph(db: Session, only_dci: set[str] | None = None, severity: list[st
             "truncated": len(edges) < total_edges, "total_edges": total_edges,
             # alternative accessible au graphe : la même information sous forme de liste
             "list": [{"pair": [e["source"], e["target"]], "severity": e["severity"], "message": e["message"]} for e in edges]}
+
+
+# ---------- Moteur par paires sur la base de connaissances (Phase 5) ----------
+
+LEVEL_ORDER = {"contraindicated": 0, "major": 1, "moderate": 2, "minor": 3, "insufficient": 4}
+LEVEL_LABEL = {
+    "contraindicated": "Contre-indication documentée", "major": "Interaction majeure", "moderate": "Interaction modérée",
+    "mineure": "Interaction mineure", "minor": "Interaction mineure", "insufficient": "Données insuffisantes",
+}
+PAIR_NOTICE = ("Une interaction signalée n'est pas une contre-indication et n'est pas un ordre d'arrêt : ne modifiez ni "
+               "n'arrêtez aucun traitement sans l'avis d'un pharmacien ou d'un médecin.")
+NO_DATA_PAIR = ("Aucune interaction documentée dans la base pour cette paire. Cela ne prouve pas l'absence de risque.")
+
+
+def analyze_entities(db: Session, entities: list[dict]) -> dict:
+    """Compare toutes les paires d'une liste. `entities` : [{label, substances: [Substance], product_id?}].
+
+    - même substance dans deux entités : DOUBLON de substance (risque de surdosage), distinct d'une interaction ;
+    - interaction : lue dans `interaction_records` (niveau de la source, jamais recalculé) ;
+    - paire sans enregistrement : « aucune interaction documentée » ou « données insuffisantes » si une des substances
+      n'a aucune donnée d'interaction ou si la composition est inconnue."""
+    from ..models_knowledge import USABLE
+    from . import knowledge_service as ks
+
+    ids = sorted({s.id for e in entities for s in e["substances"]})
+    records: dict[tuple[int, int], list] = {}
+    has_data: set[int] = set()
+    if ids:
+        rows = (db.query(models.InteractionRecord)
+                .filter(models.InteractionRecord.substance_a_id.in_(ids), models.InteractionRecord.substance_b_id.in_(ids),
+                        models.InteractionRecord.validation_status.in_(USABLE)).all())
+        for r in rows:
+            records.setdefault((r.substance_a_id, r.substance_b_id), []).append(r)
+        for col in (models.InteractionRecord.substance_a_id, models.InteractionRecord.substance_b_id):
+            has_data |= {i for (i,) in db.query(col).filter(col.in_(ids), models.InteractionRecord.validation_status.in_(USABLE)).distinct().all()}
+
+    cache: dict = {}
+    pairs, interactions, dup_by_sub = [], [], {}
+    for i, ea in enumerate(entities):
+        for eb in entities[i + 1:]:
+            found = []
+            for sa in ea["substances"]:
+                for sb in eb["substances"]:
+                    if sa.id == sb.id:
+                        d = dup_by_sub.setdefault(sa.id, {"substance": sa.name, "entities": set()})
+                        d["entities"].update((ea["label"], eb["label"]))
+                        continue
+                    a, b = sorted((sa.id, sb.id))
+                    for r in records.get((a, b), []):
+                        level = r.level if r.level in LEVEL_ORDER else "insufficient"
+                        found.append({
+                            "entities": [ea["label"], eb["label"]], "substances": [sa.name, sb.name], "level": level,
+                            "level_label": LEVEL_LABEL[level], "source_level": r.source_level, "description": r.description,
+                            "mechanism": r.mechanism, "consequences": r.consequences, "precautions": r.precautions,
+                            "reference_url": r.reference_url, **ks.provenance(db, r, cache),
+                            "why": f"{ea['label']} contient {sa.name} et {eb['label']} contient {sb.name} : la source "
+                                   f"« {(ks.source_dict(db, r.source_id, cache) or {}).get('name', 'inconnue')} » documente une "
+                                   f"interaction entre ces deux substances (niveau d'origine : {r.source_level or 'non précisé'}).",
+                        })
+            interactions += found
+            unknown = (not ea["substances"] or not eb["substances"]
+                       or any(s.id not in has_data for s in ea["substances"] + eb["substances"]))
+            if found:
+                status = "documented"
+            elif all(sa.id == sb.id for sa in ea["substances"] for sb in eb["substances"]) and ea["substances"] and eb["substances"]:
+                status = "same_substance"
+            else:
+                status = "insufficient_data" if unknown else "no_documented_interaction"
+            pairs.append({"entities": [ea["label"], eb["label"]], "status": status,
+                          "level": min((f["level"] for f in found), key=LEVEL_ORDER.get) if found else None,
+                          "note": None if found else (NO_DATA_PAIR if status != "same_substance" else "Même substance active : voir doublons.")})
+    interactions.sort(key=lambda x: (LEVEL_ORDER[x["level"]], x["entities"]))
+    duplicates = [{"substance": d["substance"], "entities": sorted(d["entities"]),
+                   "message": f"{' et '.join(sorted(d['entities']))} contiennent la même substance active ({d['substance']}) : "
+                              "risque de cumul de doses. Demandez l'avis d'un pharmacien."} for d in dup_by_sub.values()]
+    top = min((x["level"] for x in interactions), key=LEVEL_ORDER.get) if interactions else None
+    return {"pairs": pairs, "interactions": interactions, "duplicates": duplicates, "max_level": top, "notice": PAIR_NOTICE}

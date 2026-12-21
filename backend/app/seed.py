@@ -51,7 +51,8 @@ def run(create_tables: bool = True):
                 ))
 
         db.commit()
-        from .services import catalog
+        from .services import catalog, knowledge_service
+        knowledge_service.sync_from_catalog(db)   # reprend le catalogue dans le schéma avec provenance (idempotent)
         catalog.reload_matcher(db)   # la reconnaissance suit le catalogue en base (médicaments validés inclus)
         print("Import terminé :",
               db.query(models.Drug).count(), "médicaments,",

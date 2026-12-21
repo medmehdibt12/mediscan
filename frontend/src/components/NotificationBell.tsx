@@ -1,12 +1,12 @@
-import { AlertTriangle, Bell, BellOff, CalendarClock, CheckCheck, FileSearch, Pill, RefreshCw, TimerReset } from "lucide-react";
+import { AlertTriangle, Bell, ShieldAlert, BellOff, CalendarClock, CheckCheck, FileSearch, Pill, RefreshCw, TimerReset } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 
-interface Notif { key: string; kind: "prise" | "scan" | "alerte" | "traitement"; important: boolean; title: string; message: string; at: string; link: string; read: boolean }
+interface Notif { key: string; kind: "prise" | "scan" | "alerte" | "allergie" | "traitement"; important: boolean; title: string; message: string; at: string; link: string; read: boolean }
 interface Feed { items: Notif[]; unread: number; unread_important: number }
 
-const ICONS = { prise: Pill, scan: FileSearch, alerte: AlertTriangle, traitement: TimerReset } as const;
+const ICONS = { prise: Pill, scan: FileSearch, alerte: AlertTriangle, allergie: ShieldAlert, traitement: TimerReset } as const;
 
 /** Heure locale du navigateur, sans fuseau : le serveur construit les rappels de prise en heure locale. */
 function localNow(): string {

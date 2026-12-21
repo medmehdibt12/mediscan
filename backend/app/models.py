@@ -226,3 +226,8 @@ class NotificationRead(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     key: Mapped[str] = mapped_column(String(160))
     read_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+# Base de connaissances (Phase 2) : importée en fin de module pour que `models.Substance` etc. existent.
+from .models_knowledge import *  # noqa: E402,F401,F403
+from .models_knowledge import USABLE, VALIDATED, PENDING, IMPORTED, REJECTED  # noqa: E402,F401

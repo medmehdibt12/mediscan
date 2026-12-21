@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from .. import models
-from . import interaction_service, schedule_service
+from . import allergy_service, interaction_service, schedule_service
 
 REMINDER_HORIZON_H = 6          # un rappel de prise apparaît dans les 6 heures qui précèdent
 SCAN_CONFIRMED_DAYS = 3         # un scan confirmé reste visible 3 jours
@@ -62,6 +62,16 @@ def build(db: Session, user: models.User, now: datetime | None = None) -> list[d
             items.append(_item(_alert_key(a), "alerte", a["niveau"] == "danger",
                                "Alerte de sécurité" if a["niveau"] == "danger" else "Point d'attention",
                                a["message"], now, "/app/alertes"))
+
+    # 3 bis. Allergies déclarées dans le profil de santé (correspondance confirmée = important ; relation à vérifier = point d'attention).
+    # L'ancienne liste d'allergies du compte est déjà couverte par l'analyse ci-dessus.
+    for r in allergy_service.check_user(db, user, include_legacy=False):
+        f = r["findings"][0]
+        confirmed = r["level"] == "confirmed"
+        raw = f"{r['product_id']}|{'|'.join(sorted({x['allergy'] for x in r['findings']}))}|{r['level']}"
+        items.append(_item("allergie:" + hashlib.sha1(raw.encode()).hexdigest()[:16], "allergie", confirmed,
+                           "Allergie déclarée : correspondance" if confirmed else "Allergie déclarée : à vérifier",
+                           f"{r['medication']} : {f['explanation']}", now, "/app/alertes"))
 
     # 4. Fin de traitement proche
     for t in schedule_service.timeline(meds, now.date()):
