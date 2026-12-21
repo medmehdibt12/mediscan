@@ -214,3 +214,15 @@ class UserProduct(Base):
     form: Mapped[str | None] = mapped_column(String(100), nullable=True)
     source: Mapped[str] = mapped_column(String(40), default="saisie")              # saisie | ordonnance
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class NotificationRead(Base):
+    """État « lu » d'une notification. Les notifications elles-mêmes ne sont pas stockées : elles sont recalculées à partir
+    des données réelles (planning, scans, analyse des interactions). Seule la clé stable de chacune est mémorisée ici."""
+    __tablename__ = "notification_reads"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_notification_read"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    key: Mapped[str] = mapped_column(String(160))
+    read_at: Mapped[datetime] = mapped_column(DateTime, default=_now)

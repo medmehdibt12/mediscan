@@ -15,7 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import models
 from .core.config import get_settings
 from .database import get_db
-from .routers import auth, catalog, chatbot, interactions, medications, products, scans, schedule, vision
+from .routers import auth, catalog, chatbot, interactions, medications, notifications, products, scans, schedule, vision
 from .rules import analyze as analyze_rules
 from .scheduler import build_schedule, prises_du_jour
 from .services import scan_pipeline, upload
@@ -45,7 +45,7 @@ if settings.cors_origins.strip():
     app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
                        allow_methods=["*"], allow_headers=["*"])
 
-for r in (auth, scans, medications, interactions, schedule, chatbot, vision, catalog, products):
+for r in (auth, scans, medications, interactions, schedule, notifications, chatbot, vision, catalog, products):
     app.include_router(r.router)
 
 
@@ -161,15 +161,22 @@ def analyze_prescription(payload: AnalyzeIn):
 
 class SPAFiles(StaticFiles):
     """Sert l'application React : un chemin inconnu (lien direct vers /web/app/scanner, rechargement) renvoie index.html,
-    sauf pour les fichiers de /assets, où un 404 doit rester un 404."""
+    sauf pour les fichiers de /assets, où un 404 doit rester un 404 (sinon un ancien chunk JS demandé après un
+    redéploiement reçoit du HTML avec un statut 200 et l'écran reste blanc).
+    index.html n'est jamais mis en cache : il référence les chunks de la version courante."""
 
     async def get_response(self, path, scope):
+        path_url = path.replace("\\", "/")  # Windows : Starlette transmet des antislashs
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
         except StarletteHTTPException as exc:
-            if exc.status_code == 404 and not path.replace("\\", "/").startswith("assets/"):
-                return await super().get_response("index.html", scope)
-            raise
+            if exc.status_code == 404 and not path_url.startswith("assets/"):
+                response = await super().get_response("index.html", scope)
+            else:
+                raise
+        if not path_url.startswith("assets/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"

@@ -114,7 +114,9 @@ export function Logo({ size = 34 }: P) {
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0b6bb5" /><stop offset="1" stopColor="#0e9aa7" /></linearGradient></defs>
       <rect width="64" height="64" rx="16" fill={`url(#${id})`} />
-      <path d="M20 38l12-18a7 7 0 0112 8L32 46a7 7 0 01-12-8z" fill="#fff" opacity=".95" /><path d="M26 29l10 7" stroke="#0b6bb5" strokeWidth="3" strokeLinecap="round" />
+      <g fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 26h36c0 11-8 18-18 18S14 37 14 26z" /><path d="M32 44v8M23 55h18" /><path d="M44 26c7-1 9-9 4-12-4-2-8 1-6 5" />
+      </g>
     </svg>
   );
 }

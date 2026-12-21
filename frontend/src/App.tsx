@@ -1,5 +1,7 @@
 import { lazy, Suspense, type ReactElement } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { PageFallback } from "./components/PageFallback";
 import { Shell } from "./components/Shell";
 import { useAuth } from "./lib/auth";
 import { AuthPage } from "./pages/AuthPage";
@@ -17,16 +19,18 @@ const SettingsPage = lazy(() => import("./pages/Settings"));
 
 function Private({ children }: { children: ReactElement }) {
   const { user, loading } = useAuth();
+  const loc = useLocation();
   if (loading) return <div className="auth"><span className="spinner" aria-label="Chargement" /></div>;
-  return user ? children : <Navigate to="/connexion" replace />;
+  return user ? children : <Navigate to="/connexion" replace state={{ from: loc.pathname + loc.search }} />;
 }
 
 export function App() {
   const { user } = useAuth();
   return (
     <>
-      <Suspense fallback={<div className="auth"><span className="spinner" aria-label="Chargement" /></div>}>
-        <Routes>
+      <ErrorBoundary fullPage>
+        <Suspense fallback={<div className="auth"><PageFallback /></div>}>
+          <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/connexion" element={user ? <Navigate to="/app" replace /> : <AuthPage mode="login" />} />
           <Route path="/inscription" element={user ? <Navigate to="/app" replace /> : <AuthPage mode="register" />} />
@@ -41,8 +45,9 @@ export function App() {
             <Route path="parametres" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Suspense>
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
     </>
   );
 }

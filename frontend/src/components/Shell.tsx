@@ -1,9 +1,11 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { Suspense } from "react";
 import { Bell, CalendarDays, Home, MessageCircle, Package, Pill, ScanLine, Settings } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Logo } from "./Art";
-import { BellButton } from "./BellButton";
+import { NotificationBell } from "./NotificationBell";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { RouteBoundary } from "./ErrorBoundary";
+import { PageFallback } from "./PageFallback";
 import { UserMenu } from "./UserMenu";
 
 const NAV = [
@@ -16,7 +18,8 @@ const NAV = [
   { to: "/app/produits", label: "Mes produits", icon: Package },
   { to: "/app/parametres", label: "Paramètres", icon: Settings },
 ];
-const MOBILE = ["/app", "/app/scanner", "/app/planning", "/app/alertes", "/app/assistant"];
+// 5 onglets au maximum sur mobile ; Alertes passe par la cloche, Mes produits et Paramètres par le menu du profil
+const MOBILE = ["/app", "/app/scanner", "/app/medicaments", "/app/planning", "/app/assistant"];
 
 export function Shell() {
   const loc = useLocation();
@@ -35,14 +38,14 @@ export function Shell() {
         <header className="topbar">
           <NavLink to="/" className="brand"><Logo size={26} /><span>Medi<b className="grad-text">Scan</b></span></NavLink>
           <Breadcrumbs />
-          <div className="top-actions"><BellButton /><UserMenu /></div>
+          <div className="top-actions"><NotificationBell /><UserMenu /></div>
         </header>
         <main className="content">
-          <AnimatePresence mode="wait">
-            <motion.div key={loc.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+          <RouteBoundary>
+            <Suspense fallback={<PageFallback />}>
+              <div key={loc.pathname} className="page-in"><Outlet /></div>
+            </Suspense>
+          </RouteBoundary>
           <p className="disclaimer small faint">MediScan est une aide à la décision pédagogique : il ne remplace ni un médecin ni un pharmacien. En cas de doute, demandez conseil à un professionnel de santé.</p>
         </main>
       </div>
