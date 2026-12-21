@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     # Sources de référence pour proposer des médicaments absents du catalogue (fichiers ouverts, lus en local).
     bdpm_dir: str = ""        # dossier contenant CIS_bdpm.txt et CIS_COMPO_bdpm.txt (voir docs/CATALOGUE.md)
 
+    # Enrichissement périodique depuis les sources externes (RxNorm, openFDA…). 0 = désactivé (aucune requête réseau automatique).
+    enrich_interval_hours: int = 0
+    enrich_batch: int = 20                             # substances traitées à chaque passage
+
     # Chatbot : "none" = réponse extractive sans LLM ; "anthropic" ou "openai" (API compatible)
     llm_provider: str = "none"
     llm_api_key: str = ""

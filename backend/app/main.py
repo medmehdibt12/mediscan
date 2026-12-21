@@ -15,7 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import models
 from .core.config import get_settings
 from .database import get_db
-from .routers import auth, catalog, chatbot, interactions, knowledge, medications, notifications, products, scans, schedule, vision
+from .routers import auth, catalog, chatbot, interactions, knowledge, lab, medications, notifications, products, scans, schedule, vision
 from .rules import analyze as analyze_rules
 from .scheduler import build_schedule, prises_du_jour
 from .services import scan_pipeline, upload
@@ -35,6 +35,17 @@ async def lifespan(_app: FastAPI):
         from .services import ocr_engines
         ocr_engines.warmup["state"] = "loading"
         threading.Thread(target=ocr_engines.warm_up, name="warmup", daemon=True).start()
+    if settings.enrich_interval_hours > 0:
+        import threading
+        from .database import SessionLocal
+        from .services import enrichment_service
+
+        def periodic():
+            import time
+            while True:
+                time.sleep(settings.enrich_interval_hours * 3600)
+                enrichment_service.start_background(SessionLocal, settings.enrich_batch)
+        threading.Thread(target=periodic, name="enrichissement-periodique", daemon=True).start()
     yield
 
 
@@ -45,7 +56,7 @@ if settings.cors_origins.strip():
     app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
                        allow_methods=["*"], allow_headers=["*"])
 
-for r in (auth, scans, medications, interactions, schedule, notifications, knowledge, chatbot, vision, catalog, products):
+for r in (auth, scans, medications, interactions, schedule, notifications, knowledge, lab, chatbot, vision, catalog, products):
     app.include_router(r.router)
 
 

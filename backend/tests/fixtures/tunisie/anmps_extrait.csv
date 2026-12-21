@@ -1,0 +1,8 @@
+page,row,dci,route,group,role,name_full,brand,strength,form,pack,manufacturer,excipients,flags
+3,1,ACETATE D'ABIRATERONE,orale,ACETATE D'ABIRATERONE250 mg- comprimé,R,ZYTIGA 250 mg Comprimé B/120,ZYTIGA,250 mg,Comprimé,B/120,JANSSEN CILAG INTERNATIONAL NV,Lactose|Sodium,
+3,13,ACARBOSE,orale,"ACARBOSE 100 mg, comprimé",R,GLUCOR 100 mg Comprimé B/90,GLUCOR,100 mg,Comprimé,B/90,BAYER HEALTHCARE SAS.FRANCE,,
+283,3292,PARACETAMOL,orale,PARACETAMOL 1000 mg comprimé,R,DOLIPRANE 1000 mg Comprimé B/8,DOLIPRANE,1000 mg,Comprimé,B/8,WINTHROP PHARMA TUNISIE,,
+29,337,AMOXICILLINE,orale,"AMOXICILLINE 500 g, gélule",R,CLAMOXYL 500 mg Gélule B/12,CLAMOXYL,500 mg,Gélule,B/12,ADWYA,,
+39,470,APIXABAN,orale,APIXADIS 5 mg-comprimé pelliculé,G,APIXADIS 5 mg Comprimé pelliculé B/60,APIXADIS,5 mg,Comprimé pelliculé,B/60,LES LABORATOIRES MEDIS,Lactose,dci_a_verifier
+39,471,APIXABAN,orale,APIXADIS 5 mg-comprimé pelliculé,G,APIXADIS 5 mg Comprimé pelliculé B/14,APIXADIS,5 mg,Comprimé pelliculé,B/14,LES LABORATOIRES MEDIS,Lactose,dci_a_verifier
+12,122,ACIDE TIAPROFENIQUE,orale,ACIDE TIAPROFENIQUE: 200 mg comprimé sécable,G,TIAFEN 200 mg Comprimé B/20,TIAFEN,200 mg,Comprimé,B/20,SIMED,Lactose,

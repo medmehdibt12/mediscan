@@ -95,3 +95,7 @@ Compléments alimentaires, parapharmacie et médicaments non référencés : lus
 ## Application web
 
 Une interface complète (React + Vite + TypeScript) est dans `frontend/` : accueil animé, scanner par glisser-déposer avec validation obligatoire, médicaments, planning, alertes, assistant. `cd frontend && npm install && npm run build`, puis le backend la sert sur `/web/`. Détails : [docs/FRONTEND.md](docs/FRONTEND.md).
+
+
+## Connaissances, ML et laboratoire IA
+Voir `docs/CONNAISSANCES.md` et `docs/CONNECTEURS_ML_RAG.md` (imports `python -m app.connectors.sync ...`, entraînement `python -m medml.train_all`).

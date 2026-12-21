@@ -51,6 +51,6 @@ Les allergies déclarées génèrent des alertes réelles dans la cloche : corre
 
 `backend/tests/test_knowledge.py` : 23 tests sur données réelles du catalogue (idempotence, provenance, résolution sans devinette, consentement, quatre niveaux, classe thérapeutique ≠ identité, excipients, isolation des utilisateurs, suppression, paires, doublons, symétrie, donnée non validée ignorée, relecture, limites, grossesse, notifications). Suite complète : 303 réussis.
 
-## 8. Ce qui reste à faire
+## 8. Suite
 
-Phase 3 (connecteurs et enrichissement), phase 6 (entraînement ML mesuré), phase 7 (RAG avec sources), phase 8 (interface « analyse intelligente », profil de santé, laboratoire IA), phase 9 (documentation finale). L'interface web ne consomme pas encore ces routes, hormis la cloche de notifications.
+Connecteurs, import du répertoire tunisien, apprentissage, assistant avec sources, laboratoire IA et pages d'interface : voir `docs/CONNECTEURS_ML_RAG.md`. L'état réel de ce qui est mesuré et de ce qui ne l'est pas y est détaillé.

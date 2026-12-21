@@ -51,7 +51,8 @@ def test_resolution_exacte_alias_et_inconnu(client):
         assert ks.resolve(db, "DOLIPRANE 1000mg")["type"] == "product"
         assert ks.resolve(db, "acetaminophen")["name"] == "paracétamol"        # alias anglais
         assert ks.resolve(db, "Paracetamol")["name"] == "paracétamol"          # accents ignorés
-        assert ks.resolve(db, "doliprane")  is None                            # pas de correspondance approximative
+        assert ks.resolve(db, "doliprane")["type"] == "product"                # début de nom, un seul produit : accepté
+        assert ks.resolve(db, "dolpirane") is None                             # faute de frappe : jamais de devinette
         assert ks.resolve(db, "zzzz") is None
 
 

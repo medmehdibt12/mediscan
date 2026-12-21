@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 // En production, FastAPI sert le build sur /web/ et l'API est sur la même origine.
 // En développement (npm run dev), Vite relaie les routes de l'API vers le backend local.
 const API = process.env.VITE_API_TARGET ?? "http://localhost:8000";
-const prefixes = ["/auth", "/scans", "/medications", "/interactions", "/schedule", "/notifications", "/chat", "/catalog", "/products", "/drugs", "/health"];
+const prefixes = ["/auth", "/scans", "/medications", "/interactions", "/schedule", "/notifications", "/chat", "/catalog", "/products", "/drugs", "/health", "/knowledge", "/health-profile", "/allergies", "/analysis", "/lab"];
 
 export default defineConfig({
   base: "/web/",

@@ -170,7 +170,11 @@ def check_product(db: Session, user: models.User, product: models.Product, aller
                 if al.label_key == c.name_key:
                     add("confirmed", al, c, f"L'excipient « {c.name} » figure dans la composition de {product.name}.")
                     matched = True
-            if not matched and not excipients:
+            if not matched and src and src["code"] in ks.EXCIPIENTS_PARTIAL:
+                add("insufficient", al, None, f"La source ({src['name']}) ne liste que les excipients à effet notoire de {product.name} : "
+                                              f"l'absence de « {al.label} » dans cette liste ne prouve pas qu'il n'est pas présent.")
+                matched = True
+            elif not matched and not excipients:
                 add("insufficient", al, None, f"Les excipients de {product.name} ne sont pas documentés dans la base : "
                                               f"impossible de vérifier votre allergie à « {al.label} ».")
                 matched = True

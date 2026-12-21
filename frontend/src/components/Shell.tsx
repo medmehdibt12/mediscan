@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Bell, CalendarDays, Home, MessageCircle, Package, Pill, ScanLine, Settings } from "lucide-react";
+import { Bell, CalendarDays, FlaskConical, HeartPulse, Home, MessageCircle, Microscope, Package, Pill, ScanLine, Settings } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Logo } from "./Art";
 import { NotificationBell } from "./NotificationBell";
@@ -14,8 +14,11 @@ const NAV = [
   { to: "/app/medicaments", label: "Médicaments", icon: Pill },
   { to: "/app/planning", label: "Planning", icon: CalendarDays },
   { to: "/app/alertes", label: "Alertes", icon: Bell },
+  { to: "/app/analyse", label: "Analyse intelligente", icon: Microscope },
   { to: "/app/assistant", label: "Assistant", icon: MessageCircle },
   { to: "/app/produits", label: "Mes produits", icon: Package },
+  { to: "/app/profil-sante", label: "Profil de santé", icon: HeartPulse },
+  { to: "/app/laboratoire", label: "Laboratoire IA", icon: FlaskConical },
   { to: "/app/parametres", label: "Paramètres", icon: Settings },
 ];
 // 5 onglets au maximum sur mobile ; Alertes passe par la cloche, Mes produits et Paramètres par le menu du profil

@@ -193,3 +193,43 @@ class UserAllergy(Base):
     family_id: Mapped[int | None] = mapped_column(ForeignKey("substance_families.id", ondelete="SET NULL"), nullable=True)
     reaction: Mapped[str | None] = mapped_column(String(255), nullable=True)   # texte libre de l'utilisateur
     declared_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class SubstanceXref(Base):
+    """Identifiant d'une substance dans une source externe (RxCUI, CID PubChem…), avec le résultat du rapprochement."""
+    __tablename__ = "substance_xrefs"
+    __table_args__ = (UniqueConstraint("substance_id", "source_id", "id_type", name="uq_substance_xref"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    substance_id: Mapped[int] = mapped_column(ForeignKey("substances.id", ondelete="CASCADE"), index=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("ref_sources.id", ondelete="CASCADE"))
+    id_type: Mapped[str] = mapped_column(String(24))              # rxcui | pubchem_cid | spl_set_id …
+    value: Mapped[str] = mapped_column(String(80))
+    source_name: Mapped[str | None] = mapped_column(String(255), nullable=True)   # nom canonique donné par la source
+    match: Mapped[str] = mapped_column(String(12), default="exact")               # exact | alias | none (vérification du nom)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class SourceCache(Base):
+    """Cache des réponses de sources externes : évite de redemander et permet de répondre si la source est indisponible."""
+    __tablename__ = "source_cache"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cache_key: Mapped[str] = mapped_column(String(64), unique=True)
+    source_code: Mapped[str] = mapped_column(String(40), index=True)
+    url: Mapped[str] = mapped_column(String(500))
+    status: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class SyncRun(Base):
+    """Journal des synchronisations (import ou enrichissement) : ce qui a été fait, ce qui a échoué."""
+    __tablename__ = "sync_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(24))                 # anmps | bdpm | enrich
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="running")   # running | done | partial | failed
+    report: Mapped[dict | None] = mapped_column(JSON, nullable=True)

@@ -1,0 +1,2 @@
+900000001	liste I
+900000002	prescription hospitalière

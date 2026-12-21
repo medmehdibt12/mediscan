@@ -99,3 +99,12 @@
 .auth-card label.field { margin-bottom: .35rem; } .auth-card .field-err { min-height: 1rem; }
 .auth-card .btn.primary { margin-top: .6rem; }
 .lamp-glow { filter: none; }
+
+/* Analyse intelligente : tableau comparatif */
+.tablewrap { overflow-x: auto; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.cmp th, table.cmp td { text-align: left; padding: .5rem .65rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.cmp thead th { font-weight: 700; position: sticky; top: 0; background: var(--surface); }
+table.cmp tbody th { font-weight: 600; color: var(--muted); white-space: nowrap; }
+.mat { border-collapse: collapse; font-size: .8rem; } .mat th, .mat td { padding: .3rem .5rem; border: 1px solid var(--border); text-align: center; } .mat td.hi { background: var(--info-bg); font-weight: 700; }
+.bar { height: 10px; border-radius: 6px; background: var(--soft); overflow: hidden; } .bar > span { display: block; height: 100%; background: var(--primary); }

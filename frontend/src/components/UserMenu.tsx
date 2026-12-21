@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, LogIn, LogOut, Moon, Package, Settings, Sun, User, UserPlus } from "lucide-react";
+import { Bell, ChevronDown, FlaskConical, HeartPulse, LogIn, LogOut, Moon, Package, Settings, Sun, User, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
@@ -38,6 +38,8 @@ export function UserMenu() {
               <Link className="pop-item" role="menuitem" to="/app" onClick={close}><User size={17} /> Mon espace</Link>
               <Link className="pop-item" role="menuitem" to="/app/alertes" onClick={close}><Bell size={17} /> Alertes de sécurité</Link>
               <Link className="pop-item" role="menuitem" to="/app/produits" onClick={close}><Package size={17} /> Mes produits</Link>
+              <Link className="pop-item" role="menuitem" to="/app/profil-sante" onClick={close}><HeartPulse size={17} /> Profil de santé</Link>
+              <Link className="pop-item" role="menuitem" to="/app/laboratoire" onClick={close}><FlaskConical size={17} /> Laboratoire IA</Link>
               <button className="pop-item" role="menuitem" type="button" onClick={toggle}>{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />} {theme === "dark" ? "Thème clair" : "Thème sombre"}</button>
               <div className="pop-sep" />
               <button className="pop-item" role="menuitem" type="button" onClick={() => { close(); logout(); nav("/"); }}><LogOut size={17} /> Se déconnecter</button>

@@ -24,8 +24,14 @@ SOURCES = {
                     url="https://ddinter.scbdd.com/", notes="Niveaux de gravité repris tels quels (major, moderate, minor)."),
     "bdpm": dict(name="BDPM (Base de Données Publique des Médicaments, France)", reliability="official", country="FR",
                  url="https://base-donnees-publique.medicaments.gouv.fr/"),
+    "anmps_generiques_2024": dict(name="ANMPS Tunisie — Répertoire des médicaments génériques (janvier 2024)", reliability="official", country="TN",
+                                  notes="Spécialités génériques enregistrées en Tunisie jusqu'au 31/12/2023. Seuls les excipients à effet notoire sont listés."),
     "user_proposal": dict(name="Proposition d'un utilisateur validée par un relecteur", reliability="community", country=None),
 }
+
+
+# Sources qui ne listent qu'une partie des excipients (par ex. « à effet notoire ») : l'absence d'un excipient n'y prouve rien.
+EXCIPIENTS_PARTIAL: set[str] = {"anmps_generiques_2024"}
 
 
 def key(s) -> str:
@@ -189,7 +195,16 @@ def resolve(db: Session, text: str) -> dict | None:
         ids = {a.substance_id for a in al}
         if len(ids) == 1:
             sub = db.get(models.Substance, ids.pop())
-    return {"type": "substance", "id": sub.id, "name": sub.name} if sub else None
+    if sub:
+        return {"type": "substance", "id": sub.id, "name": sub.name}
+    if len(k) >= 3:                                  # début de nom : accepté seulement s'il désigne un seul produit
+        starts = (db.query(models.Product).filter(models.Product.key.like(k.replace("%", "").replace("_", "") + "%"),
+                                                  models.Product.validation_status.in_(USABLE)).limit(13).all())
+        if len(starts) == 1:
+            return {"type": "product", "id": starts[0].id, "name": starts[0].name}
+        if len(starts) > 1:
+            return {"type": "ambiguous", "candidates": [{"type": "product", "id": p.id, "name": p.name, "country": p.country} for p in starts[:12]]}
+    return None
 
 
 def active_substances(db: Session, product_id: int) -> list[models.Substance]:

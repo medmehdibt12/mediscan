@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 
 const LABELS: Record<string, string> = {
   scanner: "Scanner", medicaments: "Médicaments", planning: "Planning", alertes: "Alertes",
-  assistant: "Assistant", produits: "Mes produits", parametres: "Paramètres",
+  assistant: "Assistant", produits: "Mes produits", parametres: "Paramètres", analyse: "Analyse intelligente", "profil-sante": "Profil de santé", laboratoire: "Laboratoire IA",
 };
 
 /** Fil d'Ariane : Accueil > section. Les pages de l'application n'ont qu'un niveau, donc le dernier élément est la page courante. */

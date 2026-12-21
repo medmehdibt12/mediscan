@@ -15,6 +15,9 @@ const Planning = lazy(() => import("./pages/Planning"));
 const Alerts = lazy(() => import("./pages/Alerts"));
 const Assistant = lazy(() => import("./pages/Assistant"));
 const Products = lazy(() => import("./pages/Products"));
+const Analyse = lazy(() => import("./pages/Analyse"));
+const HealthProfile = lazy(() => import("./pages/HealthProfile"));
+const Lab = lazy(() => import("./pages/Lab"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
 
 function Private({ children }: { children: ReactElement }) {
@@ -42,6 +45,9 @@ export function App() {
             <Route path="alertes" element={<Alerts />} />
             <Route path="assistant" element={<Assistant />} />
             <Route path="produits" element={<Products />} />
+            <Route path="analyse" element={<Analyse />} />
+            <Route path="profil-sante" element={<HealthProfile />} />
+            <Route path="laboratoire" element={<Lab />} />
             <Route path="parametres" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
