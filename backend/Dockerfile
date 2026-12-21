@@ -1,4 +1,12 @@
 # Contexte de build = racine du dépôt (voir docker-compose.yml)
+# Étape 1 : construit l'application web (React) ; Node n'est pas conservé dans l'image finale.
+FROM node:22-slim AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend ./
+RUN npm run build
+
 FROM python:3.12-slim
 ARG INSTALL_ML=0
 WORKDIR /srv
@@ -9,6 +17,7 @@ COPY backend/requirements.txt backend/requirements-ml.txt /tmp/
 RUN if [ "$INSTALL_ML" = "1" ]; then pip install -r /tmp/requirements-ml.txt; else pip install -r /tmp/requirements.txt; fi
 COPY backend /srv/backend
 COPY data /srv/data
+COPY --from=web /web/dist /srv/frontend/dist
 RUN useradd -m app && chown -R app /srv
 USER app
 WORKDIR /srv/backend

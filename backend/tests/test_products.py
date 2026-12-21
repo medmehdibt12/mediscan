@@ -122,3 +122,9 @@ def test_base_de_dev_ancienne_recoit_la_colonne(tmp_path):
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=".",
                          env={**__import__("os").environ, "DATABASE_URL": f"sqlite:///{db}", "JWT_SECRET": "x" * 40})
     assert "[('catalogue',)]" in out.stdout, out.stderr[-400:]
+
+
+def test_les_pistes_de_nom_sont_renvoyees_par_le_scan(client, auth, fake_ocr):
+    scan = _scan(client, auth, fake_ocr, ["– LACTIBIANE, 1 sachet dans un verre d'eau le matin pendant 10 jours."])
+    assert scan["items"][0]["hints"][0] == "LACTIBIANE"
+    assert client.get(f"/scans/{scan['id']}", headers=auth).json()["items"][0]["hints"][0] == "LACTIBIANE"

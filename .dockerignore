@@ -6,4 +6,5 @@
 data/dataset_v2
 data/images
 results
-node_modules
+**/node_modules
+frontend/dist

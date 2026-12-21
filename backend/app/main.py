@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, text
 from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import models
 from .core.config import get_settings
@@ -44,9 +45,13 @@ for r in (auth, scans, medications, interactions, schedule, chatbot, vision, cat
 
 # ---------- Routes de base (historiques, conservées telles quelles) ----------
 
+WEB_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"     # `npm run build` dans frontend/
+
+
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse("/app/")
+    # application web complète si elle est construite, sinon la page de démonstration historique
+    return RedirectResponse("/web/" if (WEB_DIR / "index.html").is_file() else "/app/")
 
 
 @app.get("/health")
@@ -139,5 +144,20 @@ def analyze_prescription(payload: AnalyzeIn):
 
 # ---------- Interface web (doit rester à la fin du fichier) ----------
 
+class SPAFiles(StaticFiles):
+    """Sert l'application React : un chemin inconnu (lien direct vers /web/app/scanner, rechargement) renvoie index.html,
+    sauf pour les fichiers de /assets, où un 404 doit rester un 404."""
+
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code == 404 and not path.startswith("assets/"):
+                return await super().get_response("index.html", scope)
+            raise
+
+
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
-app.mount("/app", StaticFiles(directory=STATIC_DIR, html=True), name="ui")
+app.mount("/app", StaticFiles(directory=STATIC_DIR, html=True), name="ui")          # démo historique, sans compte
+if (WEB_DIR / "index.html").is_file():
+    app.mount("/web", SPAFiles(directory=WEB_DIR, html=True), name="web")

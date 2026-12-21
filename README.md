@@ -90,3 +90,8 @@ et limites : [docs/PIPELINE_OCR.md](docs/PIPELINE_OCR.md). Outils : `python -m t
 
 ## Produits hors catalogue
 Compléments alimentaires, parapharmacie et médicaments non référencés : lus, retenus et reconnus aux scans suivants comme « produits personnels » non vérifiés. Voir `docs/PRODUITS_PERSONNELS.md`.
+
+
+## Application web
+
+Une interface complète (React + Vite + TypeScript) est dans `frontend/` : accueil animé, scanner par glisser-déposer avec validation obligatoire, médicaments, planning, alertes, assistant. `cd frontend && npm install && npm run build`, puis le backend la sert sur `/web/`. Détails : [docs/FRONTEND.md](docs/FRONTEND.md).
