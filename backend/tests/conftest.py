@@ -7,6 +7,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["JWT_SECRET"] = "secret-de-test-assez-long-pour-hs256-0123456789"
 os.environ["LLM_PROVIDER"] = "none"
 os.environ["AUTO_CREATE_TABLES"] = "true"
+os.environ["WARMUP_MODELS"] = "false"
 
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402

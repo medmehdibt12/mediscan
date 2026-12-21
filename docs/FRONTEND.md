@@ -23,7 +23,7 @@ Sans `frontend/dist`, `/` redirige vers la démo `/app/` comme avant.
 
 | Route (`/web/…`) | Contenu |
 |---|---|
-| `/` | Accueil : objets flottants que l'on peut attraper et lancer, démonstration animée (pause / défilement), principes de sécurité |
+| `/` | Accueil : démonstration animée (pause / défilement), principes de sécurité |
 | `/connexion`, `/inscription` | Compte ; l'inscription exige l'acceptation de l'avertissement et du traitement des données |
 | `/app` | Aujourd'hui : prises du jour, alertes, dépôt rapide d'une ordonnance (glisser n'importe où dans la page) |
 | `/app/scanner` | Glisser-déposer / coller (Ctrl+V) / photo, analyse, relecture champ par champ, confirmation |
@@ -45,7 +45,14 @@ Sans `frontend/dist`, `/` redirige vers la démo `/app/` comme avant.
 ## Choix techniques et limites
 
 - Le jeton JWT est conservé dans `localStorage` : simple, mais lisible par un script injecté (XSS). La page n'embarque aucun script tiers. Une évolution possible : cookie `HttpOnly` + protection CSRF côté API.
-- Les animations respectent `prefers-reduced-motion`. Thème sombre par défaut, thème clair au clic.
+- Les animations respectent `prefers-reduced-motion`. Thème clair médical par défaut (blanc cassé, bleu, turquoise), thème sombre au choix dans le menu du profil. Aucun élément flottant, aucun flou animé : voir `PERFORMANCE.md`.
 - La démonstration animée de l'accueil utilise un exemple **fictif**.
 - Pas de test automatisé des composants (seulement la logique de validation) ; l'interface a été vérifiée dans Chrome avec un OCR simulé, pas avec les vrais moteurs.
 - Les liens directs (`/web/app/scanner`) sont gérés par `SPAFiles` dans `backend/app/main.py`.
+
+## Interface (phase B)
+
+- Barre supérieure : fil d'Ariane, cloche d'alertes (le nombre vient de `/interactions/analysis`, elle sonne une fois si une alerte existe) et menu du profil (profil et paramètres, thème, déconnexion ; pour un invité : connexion et inscription).
+- États : `components/States.tsx` fournit chargement, vide et erreur avec bouton « Réessayer ». Le tableau de bord et les alertes ne laissent plus de squelette infini si le serveur ne répond pas.
+- Micro-animations utiles, toutes en CSS, originales et désactivées par `prefers-reduced-motion` : bouclier qui s'ouvre quand le formulaire de connexion est complet (et tremble en cas d'erreur), bouton d'export avec état « préparation » puis coche, page 404 avec une loupe qui cherche parmi des gélules.
+- Photos : réduites avant l'envoi (`lib/compress.ts`), voir `PERFORMANCE.md`.

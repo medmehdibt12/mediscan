@@ -16,16 +16,19 @@ CITE = re.compile(r"\[S(\d+)\]")
 
 
 def _gather(db, user, text, scan_id) -> list[rag_service.Doc]:
-    docs = rag_service.retrieve(db, user, text, k=6)
-    mine = re.search(r"\b(mon|ma|mes|moi)\b", fold(text))
-    mine_docs = [d for d in rag_service.build_corpus(db, user) if d.kind == "verified"]
-    if mine:
-        docs = mine_docs + [d for d in docs if d.kind != "verified"]
-        dcis = {d.meta["dci"] for d in mine_docs}
-        if dcis and re.search(r"interaction|associ|ensemble|melang", fold(text)):
-            docs += [d for d in rag_service.build_corpus(db, user)
-                     if d.kind == "interaction" and d.meta["dci_a"] in dcis and d.meta["dci_b"] in dcis]
-    if scan_id or re.search(r"scan|ordonnance|lecture|ocr|incertain|photo", fold(text)):
+    mine_docs = rag_service.user_docs(db, user)                       # une seule requête par message
+    docs = rag_service.retrieve(db, user, text, k=6, mine=mine_docs)
+    folded = fold(text)
+    if re.search(r"\b(mon|ma|mes|moi)\b", folded):
+        dcis = {d.meta["dci"].strip().lower() for d in mine_docs}
+        # question sur « mes » médicaments : on ne garde de la base générale que ce qui les concerne
+        related = [d for d in docs if d.kind == "reference"
+                   or (d.kind == "drug" and d.meta["dci"].strip().lower() in dcis)
+                   or (d.kind == "interaction" and {d.meta["dci_a"].strip().lower(), d.meta["dci_b"].strip().lower()} & dcis)]
+        docs = mine_docs + [d for d in related if d.kind != "verified"]
+        if dcis and re.search(r"interaction|associ|ensemble|melang", folded):
+            docs += rag_service.interactions_among(db, dcis)
+    if scan_id or re.search(r"scan|ordonnance|lecture|ocr|incertain|photo", folded):
         docs = cm.unverified_scan_docs(db, user, scan_id) + docs
     seen, out = set(), []
     for d in docs:

@@ -7,6 +7,7 @@ import { FieldCell } from "../components/FieldCell";
 import { NameField, type Patch } from "../components/NameField";
 import { api } from "../lib/api";
 import { fileSize } from "../lib/format";
+import { compressImage } from "../lib/compress";
 import { handoff, checkFile } from "../lib/handoff";
 import { blockers, canConfirm, FIELD_KEYS, summarize } from "../lib/scanValidation";
 import { useToast } from "../lib/toast";
@@ -31,7 +32,8 @@ export default function Scanner() {
 
   const setItems = (fn: (it: ScanItem[]) => ScanItem[]) => setScan((s) => (s ? { ...s, items: fn(s.items) } : s));
 
-  const start = useCallback(async (f: File) => {
+  const start = useCallback(async (original: File) => {
+    const f = await compressImage(original);
     const err = checkFile(f);
     if (err) { toast(err, "err"); return; }
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);

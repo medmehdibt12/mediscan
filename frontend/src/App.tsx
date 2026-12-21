@@ -1,10 +1,10 @@
 import { lazy, Suspense, type ReactElement } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { Aurora } from "./components/Aurora";
 import { Shell } from "./components/Shell";
 import { useAuth } from "./lib/auth";
 import { AuthPage } from "./pages/AuthPage";
 import { Landing } from "./pages/Landing";
+import { NotFound } from "./pages/NotFound";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Scanner = lazy(() => import("./pages/Scanner"));
@@ -25,7 +25,6 @@ export function App() {
   const { user } = useAuth();
   return (
     <>
-      <Aurora />
       <Suspense fallback={<div className="auth"><span className="spinner" aria-label="Chargement" /></div>}>
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -41,7 +40,7 @@ export function App() {
             <Route path="produits" element={<Products />} />
             <Route path="parametres" element={<SettingsPage />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </>

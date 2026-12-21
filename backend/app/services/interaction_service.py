@@ -2,6 +2,7 @@
 
 Règle d'or : l'absence d'interaction documentée n'est JAMAIS une preuve d'absence de risque.
 La gravité vient de la base source (DDInter) ; MediScan n'en invente aucune."""
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .. import models
@@ -29,32 +30,49 @@ def analyze_user(user: models.User, meds: list[models.UserMedication]) -> dict:
 
 
 def build_graph(db: Session, only_dci: set[str] | None = None, severity: list[str] | None = None,
-                q: str | None = None) -> dict:
-    inter = db.query(models.Interaction).all()
-    drugs = db.query(models.Drug).all()
-    by_dci: dict[str, list[models.Drug]] = {}
-    for d in drugs:
-        by_dci.setdefault(d.dci.strip().lower(), []).append(d)
+                q: str | None = None, max_edges: int | None = None) -> dict:
+    cols = (models.Interaction.id, models.Interaction.dci_a, models.Interaction.dci_b,
+            models.Interaction.severity, models.Interaction.message)
+    rows = db.query(*cols).all()          # colonnes seules : bien plus léger que des objets ORM complets
 
     wanted = {fold(s) for s in severity} if severity else None
     edges = []
-    for r in inter:
-        a, b = r.dci_a.strip().lower(), r.dci_b.strip().lower()
+    for rid, a, b, sev, msg in rows:
+        a, b = a.strip().lower(), b.strip().lower()
         if only_dci is not None and not (a in only_dci and b in only_dci):
             continue
-        if wanted and fold(r.severity) not in wanted:
+        if wanted and fold(sev) not in wanted:
             continue
-        edges.append({"id": r.id, "source": a, "target": b, "severity": r.severity,
-                      "level": NIVEAU.get(r.severity, "attention"), "message": r.message})
+        edges.append({"id": rid, "source": a, "target": b, "severity": sev,
+                      "level": NIVEAU.get(sev, "attention"), "message": msg})
 
     ids = set(only_dci or ()) | {e["source"] for e in edges} | {e["target"] for e in edges}
     if q:
         needle = fold(q)
-        keep = {i for i in ids if needle in fold(i) or any(needle in fold(d.brand_name) for d in by_dci.get(i, []))}
+        brands = db.query(models.Drug.dci, models.Drug.brand_name).all()
+        by_name: dict[str, list[str]] = {}
+        for dci, brand in brands:
+            by_name.setdefault(dci.strip().lower(), []).append(brand)
+        keep = {i for i in ids if needle in fold(i) or any(needle in fold(n) for n in by_name.get(i, []))}
         edges = [e for e in edges if e["source"] in keep or e["target"] in keep]
         ids = keep | {e["source"] for e in edges} | {e["target"] for e in edges}
 
-    with_data = {r.dci_a.strip().lower() for r in inter} | {r.dci_b.strip().lower() for r in inter}
+    total_edges = len(edges)
+    if max_edges is not None and total_edges > max_edges:      # on garde d'abord les interactions les plus graves
+        rank = {"majeure": 0, "modérée": 1, "mineure": 2}
+        edges = sorted(edges, key=lambda e: (rank.get(e["severity"], 3), e["source"], e["target"]))[:max_edges]
+        ids = set(only_dci or ()) | {e["source"] for e in edges} | {e["target"] for e in edges}
+
+    # médicaments et classes : seulement pour les nœuds affichés
+    by_dci: dict[str, list] = {}
+    wanted_dci = sorted(ids)
+    for i in range(0, len(wanted_dci), 500):
+        chunk = wanted_dci[i:i + 500]
+        for d in db.query(models.Drug.dci, models.Drug.brand_name, models.Drug.therapeutic_class).filter(
+                func.lower(func.trim(models.Drug.dci)).in_(chunk)):
+            by_dci.setdefault(d.dci.strip().lower(), []).append(d)
+
+    with_data = {r[1].strip().lower() for r in rows} | {r[2].strip().lower() for r in rows}
     nodes = [{
         "id": i, "label": i,
         "drugs": sorted(d.brand_name for d in by_dci.get(i, [])),
@@ -63,6 +81,6 @@ def build_graph(db: Session, only_dci: set[str] | None = None, severity: list[st
         "mine": bool(only_dci and i in only_dci),
     } for i in sorted(ids)]
     return {"nodes": nodes, "edges": edges, "legend": LEGEND, "avis": NO_DATA_NOTICE,
+            "truncated": len(edges) < total_edges, "total_edges": total_edges,
             # alternative accessible au graphe : la même information sous forme de liste
             "list": [{"pair": [e["source"], e["target"]], "severity": e["severity"], "message": e["message"]} for e in edges]}
-

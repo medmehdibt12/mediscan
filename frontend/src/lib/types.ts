@@ -47,7 +47,7 @@ export interface Analysis { alertes: Alert[]; niveau_max: string; medicaments_an
 
 export interface GraphNode { id: string; label: string; drugs: string[]; mine: boolean; has_documented_data: boolean }
 export interface GraphEdge { id: number; source: string; target: string; severity: string; level: string; message: string }
-export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; avis: string; legend: { severity: string; level: string; label: string }[] }
+export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; truncated?: boolean; total_edges?: number; avis: string; legend: { severity: string; level: string; label: string }[] }
 
 export interface ChatSource { id: string; kind: string; label: string; text: string }
 export interface ChatMessage { id: number; role: "user" | "assistant"; content: string; sources: ChatSource[]; meta: Record<string, unknown>; created_at: string }

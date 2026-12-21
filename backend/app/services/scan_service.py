@@ -61,6 +61,7 @@ def serialize_scan(scan: models.ScanSession, with_ocr: bool = False) -> dict:
         "items": [serialize_item(i) for i in scan.items],
         "avertissement": DISCLAIMER, "necessite_confirmation": scan.status != "confirmed",
     }
+    out["timings"] = [{"stage": l.stage, "engine": l.engine, "duration_ms": l.duration_ms, "ok": l.ok} for l in scan.logs]
     if with_ocr:
         out["ocr_lines"] = scan.ocr_lines
     return out

@@ -1,18 +1,16 @@
-import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const KEY = "mediscan.theme";
-const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+type Theme = "light" | "dark";
+const read = (): Theme => { try { return localStorage.getItem(KEY) === "dark" ? "dark" : "light"; } catch { return "light"; } };
 
-export function ThemeToggle() {
-  const [theme, setTheme] = useState<"dark" | "light">(() => (read() === "light" ? "light" : "dark"));
+/** Thème clair par défaut ; le sombre reste un choix de l'utilisateur, mémorisé. */
+export function useTheme() {
+  const [theme, setTheme] = useState<Theme>(read);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem(KEY, theme); } catch { /* stockage indisponible */ }
   }, [theme]);
-  return (
-    <button className="btn ghost sm" type="button" aria-label={theme === "dark" ? "Passer au thème clair" : "Passer au thème sombre"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-      {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-    </button>
-  );
+  const toggle = useCallback(() => setTheme((t) => (t === "dark" ? "light" : "dark")), []);
+  return { theme, toggle };
 }

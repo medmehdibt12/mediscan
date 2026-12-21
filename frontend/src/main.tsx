@@ -8,7 +8,7 @@ import "./styles/base.css";
 import "./styles/layout.css";
 import "./styles/pages.css";
 
-try { document.documentElement.dataset.theme = localStorage.getItem("mediscan.theme") === "light" ? "light" : "dark"; } catch { /* thème par défaut */ }
+try { document.documentElement.dataset.theme = localStorage.getItem("mediscan.theme") === "dark" ? "dark" : "light"; } catch { /* thème par défaut */ }
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

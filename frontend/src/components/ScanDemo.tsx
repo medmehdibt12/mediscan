@@ -19,19 +19,30 @@ export function ScanDemo() {
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(true);
   const raf = useRef(0);
+  const [visible, setVisible] = useState(true);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {                                // l'animation s'arrête quand elle n'est plus à l'écran
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const last = useRef(0);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !visible) return;
     last.current = performance.now();
     const tick = (now: number) => {
-      const dt = (now - last.current) / 1000; last.current = now;
-      setT((x) => (x + dt) % DURATION);
       raf.current = requestAnimationFrame(tick);
+      const dt = (now - last.current) / 1000;
+      if (dt < 0.05) return;                       // ~20 mises à jour par seconde : fluide à l'œil, 3 fois moins de calcul
+      last.current = now;
+      setT((x) => (x + dt) % DURATION);
     };
     raf.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf.current);
-  }, [playing]);
+  }, [playing, visible]);
 
   const scan = prog(t, 1.2, 4.6);
   const phase = t < 1.2 ? 0 : t < 5.2 ? 1 : t < 9 ? 2 : 3;
@@ -47,7 +58,7 @@ export function ScanDemo() {
   })();
 
   return (
-    <div className="demo glass" role="group" aria-label="Démonstration animée du parcours de scan (exemple fictif)">
+    <div ref={root} className="demo glass" role="group" aria-label="Démonstration animée du parcours de scan (exemple fictif)">
       <div className="demo-stage">
         <div className="paper" style={{ opacity: prog(t, 0, 0.8), transform: `translateY(${(1 - prog(t, 0, 0.8)) * 18}px) rotate(-1.2deg)` }}>
           <div className="paper-head"><span className="rx">Rx</span><span className="small">Exemple fictif</span></div>

@@ -21,6 +21,8 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173,http://localhost:3000"   # séparés par des virgules ; vide = aucun
 
+    warmup_models: bool = True                         # charge EasyOCR/TrOCR en arrière-plan au démarrage (1er scan rapide)
+
     max_upload_bytes: int = 8 * 1024 * 1024
     max_pdf_pages: int = 5
     allow_anonymous_scan: bool = True                  # garde la démo /app/ qui scanne sans compte (rien n'est stocké)

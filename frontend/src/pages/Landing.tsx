@@ -1,20 +1,10 @@
 import { motion } from "framer-motion";
-import { Bell, CalendarClock, GripHorizontal, Lock, MessageCircle, ScanLine, ShieldCheck, UserCheck } from "lucide-react";
+import { Bell, CalendarClock, Lock, MessageCircle, ScanLine, ShieldCheck, UserCheck } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Bottle, CalendarArt, Capsule, Logo, Prescription, Shield, Tablet } from "../components/Art";
-import { FloatingField, type FloatItem } from "../components/Floating";
+import { Logo } from "../components/Art";
 import { ScanDemo } from "../components/ScanDemo";
-import { ThemeToggle } from "../components/ThemeToggle";
+import { UserMenu } from "../components/UserMenu";
 import { useAuth } from "../lib/auth";
-
-const ITEMS: FloatItem[] = [
-  { id: "rx", x: 30, y: 14, depth: 0.5, rot: -6, delay: 0, label: "Ordonnance", node: <Prescription size={170} /> },
-  { id: "cap", x: 6, y: 6, depth: 1.2, rot: 12, delay: 1, label: "Gélule", node: <Capsule size={130} /> },
-  { id: "bot", x: 66, y: 4, depth: 0.9, rot: 8, delay: 2, label: "Flacon", node: <Bottle size={130} /> },
-  { id: "shield", x: 70, y: 52, depth: 1.5, rot: -8, delay: 3, label: "Bouclier", node: <Shield size={120} /> },
-  { id: "cal", x: 4, y: 52, depth: 0.7, rot: 6, delay: 4, label: "Calendrier", node: <CalendarArt size={130} /> },
-  { id: "tab", x: 44, y: 70, depth: 1.1, rot: 0, delay: 5, label: "Comprimé", node: <Tablet size={92} /> },
-];
 
 const STEPS = [
   { icon: ScanLine, t: "Déposez l’ordonnance", d: "Photo ou PDF, par glisser-déposer. L’image est analysée puis jetée, jamais enregistrée." },
@@ -30,7 +20,7 @@ export function Landing() {
     <div className="land">
       <header className="land-nav">
         <div className="brand"><Logo /><span>Medi<b className="grad-text">Scan</b></span></div>
-        <div className="row"><ThemeToggle />{!user && <Link className="btn ghost" to="/connexion">Connexion</Link>}<Link className="btn primary" to={cta.to}>{user ? "Mon espace" : "Inscription"}</Link></div>
+        <div className="row"><Link className="btn primary" to={cta.to}>{user ? "Mon espace" : "Commencer"}</Link><UserMenu /></div>
       </header>
 
       <section className="hero">
@@ -47,16 +37,7 @@ export function Landing() {
             <span className="pill"><UserCheck size={14} /> Validation obligatoire</span>
           </div>
         </motion.div>
-        <div className="stage">
-          <FloatingField items={ITEMS} />
-          <div className="hint-drag"><GripHorizontal size={14} /> Attrapez les objets et lancez-les</div>
-        </div>
-      </section>
-
-      <section className="section" id="demo">
-        <h2>Le parcours, <span className="grad-text">en 13 secondes</span></h2>
-        <p className="sub">Un exemple fictif animé : lecture ligne par ligne, vérification de ce qui est incertain, confirmation. Vous pouvez le mettre en pause et le faire défiler.</p>
-        <ScanDemo />
+        <div id="demo" aria-label="Démonstration"><ScanDemo /></div>
       </section>
 
       <section className="section">
@@ -72,7 +53,7 @@ export function Landing() {
       </section>
 
       <section className="section">
-        <h2>Des principes de sécurité <span className="grad-text">non négociables</span></h2>
+        <h2>Des principes de sécurité non négociables</h2>
         <p className="sub">Un outil de santé qui devine en silence est dangereux. MediScan préfère vous demander.</p>
         <div className="safety">
           <div className="glass"><ShieldCheck size={26} /><h3>Rien d’automatique</h3><p className="muted small">Une lecture incertaine ou deux lectures en désaccord bloquent la confirmation jusqu’à ce que vous tranchiez.</p></div>

@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Art";
+import { AuthArt } from "../components/AuthArt";
 import { useAuth } from "../lib/auth";
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
@@ -28,8 +29,9 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   return (
     <div className="auth">
-      <motion.form className="auth-card glass" onSubmit={submit} initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+      <motion.form className="auth-card glass" onSubmit={submit} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
         <Link to="/" className="brand" style={{ marginBottom: "1.2rem" }}><Logo /><span>Medi<b className="grad-text">Scan</b></span></Link>
+        <AuthArt ready={!!email && !!password && (!reg || (terms && password.length >= 8))} error={!!err} busy={busy} />
         <h2>{reg ? "Créer votre compte" : "Bon retour"}</h2>
         <p className="muted small">{reg ? "Quelques secondes. Vos données restent les vôtres." : "Connectez-vous pour retrouver vos médicaments."}</p>
         {reg && <label className="field">Prénom ou nom (facultatif)<input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} /></label>}

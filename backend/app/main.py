@@ -1,3 +1,4 @@
+import time
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
@@ -29,6 +30,11 @@ async def lifespan(_app: FastAPI):
     # create_all seulement en dev / démo ; sinon le schéma vient d'Alembic (`alembic upgrade head`).
     # L'import du catalogue est idempotent : il ne fait rien si les tables sont déjà remplies.
     seed.run(create_tables=settings.auto_create_tables)
+    if settings.warmup_models:
+        import threading
+        from .services import ocr_engines
+        ocr_engines.warmup["state"] = "loading"
+        threading.Thread(target=ocr_engines.warm_up, name="warmup", daemon=True).start()
     yield
 
 
@@ -54,9 +60,18 @@ def root():
     return RedirectResponse("/web/" if (WEB_DIR / "index.html").is_file() else "/app/")
 
 
+@app.middleware("http")
+async def process_time(request, call_next):
+    t0 = time.perf_counter()
+    response = await call_next(request)
+    response.headers["X-Process-Time-Ms"] = str(int((time.perf_counter() - t0) * 1000))
+    return response
+
+
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    from .services import ocr_engines
+    return {"status": "ok", "models": ocr_engines.warmup}
 
 
 @app.get("/db-check")
@@ -152,7 +167,7 @@ class SPAFiles(StaticFiles):
         try:
             return await super().get_response(path, scope)
         except StarletteHTTPException as exc:
-            if exc.status_code == 404 and not path.startswith("assets/"):
+            if exc.status_code == 404 and not path.replace("\\", "/").startswith("assets/"):
                 return await super().get_response("index.html", scope)
             raise
 

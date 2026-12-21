@@ -1,6 +1,7 @@
-import { Download, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { DownloadButton } from "../components/DownloadButton";
 import { api, token } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useToast } from "../lib/toast";
@@ -23,13 +24,14 @@ export default function SettingsPage() {
       await refresh(); toast("Paramètres enregistrés.", "ok");
     } catch (x) { toast(x instanceof Error ? x.message : "Erreur", "err"); } finally { setBusy(false); }
   }
-  async function exportData() {
+  async function exportData(): Promise<boolean> {
     try {
       const res = await fetch("/auth/me/export", { headers: { Authorization: `Bearer ${token.get() ?? ""}` } });
       if (!res.ok) throw new Error("Export impossible.");
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a"); a.href = url; a.download = "mediscan-mes-donnees.json"; a.click(); URL.revokeObjectURL(url);
-    } catch (x) { toast(x instanceof Error ? x.message : "Erreur", "err"); }
+      return true;
+    } catch (x) { toast(x instanceof Error ? x.message : "Erreur", "err"); return false; }
   }
   async function deleteAccount() {
     try { await api.del("/auth/me"); logout(); nav("/"); } catch (x) { toast(x instanceof Error ? x.message : "Erreur", "err"); }
@@ -54,7 +56,7 @@ export default function SettingsPage() {
       <section className="glass card">
         <h3>Vos données</h3>
         <p className="small muted">Exportez tout ce que MediScan conserve à votre sujet, ou supprimez définitivement votre compte.</p>
-        <div className="row"><button className="btn" type="button" onClick={() => void exportData()}><Download size={16} /> Exporter mes données</button>
+        <div className="row"><DownloadButton label="Exporter mes données" onDownload={exportData} />
           {!confirmDel ? <button className="btn danger" type="button" onClick={() => setConfirmDel(true)}><Trash2 size={16} /> Supprimer mon compte</button>
             : <><span className="small">Action définitive : médicaments, scans, conversations et produits seront effacés.</span><button className="btn danger" type="button" onClick={() => void deleteAccount()}>Oui, tout supprimer</button><button className="btn ghost" type="button" onClick={() => setConfirmDel(false)}>Annuler</button></>}
         </div>

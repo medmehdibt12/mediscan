@@ -1,8 +1,9 @@
 import { motion } from "framer-motion";
 import { AlertTriangle, Bell, CalendarClock, Pill } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Dropzone, useWindowDrop } from "../components/Dropzone";
+import { ErrorState, Loading } from "../components/States";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { greeting, iso } from "../lib/format";
@@ -17,12 +18,15 @@ export default function Dashboard() {
   const [meds, setMeds] = useState<Medication[] | null>(null);
   const [sched, setSched] = useState<Schedule | null>(null);
   const [an, setAn] = useState<Analysis | null>(null);
+  const [failed, setFailed] = useState<{ sched?: string; an?: string }>({});
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setFailed({});
     api.get<Medication[]>("/medications").then(setMeds).catch(() => setMeds([]));
-    api.get<Schedule>(`/schedule?view=day&day=${iso(new Date())}`).then(setSched).catch(() => undefined);
-    api.get<Analysis>("/interactions/analysis").then(setAn).catch(() => undefined);
+    api.get<Schedule>(`/schedule?view=day&day=${iso(new Date())}`).then(setSched).catch((e: Error) => setFailed((f) => ({ ...f, sched: e.message })));
+    api.get<Analysis>("/interactions/analysis").then(setAn).catch((e: Error) => setFailed((f) => ({ ...f, an: e.message })));
   }, []);
+  useEffect(() => { load(); }, [load]);
 
   const go = (f: File) => { handoff.set(f); nav("/app/scanner"); };
   const over = useWindowDrop(go);
@@ -59,7 +63,7 @@ export default function Dashboard() {
       <div className="grid2" style={{ marginTop: "1rem" }}>
         <section className="glass card">
           <h3>Prises du jour</h3>
-          {sched === null ? <div className="skeleton" /> : doses.length === 0 ? (
+          {failed.sched ? <ErrorState message={failed.sched} onRetry={load} /> : sched === null ? <Loading rows={2} /> : doses.length === 0 ? (
             <div className="empty"><CalendarClock size={30} /><p>Aucune prise prévue aujourd’hui.</p></div>
           ) : (
             <div className="dose-list">
@@ -76,7 +80,7 @@ export default function Dashboard() {
 
         <section className="glass card">
           <h3>À surveiller</h3>
-          {an === null ? <div className="skeleton" /> : alerts.length === 0 ? (
+          {failed.an ? <ErrorState message={failed.an} onRetry={load} /> : an === null ? <Loading rows={2} /> : alerts.length === 0 ? (
             <div className="empty"><Bell size={30} /><p>Aucune alerte documentée.</p><p className="small faint">{an.avis}</p></div>
           ) : alerts.slice(0, 3).map((a, i) => (
             <div key={i} className={`alert-item ${a.niveau === "danger" ? "danger" : a.niveau === "attention" ? "warn" : "info"}`}><AlertTriangle size={18} /><div><strong>{a.medicaments.join(" + ")}</strong><div className="small muted">{a.message}</div></div></div>

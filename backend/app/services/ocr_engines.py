@@ -19,6 +19,28 @@ def get_reader():
     return _reader
 
 
+# état du préchargement, exposé par /health : "disabled" | "loading" | "ready" | "partial"
+warmup = {"state": "disabled", "easyocr": False, "trocr": False, "ner": False, "seconds": None}
+
+
+def warm_up() -> None:
+    """Charge les moteurs une fois, hors requête. Chaque échec est isolé : l'API reste utilisable (repli sur les règles)."""
+    import time
+    t0 = time.perf_counter()
+    warmup["state"] = "loading"
+    try:
+        get_reader()
+        warmup["easyocr"] = True
+    except Exception as e:
+        log.warning("Préchargement EasyOCR impossible : %s", type(e).__name__)
+    try:
+        warmup["trocr"], warmup["ner"] = bool(ml.has_ocr()), bool(ml.has_ner())
+    except Exception as e:
+        log.warning("Préchargement des modèles appris impossible : %s", type(e).__name__)
+    warmup["seconds"] = round(time.perf_counter() - t0, 1)
+    warmup["state"] = "ready" if warmup["easyocr"] else "partial"
+
+
 def run_engines(img_bgr, moteur: str = "auto"):
     """Renvoie (lignes EasyOCR, détails TrOCR ou None). Le TrOCR est facultatif : poids absents = EasyOCR seul."""
     reader = get_reader()

@@ -1,5 +1,6 @@
 import { AlertTriangle, Info, ShieldAlert, ShieldCheck } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ErrorState, Loading } from "../components/States";
 import { api } from "../lib/api";
 import { LEVEL_LABEL, TYPE_LABEL } from "../lib/format";
 import type { Analysis, Graph } from "../lib/types";
@@ -45,15 +46,17 @@ export default function Alerts() {
   const [g, setG] = useState<Graph | null>(null);
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [err, setErr] = useState("");
+  const [gErr, setGErr] = useState("");
+  const loadGraph = useCallback(() => { setG(null); setGErr(""); api.get<Graph>(`/interactions/graph?scope=${scope}`).then(setG).catch((e: Error) => setGErr(e.message)); }, [scope]);
   useEffect(() => { api.get<Analysis>("/interactions/analysis").then(setAn).catch((e) => setErr(e.message)); }, []);
-  useEffect(() => { setG(null); api.get<Graph>(`/interactions/graph?scope=${scope}`).then(setG).catch(() => setG(null)); }, [scope]);
+  useEffect(() => { loadGraph(); }, [loadGraph]);
 
   const top = an?.niveau_max;
   return (
     <div>
       <div className="page-head"><h2>Alertes et interactions</h2><p>Basées uniquement sur les données documentées de la base. Une absence d’alerte ne prouve pas l’absence de risque.</p></div>
-      {err && <div className="callout bad">{err}</div>}
-      {!an && !err && <div className="skeleton" />}
+      {err && <ErrorState message={err} onRetry={() => { setErr(""); api.get<Analysis>("/interactions/analysis").then(setAn).catch((e) => setErr(e.message)); }} />}
+      {!an && !err && <Loading rows={2} />}
       {an && (
         <>
           <div className={`callout ${top === "danger" ? "bad" : an.alertes.length ? "warn" : "ok"}`} style={{ marginBottom: "1rem" }}>
@@ -77,9 +80,10 @@ export default function Alerts() {
       <section className="glass card" style={{ marginTop: "1.4rem" }}>
         <div className="row spread"><h3>Graphe des interactions</h3>
           <div className="tabs" role="tablist"><button role="tab" aria-selected={scope === "mine"} onClick={() => setScope("mine")}>Mes médicaments</button><button role="tab" aria-selected={scope === "all"} onClick={() => setScope("all")}>Toute la base</button></div></div>
-        {!g ? <div className="skeleton" /> : g.nodes.length === 0 ? <div className="empty"><ShieldCheck size={32} /><p>Rien à afficher pour l’instant.</p></div> : (
+        {gErr ? <ErrorState message={gErr} onRetry={loadGraph} /> : !g ? <Loading rows={2} /> : g.nodes.length === 0 ? <div className="empty"><ShieldCheck size={32} /><p>Rien à afficher pour l’instant.</p></div> : (
           <>
             <p className="small faint">Déplacez les cercles pour démêler le graphe. Cercle plein : votre médicament · pointillé : aucune donnée documentée.</p>
+            {g.truncated && <div className="callout warn small" style={{ marginBottom: ".6rem" }}><Info size={16} /><span>Affichage limité aux {g.edges.length} interactions les plus graves sur {g.total_edges}. Utilisez la recherche pour cibler un médicament.</span></div>}
             <InteractionGraph g={g} />
             <div className="row small">{g.legend.map((l) => <span key={l.severity} className="row" style={{ gap: ".3rem" }}><i style={{ width: 22, height: 4, borderRadius: 2, background: COLOR[l.level], display: "inline-block" }} />{l.label}</span>)}</div>
             <ul className="small muted" aria-label="Liste des interactions">{g.edges.map((e) => <li key={e.id}><strong>{e.source} + {e.target}</strong> ({e.severity}) : {e.message}</li>)}</ul>
