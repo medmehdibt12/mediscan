@@ -250,7 +250,7 @@ DOSE_RE = re.compile(
 DUREE_RE = re.compile(r"(\d+)\s*(jo\w{2,3}s?|jc\w{2,3}|jrs?\b|j\b|sem(?:aines?\b|\.|\b)|mois)", re.I)
 DUREE_SEULE_RE = re.compile(r"(?<![/\w])(jours|joury|jcurs|semaines|mois)\b", re.I)
 CONT_RE = re.compile(
-    r"^\W*(\d|(?-i:[lI|])\s|c\w{0,2}pri|cp\b|g\w?lule|sachet|ampoule|cuill|matin|soir|pendant|qsp)",
+    r"^\W*(\d|(?-i:[lI|])\s|c\w{0,2}pri|cp\b|g\w?lule|sachet|ampoule|cuill|matin|soir|pendant|qsp|[(c]?max\b|toutes\b|chaque\b|si\s)",
     re.I,
 )
 
@@ -289,8 +289,25 @@ def parse_dose(t):
     return f"{qty} {unit}"
 
 
+MOTIF_RE = re.compile(r"\bsi\s+(?:besoin|douleurs?|fi[eè]vre|toux|naus[eé]es?|vomissements?)\b")
+MAX_RE = re.compile(r"(?<![a-z])[(c]?\s*max(?:imum)?\.?\s*(\d{1,2})\s*(?:fois\s*)?/\s*j\w*", re.I)
+CHAQUE_RE = re.compile(r"(?:toutes?\s*les|chaque)\s*(\d{1,2})\s*t?h(?:eures?)?\b", re.I)
+
+
 def parse_freq(t):
+    """Rythme de prise. « si douleur (max 3/jour) » est une prise À LA DEMANDE avec un plafond, pas un rythme régulier :
+    le plafond n'est jamais lu comme « 3 fois/jour »."""
     t = t.lower()
+    m = CHAQUE_RE.search(t)
+    if m and 1 <= int(m.group(1)) <= 24:
+        return f"toutes les {int(m.group(1))} h"
+    motif = MOTIF_RE.search(t)
+    mx = MAX_RE.search(t)
+    if mx:
+        plafond = f"max {mx.group(1)}/jour"
+        return f"{motif.group(0)} ({plafond})" if motif else plafond
+    if motif:
+        return motif.group(0)
     if re.search(r"matin\W*(?:\w{1,2}\W+){0,2}midi\W*(?:\w{1,2}\W+){0,2}so\w{1,3}", t):
         return "3 fois/jour"
     if re.search(r"matin\W*(?:\w{1,2}\W+){0,2}so\w{1,3}", t):    # « matin et soir », « le matin et le soir », « matin/soir »
@@ -443,6 +460,11 @@ def _missing(v):
     return v is None or str(v).startswith("?")
 
 
+def _complete_plafond(last, e):
+    """Ligne « (max 3/jour) » qui complète un « si douleur » déjà lu, même si tous les champs sont remplis."""
+    return bool((e.get("frequence") or "").startswith("max ") and (last.get("frequence") or "").startswith("si "))
+
+
 def extract_all(lines):
     """Médicaments d'une liste de lignes. Chaque entrée porte `idx` : positions des lignes d'origine (traçabilité,
     et alignement entre deux moteurs OCR qui lisent les mêmes zones)."""
@@ -456,13 +478,17 @@ def extract_all(lines):
             e["nom"] is None
             and last is not None
             and CONT_RE.match(line.lstrip("-•* "))
-            and any(_missing(last[f]) for f in FIELDS)
+            and (any(_missing(last[f]) for f in FIELDS) or _complete_plafond(last, e))
         )
         if can_merge:
             # consigne sur la ligne d'après : on la rattache au médicament précédent
             for f in FIELDS:
                 if _missing(last[f]) and e[f] is not None:
                     last[f] = e[f]
+            fr = e.get("frequence")
+            if fr and fr.startswith("max ") and last.get("frequence", "") and last["frequence"].startswith("si ") \
+                    and "(max" not in last["frequence"]:
+                last["frequence"] = f"{last['frequence']} ({fr})"       # « 1 cp si douleur » + « (max 3/jour) »
             last["idx"].append(i)
         else:
             e["idx"] = [i]
