@@ -23,6 +23,11 @@ def ner_dir() -> Path:
     return Path(os.getenv("MEDISCAN_NER_DIR") or MODELS / "ner_mediscan")
 
 
+def trocr_dir() -> Path:
+    """Dossier du TrOCR. `MEDISCAN_TROCR_DIR` permet d'évaluer un modèle candidat sans remplacer celui en place."""
+    return Path(os.getenv("MEDISCAN_TROCR_DIR") or MODELS / "trocr_mediscan")
+
+
 def _has_weights(p: Path) -> bool:
     return any((p / f).exists() for f in ("model.safetensors", "pytorch_model.bin"))
 
@@ -35,7 +40,7 @@ def _load():
     _S["done"] = True
     try:
         _dev = _device()
-        p = MODELS / "trocr_mediscan"
+        p = trocr_dir()
         if _has_weights(p):
             from transformers import TrOCRProcessor, VisionEncoderDecoderModel
             _S["proc"] = TrOCRProcessor.from_pretrained(p)
