@@ -101,7 +101,7 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
     for b in boxes:
         kind = zn.classify(img_bgr, b, ref)["kind"]
         for s in shapes:                                # boîte incluse dans une grande forme non texte
-            if s["kind"] != "texte" and _inside(b, s["box"]):
+            if s["kind"] != "texte" and _inside(b, s["box"]) and not _cadre_englobant(s, shapes, img_bgr.shape):
                 kind = s["kind"]
         out.append({"box": b, "kind": kind, "trocr": None, "easyocr": None})
     for s in shapes:                                    # grandes formes non texte sans boîte de détection : à tracer
@@ -174,6 +174,17 @@ def _marge(parts, i):
         if r and not _keep(i, r["text"]):
             return r["text"]
     return None
+
+
+def _cadre_englobant(shape, shapes, img_shape, part_page=0.5, min_lignes=2) -> bool:
+    """Vrai si une forme « non texte » est en fait le cadre de la page (bord de table, ombre, filet qui relie tout) :
+    elle couvre plus de la moitié de la page ou contient au moins deux lignes de texte. Un vrai tampon, logo ou paraphe
+    ne contient aucune ligne de texte ; sans cette garde, toutes les lignes du cadre étaient écartées sans être lues."""
+    H, W = img_shape[:2]
+    x1, y1, x2, y2 = shape["box"]
+    if (x2 - x1) * (y2 - y1) > part_page * H * W:
+        return True
+    return sum(1 for z in shapes if z["kind"] == "texte" and _inside(z["box"], shape["box"])) >= min_lignes
 
 
 def _inside(a, b, tol=0.6):

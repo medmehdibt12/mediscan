@@ -78,10 +78,35 @@ def set_catalog(rows):
     for n in NAMES:
         KEY2NAMES.setdefault(norm(brand_key(n)), []).append(n)
     KEYS[:] = list(KEY2NAMES)
+    _rebuild_lexicon()
+
+
+# Noms de marque des produits importés (ANMPS, BDPM) : l'OCR sait les lire, mais ils n'ont ni DCI ni interactions dans
+# la base de médicaments. Ils passent par le même niveau « reconnu, hors base » que le lexique d'entraînement.
+_PRODUCT_ALL: list[str] = []
+
+
+def set_product_names(names):
+    """Charge les noms de marque des produits importés. Les marques déjà au catalogue sont ignorées (le catalogue gagne)."""
+    seen = {}
+    for n in names:
+        b = brand_key(str(n or "").strip()).strip()
+        k = norm(b)
+        if len(k) >= 5 and k not in KEY2NAMES and k not in seen:
+            seen[k] = b.capitalize()
+    _PRODUCT_ALL[:] = sorted(seen.values())
+    _rebuild_lexicon()
+
+
+def _rebuild_lexicon():
     LEX_KEY2NAMES.clear()
     for n in _LEX_ALL:
         if n not in DCI_OF:
             LEX_KEY2NAMES.setdefault(norm(brand_key(n)), []).append(n)
+    for n in _PRODUCT_ALL:                      # un produit déjà connu du catalogue ou du lexique n'ajoute rien
+        k = norm(brand_key(n))
+        if k not in KEY2NAMES and k not in LEX_KEY2NAMES:
+            LEX_KEY2NAMES[k] = [n]
     LEX_KEYS[:] = list(LEX_KEY2NAMES)
     LEXIQUE_SEUL.clear()
     LEXIQUE_SEUL.update(n for v in LEX_KEY2NAMES.values() for n in v)

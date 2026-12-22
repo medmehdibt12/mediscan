@@ -102,10 +102,15 @@ def summarize(rows, extras_total, n_images):
     return out
 
 
+_MATCHER = {"ok": False}
+
+
 def run_pipeline(path):
     import cv2
 
-    from app.services import scan_pipeline
+    from app.services import catalog, scan_pipeline
+    if not _MATCHER["ok"]:
+        _MATCHER["ok"] = bool(catalog.reload_matcher_from_db())   # reconnaissance identique à l'application (produits ANMPS/BDPM inclus)
     img = cv2.imread(str(path))
     if img is None:
         raise SystemExit(f"Image illisible : {path}")
