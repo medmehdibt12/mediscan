@@ -371,6 +371,15 @@ def _apply_colist(e, text):
 
 
 FIN_DU_NOM = {"si", "pendant", "matin", "soir", "midi", "toutes", "chaque", "max", "avant", "apres", "par", "avec", "en", "au"}
+# Numéro de liste en début de ligne : « 2) Oméprazole 20 mg », « 1) Flagyl », « 2/ Oméprazole » (TrOCR lit souvent « ) » comme « / »).
+# Sans cela, le chiffre arrête la lecture du nom et la ligne entière devient le nom lu. « 2 bouffées » et « 1/j » ne sont pas touchés.
+LIST_MARK_RE = re.compile(r"^\s*[\(\[]?\d{1,2}\s*(?:\)|\]|/\s|\.\s)\s*")
+
+
+def strip_list_mark(line):
+    return LIST_MARK_RE.sub("", line, count=1)
+
+
 STOP_HINTS = {"voie", "orale", "sol", "buv", "comprime", "comprimes", "gelule", "gelules", "sirop", "ampoule", "poudre"}
 MARQUE_RE = re.compile(r"\(\s*([A-ZÉÈÀÇÂÊÎÔÛ][A-ZÉÈÀÇÂÊÎÔÛ'\-]{3,}(?:\s+[A-ZÉÈÀÇÂÊÎÔÛ][A-ZÉÈÀÇÂÊÎÔÛ'\-]{2,})*)")
 
@@ -393,7 +402,7 @@ def name_hints(line):
             if len(re.sub(r"[^A-Za-zÀ-ÿ]", "", sub)) >= 5 and sub.lower() not in [h.lower() for h in out]:
                 out.append(sub)
     # « – LACTIBIANE, 1 sachet… » / « Lactibiane 1 sachet… » : les premiers mots, avant la virgule, les deux-points ou le premier chiffre
-    lead = re.split(r"[,:;*()\[\]|{}\d]", line.lstrip("-–—•* ").strip(), 1)[0].strip()
+    lead = re.split(r"[,:;*()\[\]|{}\d]", strip_list_mark(line).lstrip("-–—•* ").strip(), 1)[0].strip()
     words = [w for w in lead.split() if re.sub(r"[^A-Za-zÀ-ÿ]", "", w)]
     for i, w in enumerate(words):
         if i >= 1 and norm(w) in FIN_DU_NOM:                           # « Toplexil si toux » : le nom s'arrête où la consigne commence
@@ -429,7 +438,7 @@ def extract_line(line):
     """Renvoie un dict (médicament, dose, fréquence, durée) ou None si la ligne n'est pas un médicament."""
     has_colon = ":" in line
     head, rest = line.split(":", 1) if has_colon else (line, line)
-    cand = head.lstrip("-•* ").strip()
+    cand = strip_list_mark(head).lstrip("-•* ").strip()
     m = match_drug(head if has_colon else line)
 
     dose, freq, duree = parse_dose(rest), parse_freq(rest), parse_duree(rest)
