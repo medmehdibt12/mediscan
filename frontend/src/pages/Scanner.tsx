@@ -19,6 +19,16 @@ interface Confirmed { medications: { id: number; drug_name: string; verifie: boo
 const STEPS = ["Déposer", "Analyser", "Vérifier", "Confirmer"];
 const stepIndex: Record<Phase, number> = { idle: 0, analyzing: 1, review: 2, confirming: 3, done: 3 };
 
+/** Lignes lues sur l’ordonnance mais rattachées à aucun médicament : elles ne doivent pas disparaître en silence. */
+function unreadLines(scan: Scan | null): string[] {
+  const q = scan?.quality;
+  if (!Array.isArray(q)) return [];
+  return q.flatMap((page) => {
+    const l = (page as { lignes_non_utilisees?: { text?: string }[] } | null)?.lignes_non_utilisees;
+    return Array.isArray(l) ? l.map((x) => x.text ?? "").filter(Boolean) : [];
+  });
+}
+
 export default function Scanner() {
   const toast = useToast();
   const [phase, setPhase] = useState<Phase>("idle");
@@ -109,6 +119,12 @@ export default function Scanner() {
           <div>
             {scan.items.length === 0 && (
               <div className="glass card empty"><AlertTriangle size={34} /><p>Aucun médicament lu.</p><button className="btn" type="button" onClick={reset}>Essayer une autre image</button></div>
+            )}
+            {unreadLines(scan).length > 0 && (
+              <div className="glass card" role="alert" style={{ marginBottom: "1rem" }}>
+                <p><AlertTriangle size={16} /> <strong>{unreadLines(scan).length} ligne{unreadLines(scan).length > 1 ? "s" : ""} de l’ordonnance n’{unreadLines(scan).length > 1 ? "ont" : "a"} pas pu être rattachée{unreadLines(scan).length > 1 ? "s" : ""} à un médicament.</strong> Vérifiez l’ordonnance : un médicament a peut-être été manqué.</p>
+                <ul className="small muted">{unreadLines(scan).map((t, i) => <li key={i}>« {t} »</li>)}</ul>
+              </div>
             )}
             <AnimatePresence initial={false}>
               {scan.items.map((it, idx) => {

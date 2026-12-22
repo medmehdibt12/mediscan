@@ -55,6 +55,7 @@ def analyze_page(img, moteur: str = "auto") -> dict:
     zones = timed("ocr", "easyocr+trocr", lambda: ocr_engines.run_zones(img, moteur))
     items = timed("extraction", "regles", lambda: ocr_fusion.fuse(zones))
 
+    unread = ocr_fusion.unused_lines(zones, items)
     ran = [e for e in ocr_fusion.ENGINES if any(z.get(e) for z in zones)]
     trocr_lines = [{"text": z["trocr"]["text"], "conf": z["trocr"]["conf"], "box": z["box"]} for z in zones if z.get("trocr")]
     easy_lines = [z["easyocr"]["text"] for z in zones if z.get("easyocr")]
@@ -63,7 +64,7 @@ def analyze_page(img, moteur: str = "auto") -> dict:
         "items": items,
         "ocr": {"trocr": trocr_lines or None, "easyocr": easy_lines},
         "zones": [{"box": z["box"], "kind": z["kind"]} for z in zones],
-        "quality": {**quality, "document": doc_info, "pretraitement": steps},
+        "quality": {**quality, "document": doc_info, "pretraitement": steps, "lignes_non_utilisees": unread},
         "logs": logs,
         "raw_meds": [_legacy_med(it) for it in items],
     }

@@ -254,3 +254,26 @@ def fuse(zones: list[dict]) -> list[dict]:
             "moteurs": [e for e in ENGINES if e in ran],
         })
     return sorted(items, key=lambda it: it["zones"][0] if it["zones"] else 0)
+
+
+# Un chiffre seul ne suffit pas (dates, numéros de téléphone, numéros d'ordre) : il faut une unité, un rythme ou une durée.
+_SIGNE_DE_PRESCRIPTION = re.compile(
+    r"\d\s*(?:mg|mcg|[µu]g|g\b|ml|ui\b|cp\b|c\.|x\b|h\b|/\s*j)"
+    r"|\b(?:fois|jours?|semaines?|mois|matin|soir|midi|comprim\w*|g[eé]lules?|sachets?|cuill\w*|ampoules?|"
+    r"si\s+(?:besoin|douleur|fi[eè]vre|toux)|pendant|chaque|toutes)\b", re.I)
+
+
+def unused_lines(zones: list[dict], items: list[dict]) -> list[dict]:
+    """Lignes de texte lues mais rattachées à AUCUN médicament, et qui ressemblent à une prescription (chiffre, dose, durée, rythme).
+    Sans ce signal, une ligne illisible disparaît : l'utilisateur ne sait pas qu'elle existe. Les en-têtes (patient, médecin, date)
+    et les zones non texte (tampon, signature) ne sont jamais signalées."""
+    used = {i for it in items for i in it.get("zones", [])}
+    out = []
+    for i, z in enumerate(zones):
+        if i in used or z.get("kind", "texte") != "texte":
+            continue
+        texts = [t for t in (_text(z, e) for e in ENGINES) if t and t.strip()]
+        if not texts or not any(_SIGNE_DE_PRESCRIPTION.search(t) for t in texts):
+            continue
+        out.append({"box": z.get("box"), "text": max(texts, key=len)[:120]})
+    return out
