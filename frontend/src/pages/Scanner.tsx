@@ -1,0 +1,166 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertTriangle, ArrowRight, Camera, Check, FileText, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Dropzone, useWindowDrop } from "../components/Dropzone";
+import { FieldCell } from "../components/FieldCell";
+import { NameField, type Patch } from "../components/NameField";
+import { api } from "../lib/api";
+import { fileSize } from "../lib/format";
+import { compressImage } from "../lib/compress";
+import { handoff, checkFile } from "../lib/handoff";
+import { blockers, canConfirm, FIELD_KEYS, summarize } from "../lib/scanValidation";
+import { useToast } from "../lib/toast";
+import type { Scan, ScanItem } from "../lib/types";
+
+type Phase = "idle" | "analyzing" | "review" | "confirming" | "done";
+interface Confirmed { medications: { id: number; drug_name: string; verifie: boolean }[] }
+
+const STEPS = ["Déposer", "Analyser", "Vérifier", "Confirmer"];
+const stepIndex: Record<Phase, number> = { idle: 0, analyzing: 1, review: 2, confirming: 3, done: 3 };
+
+export default function Scanner() {
+  const toast = useToast();
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [scan, setScan] = useState<Scan | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Confirmed | null>(null);
+  const [error, setError] = useState("");
+  const urlRef = useRef<string | null>(null);
+
+  const setItems = (fn: (it: ScanItem[]) => ScanItem[]) => setScan((s) => (s ? { ...s, items: fn(s.items) } : s));
+
+  const start = useCallback(async (original: File) => {
+    const f = await compressImage(original);
+    const err = checkFile(f);
+    if (err) { toast(err, "err"); return; }
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = f.type.startsWith("image/") ? URL.createObjectURL(f) : null;
+    setFile(f); setPreview(urlRef.current); setError(""); setScan(null); setResult(null); setPhase("analyzing");
+    try {
+      const s = await api.upload<Scan>("/scans", f);
+      setScan(s); setPhase("review");
+      if (!s.items.length) toast("Aucun médicament n’a pu être lu. Essayez une photo plus nette, bien cadrée.", "info");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Analyse impossible."); setPhase("idle");
+    }
+  }, [toast]);
+
+  useEffect(() => { const f = handoff.take(); if (f) void start(f); }, [start]);
+  useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
+  const over = useWindowDrop((f) => { if (phase === "idle") void start(f); else toast("Terminez ou annulez l’analyse en cours avant d’en déposer une autre.", "info"); }, phase !== "analyzing");
+
+  async function apply(item: ScanItem, p: Patch): Promise<boolean> {
+    if (!scan) return false;
+    setBusy(true);
+    try {
+      const updated = await api.patch<ScanItem>(`/scans/${scan.id}/items/${item.id}`, p);
+      setItems((l) => l.map((x) => (x.id === updated.id ? updated : x)));
+      return true;
+    } catch (e) { toast(e instanceof Error ? e.message : "Correction impossible.", "err"); return false; } finally { setBusy(false); }
+  }
+
+  async function confirm() {
+    if (!scan) return;
+    const ids = scan.items.filter(canConfirm).map((i) => i.id);
+    if (!ids.length) return;
+    setPhase("confirming"); setBusy(true);
+    try {
+      setResult(await api.post<Confirmed>(`/scans/${scan.id}/confirm`, { item_ids: ids }));
+      setPhase("done");
+    } catch (e) { toast(e instanceof Error ? e.message : "Confirmation impossible.", "err"); setPhase("review"); } finally { setBusy(false); }
+  }
+
+  const reset = () => { setScan(null); setFile(null); setPreview(null); setResult(null); setPhase("idle"); };
+  const sum = scan ? summarize(scan.items) : null;
+
+  return (
+    <div>
+      <div className="page-head"><h2>Scanner une ordonnance</h2><p>Déposez une photo ou un PDF. Vous relisez, vous corrigez, vous confirmez : rien n’est enregistré avant votre validation.</p></div>
+      <div className="stepper" aria-label="Étapes">
+        {STEPS.map((s, i) => <span key={s} className={`s ${i === stepIndex[phase] ? "on" : i < stepIndex[phase] || phase === "done" ? "done" : ""}`}>{i < stepIndex[phase] || phase === "done" ? <Check size={14} /> : <span>{i + 1}</span>}<span>{s}</span></span>)}
+      </div>
+
+      {over && <div className="drop-veil"><div>Relâchez pour analyser l’ordonnance</div></div>}
+
+      {phase === "idle" && (
+        <>
+          {error && <div className="callout bad" role="alert" style={{ marginBottom: "1rem" }}><AlertTriangle size={18} /><span>{error}</span></div>}
+          <Dropzone onFile={(f) => void start(f)} onError={(m) => toast(m, "err")} />
+          <div className="row" style={{ marginTop: "1rem" }}>
+            <button className="btn" type="button" onClick={() => document.getElementById("camera-input")?.click()}><Camera size={17} /> Prendre une photo</button>
+            <span className="small faint">Conseil : feuille à plat, bien éclairée, texte net, sans reflet.</span>
+          </div>
+        </>
+      )}
+
+      {phase === "analyzing" && (
+        <div className="glass analyzing" aria-live="polite">
+          <div className="scanbox">{preview ? <img src={preview} alt="Ordonnance en cours d’analyse" /> : <FileText size={60} style={{ margin: "4rem auto", color: "#64748b" }} />}<i /></div>
+          <h3>Lecture en cours…</h3>
+          <p className="muted small">Redressement, lecture ligne par ligne, comparaison des deux moteurs. {file && `${file.name} · ${fileSize(file.size)}`}</p>
+        </div>
+      )}
+
+      {(phase === "review" || phase === "confirming") && scan && (
+        <div className="review">
+          <div>
+            {scan.items.length === 0 && (
+              <div className="glass card empty"><AlertTriangle size={34} /><p>Aucun médicament lu.</p><button className="btn" type="button" onClick={reset}>Essayer une autre image</button></div>
+            )}
+            <AnimatePresence initial={false}>
+              {scan.items.map((it, idx) => {
+                const bl = blockers(it); const rej = it.status === "rejected";
+                return (
+                  <motion.div key={it.id} layout initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }} className={`glass item ${rej ? "rejected" : bl.length ? "blocked" : "ready"}`}>
+                    <div className="item-head">
+                      <span className="badge info">Ligne {idx + 1}</span>
+                      {rej ? <span className="badge none">Écarté</span> : bl.length === 0 ? <span className="badge ok"><Check size={12} /> Prêt à confirmer</span> : <span className="badge warn">{bl.join(" · ")}</span>}
+                      <span className="grow" />
+                      {!rej && <button type="button" className="btn sm ghost danger" disabled={busy} onClick={() => void apply(it, { reject: true })} title="Écarter cette ligne"><Trash2 size={14} /> Écarter</button>}
+                    </div>
+                    {it.nom_lu && <div className="raw" title="Texte lu sur l’ordonnance">« {it.nom_lu} »</div>}
+                    {!rej && (
+                      <div className="fields">
+                        <NameField item={it} apply={(p) => apply(it, p)} busy={busy} />
+                        {FIELD_KEYS.map((k) => <FieldCell key={k} item={it} field={k} apply={(p) => apply(it, p)} busy={busy} />)}
+                      </div>
+                    )}
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+            {sum && scan.items.length > 0 && (
+              <div className="glass sumbar" role="region" aria-label="Récapitulatif">
+                <div className="grow"><strong>{sum.ready}</strong> prêt{sum.ready > 1 ? "s" : ""} sur <strong>{sum.total}</strong>{sum.blocked > 0 && <span className="muted small"> · {sum.blocked} à valider avant confirmation</span>}</div>
+                <button className="btn" type="button" onClick={reset}><X size={16} /> Annuler</button>
+                <button className="btn primary" type="button" disabled={sum.ready === 0 || busy} onClick={() => void confirm()}>
+                  {phase === "confirming" ? <span className="spinner" /> : <Check size={17} />} Confirmer {sum.ready > 0 ? `(${sum.ready})` : ""}
+                </button>
+              </div>
+            )}
+                      </div>
+          <aside className="glass preview">{preview ? <img src={preview} alt="Ordonnance déposée" /> : <div className="empty"><FileText size={36} />PDF</div>}<p className="small muted" style={{ margin: ".6rem .3rem 0" }}>L’image reste sur votre appareil : elle n’est pas enregistrée par le serveur.</p></aside>
+        </div>
+      )}
+
+      {phase === "done" && result && (
+        <div className="glass card done-art">
+          <div className="tick"><Check size={44} strokeWidth={3} /></div>
+          <h2>{result.medications.length} médicament{result.medications.length > 1 ? "s" : ""} ajouté{result.medications.length > 1 ? "s" : ""}</h2>
+          <div className="reads" style={{ justifyContent: "center", margin: ".8rem 0" }}>
+            {result.medications.map((m) => <span key={m.id} className={`badge ${m.verifie ? "ok" : "user"}`}>{m.drug_name}{!m.verifie && " · non vérifié"}</span>)}
+          </div>
+          {result.medications.some((m) => !m.verifie) && <p className="small muted">Les produits non vérifiés ne sont pas contrôlés pour les interactions : parlez-en à votre pharmacien.</p>}
+          <div className="row" style={{ justifyContent: "center", marginTop: "1rem" }}>
+            <Link className="btn primary" to="/app/planning">Voir le planning <ArrowRight size={16} /></Link>
+            <Link className="btn" to="/app/alertes">Voir les alertes</Link>
+            <button className="btn ghost" type="button" onClick={reset}>Scanner une autre ordonnance</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

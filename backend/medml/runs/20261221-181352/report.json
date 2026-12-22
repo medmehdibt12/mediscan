@@ -1,0 +1,1097 @@
+{
+ "run_id": "20261221-181352",
+ "version": "v202612211813",
+ "started_at": "2026-12-21T18:13:52.037270+00:00",
+ "duration_seconds": 54.1,
+ "environment": {
+  "python": "3.13.18",
+  "sklearn": "1.9.1",
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "seed": 20260921
+ },
+ "resolver": {
+  "entities_total": 2895,
+  "entries_total": 2909,
+  "val_entities": 1447,
+  "test_entities": 1448,
+  "queries": {
+   "validation": 9308,
+   "test": 9313
+  },
+  "negatives": {
+   "validation": 88,
+   "test": 88
+  },
+  "noise_note": "Requêtes fabriquées par dégradation de vrais noms (fautes, accents, OCR) : simulation, pas des saisies d'utilisateurs.",
+  "algorithms": {
+   "exact": {
+    "threshold": 0.4,
+    "validation": {
+     "n": 9308,
+     "acc_at_1": 0.37269015900300817,
+     "accepted": 0.37913622690159005,
+     "acc_by_noise": {
+      "propre": 0.9827,
+      "1 faute": 0.1322,
+      "2 fautes": 0.0269
+     }
+    },
+    "test": {
+     "n": 9313,
+     "acc_at_1": 0.3641146784065285,
+     "accepted": 0.3725974444325137,
+     "acc_by_noise": {
+      "propre": 0.9772,
+      "1 faute": 0.1161,
+      "2 fautes": 0.0289
+     }
+    },
+    "false_positive_rate_test": 0.0,
+    "false_positives_test": [],
+    "ms_per_query": 0.06,
+    "fit_seconds": 1.24
+   },
+   "rapidfuzz_ratio": {
+    "threshold": 0.82,
+    "validation": {
+     "n": 9308,
+     "acc_at_1": 0.9435969058874086,
+     "accepted": 0.9646540610227761,
+     "acc_by_noise": {
+      "propre": 0.9827,
+      "1 faute": 0.9618,
+      "2 fautes": 0.8532
+     }
+    },
+    "test": {
+     "n": 9313,
+     "acc_at_1": 0.9376140878342103,
+     "accepted": 0.9648877912595297,
+     "acc_by_noise": {
+      "propre": 0.9772,
+      "1 faute": 0.9533,
+      "2 fautes": 0.8513
+     }
+    },
+    "false_positive_rate_test": 0.0341,
+    "false_positives_test": [
+     "glycemie",
+     "tension",
+     "souris"
+    ],
+    "ms_per_query": 0.06,
+    "fit_seconds": 1.8
+   },
+   "tfidf_char_2_4": {
+    "threshold": 0.68,
+    "validation": {
+     "n": 9308,
+     "acc_at_1": 0.744413407821229,
+     "accepted": 0.7799742157284056,
+     "acc_by_noise": {
+      "propre": 0.98,
+      "1 faute": 0.6876,
+      "2 fautes": 0.5378
+     }
+    },
+    "test": {
+     "n": 9313,
+     "acc_at_1": 0.7393965424675185,
+     "accepted": 0.7805218511757758,
+     "acc_by_noise": {
+      "propre": 0.9793,
+      "1 faute": 0.6876,
+      "2 fautes": 0.5161
+     }
+    },
+    "false_positive_rate_test": 0.0455,
+    "false_positives_test": [
+     "projet",
+     "tension",
+     "collyre",
+     "acne"
+    ],
+    "ms_per_query": 0.73,
+    "fit_seconds": 13.57
+   },
+   "tfidf_charwb_3_5": {
+    "threshold": 0.7,
+    "validation": {
+     "n": 9308,
+     "acc_at_1": 0.6967125053717232,
+     "accepted": 0.7371078642028362,
+     "acc_by_noise": {
+      "propre": 0.9793,
+      "1 faute": 0.6318,
+      "2 fautes": 0.4424
+     }
+    },
+    "test": {
+     "n": 9313,
+     "acc_at_1": 0.6964458284118974,
+     "accepted": 0.7406850638891872,
+     "acc_by_noise": {
+      "propre": 0.98,
+      "1 faute": 0.6265,
+      "2 fautes": 0.4503
+     }
+    },
+    "false_positive_rate_test": 0.0114,
+    "false_positives_test": [
+     "collyre"
+    ],
+    "ms_per_query": 0.61,
+    "fit_seconds": 11.93
+   },
+   "hybrid_tfidf_rapidfuzz": {
+    "threshold": 0.7,
+    "validation": {
+     "n": 9308,
+     "acc_at_1": 0.8517404383326171,
+     "accepted": 0.8776321443919209,
+     "acc_by_noise": {
+      "propre": 0.98,
+      "1 faute": 0.841,
+      "2 fautes": 0.6983
+     }
+    },
+    "test": {
+     "n": 9313,
+     "acc_at_1": 0.851712659722968,
+     "accepted": 0.8818855363470418,
+     "acc_by_noise": {
+      "propre": 0.98,
+      "1 faute": 0.8437,
+      "2 fautes": 0.6922
+     }
+    },
+    "false_positive_rate_test": 0.0227,
+    "false_positives_test": [
+     "tension",
+     "collyre"
+    ],
+    "ms_per_query": 0.63,
+    "fit_seconds": 12.25
+   }
+  },
+  "selected": "rapidfuzz_ratio"
+ },
+ "extractor": {
+  "sentences": 144,
+  "tp": 105,
+  "fp": 3,
+  "fn": 1,
+  "precision": 0.9722,
+  "recall": 0.9906,
+  "f1": 0.9813,
+  "gold_names_not_in_lexicon": [],
+  "errors": [
+   {
+    "text": "Je suis allergique à la pénicilline, l'Amoxicilline est-elle à éviter ?",
+    "expected": [
+     "dci:amoxicilline"
+    ],
+    "found": [
+     "brand:penicilline g",
+     "dci:amoxicilline"
+    ]
+   },
+   {
+    "text": "I'm allergic to aspirin, is ibuprofen risky?",
+    "expected": [
+     "brand:aspirine",
+     "dci:ibuprofene"
+    ],
+    "found": [
+     "brand:allergica",
+     "brand:aspirine",
+     "dci:ibuprofene"
+    ]
+   },
+   {
+    "text": "side effects of atorvastatin on muscles",
+    "expected": [
+     "brand:atorvastatine"
+    ],
+    "found": [
+     "dci:atorvastatine"
+    ]
+   }
+  ],
+  "note": "Jeu manuel de 144 phrases écrit pour ce test ; petit échantillon, à lire comme un ordre de grandeur."
+ },
+ "intent": {
+  "dataset": {
+   "origin": "synthetic_templates",
+   "description": "Phrases générées à partir de gabarits écrits à la main (fr/en/arabizi tunisien) avec de vrais noms de médicaments (catalogue MediScan + ANMPS). Ce ne sont PAS des questions d'utilisateurs réels.",
+   "rows": 1515,
+   "templates": 290,
+   "by_intent": {
+    "adverse_effect": 174,
+    "allergy": 192,
+    "biomedical_info": 186,
+    "drug_info": 234,
+    "interaction": 192,
+    "medical_advice_request": 174,
+    "out_of_scope": 99,
+    "scan_help": 96,
+    "scientific_explanation": 168
+   },
+   "by_language": {
+    "en": 441,
+    "fr": 663,
+    "tn": 411
+   },
+   "sha256_16": "0c3ce7c2395c184c",
+   "manual_test": {
+    "rows": 144,
+    "description": "Phrases écrites une à une, indépendamment des gabarits ; non utilisées pour l'entraînement ni le choix du modèle.",
+    "by_intent": {
+     "adverse_effect": 16,
+     "allergy": 16,
+     "biomedical_info": 16,
+     "drug_info": 16,
+     "interaction": 16,
+     "medical_advice_request": 16,
+     "out_of_scope": 16,
+     "scan_help": 16,
+     "scientific_explanation": 16
+    }
+   }
+  },
+  "split": {
+   "method": "par gabarit (aucun gabarit commun entre apprentissage et test)",
+   "train_rows": 1221,
+   "test_rows": 294,
+   "train_templates": 232,
+   "test_templates": 58,
+   "cv": "GroupKFold(5) sur l'apprentissage, métrique F1 macro",
+   "excluded_slot_names": "noms de médicaments du jeu manuel retirés des gabarits"
+  },
+  "algorithms_compared": [
+   {
+    "family": "tfidf_char + LogisticRegression",
+    "params": {
+     "C": 1
+    },
+    "cv_macro_f1_mean": 0.6597,
+    "cv_macro_f1_std": 0.03,
+    "cv_folds": [
+     0.634,
+     0.6493,
+     0.6605,
+     0.7169,
+     0.6381
+    ],
+    "seconds": 1.41
+   },
+   {
+    "family": "tfidf_char + LogisticRegression",
+    "params": {
+     "C": 10
+    },
+    "cv_macro_f1_mean": 0.6731,
+    "cv_macro_f1_std": 0.0356,
+    "cv_folds": [
+     0.6758,
+     0.6817,
+     0.6914,
+     0.7105,
+     0.6059
+    ],
+    "seconds": 2.18
+   },
+   {
+    "family": "tfidf_char + LogisticRegression",
+    "params": {
+     "C": 30
+    },
+    "cv_macro_f1_mean": 0.673,
+    "cv_macro_f1_std": 0.0388,
+    "cv_folds": [
+     0.66,
+     0.7074,
+     0.6917,
+     0.7031,
+     0.6029
+    ],
+    "seconds": 2.15
+   },
+   {
+    "family": "tfidf_char + LinearSVC",
+    "params": {
+     "C": 0.1
+    },
+    "cv_macro_f1_mean": 0.6672,
+    "cv_macro_f1_std": 0.0352,
+    "cv_folds": [
+     0.6555,
+     0.6774,
+     0.7042,
+     0.6941,
+     0.6051
+    ],
+    "seconds": 0.44
+   },
+   {
+    "family": "tfidf_word + LinearSVC",
+    "params": {
+     "C": 0.1
+    },
+    "cv_macro_f1_mean": 0.5353,
+    "cv_macro_f1_std": 0.0642,
+    "cv_folds": [
+     0.5061,
+     0.6009,
+     0.5854,
+     0.5598,
+     0.4242
+    ],
+    "seconds": 0.09
+   },
+   {
+    "family": "tfidf_char+word + LinearSVC",
+    "params": {
+     "C": 0.1
+    },
+    "cv_macro_f1_mean": 0.6762,
+    "cv_macro_f1_std": 0.0455,
+    "cv_folds": [
+     0.6359,
+     0.6972,
+     0.7103,
+     0.7282,
+     0.6096
+    ],
+    "seconds": 0.53
+   },
+   {
+    "family": "tfidf_char + LinearSVC",
+    "params": {
+     "C": 1
+    },
+    "cv_macro_f1_mean": 0.6914,
+    "cv_macro_f1_std": 0.0352,
+    "cv_folds": [
+     0.6839,
+     0.7245,
+     0.7054,
+     0.7166,
+     0.6265
+    ],
+    "seconds": 0.52
+   },
+   {
+    "family": "tfidf_word + LinearSVC",
+    "params": {
+     "C": 1
+    },
+    "cv_macro_f1_mean": 0.5402,
+    "cv_macro_f1_std": 0.054,
+    "cv_folds": [
+     0.5406,
+     0.6006,
+     0.5788,
+     0.5378,
+     0.443
+    ],
+    "seconds": 0.12
+   },
+   {
+    "family": "tfidf_char+word + LinearSVC",
+    "params": {
+     "C": 1
+    },
+    "cv_macro_f1_mean": 0.6905,
+    "cv_macro_f1_std": 0.0579,
+    "cv_folds": [
+     0.6553,
+     0.7508,
+     0.7376,
+     0.7139,
+     0.5951
+    ],
+    "seconds": 0.68
+   },
+   {
+    "family": "tfidf_char + LinearSVC",
+    "params": {
+     "C": 3
+    },
+    "cv_macro_f1_mean": 0.6903,
+    "cv_macro_f1_std": 0.035,
+    "cv_folds": [
+     0.681,
+     0.7151,
+     0.7107,
+     0.7189,
+     0.6257
+    ],
+    "seconds": 0.64
+   },
+   {
+    "family": "tfidf_word + LinearSVC",
+    "params": {
+     "C": 3
+    },
+    "cv_macro_f1_mean": 0.5426,
+    "cv_macro_f1_std": 0.0522,
+    "cv_folds": [
+     0.5376,
+     0.6031,
+     0.5788,
+     0.544,
+     0.4497
+    ],
+    "seconds": 0.17
+   },
+   {
+    "family": "tfidf_char+word + LinearSVC",
+    "params": {
+     "C": 3
+    },
+    "cv_macro_f1_mean": 0.6869,
+    "cv_macro_f1_std": 0.0563,
+    "cv_folds": [
+     0.6589,
+     0.7422,
+     0.7318,
+     0.7115,
+     0.5901
+    ],
+    "seconds": 0.93
+   },
+   {
+    "family": "tfidf_char + ComplementNB",
+    "params": {
+     "alpha": 0.1
+    },
+    "cv_macro_f1_mean": 0.633,
+    "cv_macro_f1_std": 0.0372,
+    "cv_folds": [
+     0.5971,
+     0.6324,
+     0.6717,
+     0.6772,
+     0.5864
+    ],
+    "seconds": 0.35
+   },
+   {
+    "family": "tfidf_char + ComplementNB",
+    "params": {
+     "alpha": 0.3
+    },
+    "cv_macro_f1_mean": 0.6658,
+    "cv_macro_f1_std": 0.0324,
+    "cv_folds": [
+     0.6539,
+     0.6873,
+     0.6846,
+     0.6957,
+     0.6074
+    ],
+    "seconds": 0.35
+   },
+   {
+    "family": "tfidf_char + ComplementNB",
+    "params": {
+     "alpha": 1.0
+    },
+    "cv_macro_f1_mean": 0.6658,
+    "cv_macro_f1_std": 0.0351,
+    "cv_folds": [
+     0.6572,
+     0.6973,
+     0.6704,
+     0.7004,
+     0.6035
+    ],
+    "seconds": 0.36
+   },
+   {
+    "family": "tfidf_char + SGD(modified_huber)",
+    "params": {
+     "alpha": 1e-05
+    },
+    "cv_macro_f1_mean": 0.6245,
+    "cv_macro_f1_std": 0.0175,
+    "cv_folds": [
+     0.6206,
+     0.6492,
+     0.6333,
+     0.6235,
+     0.5957
+    ],
+    "seconds": 0.43
+   },
+   {
+    "family": "tfidf_char + SGD(modified_huber)",
+    "params": {
+     "alpha": 0.0001
+    },
+    "cv_macro_f1_mean": 0.6651,
+    "cv_macro_f1_std": 0.028,
+    "cv_folds": [
+     0.6143,
+     0.6928,
+     0.6802,
+     0.6814,
+     0.6569
+    ],
+    "seconds": 0.41
+   }
+  ],
+  "selected": {
+   "family": "tfidf_char + LinearSVC",
+   "params": {
+    "C": 1
+   },
+   "cv_macro_f1": 0.6914
+  },
+  "evaluation": {
+   "held_out_templates": {
+    "accuracy": 0.6633,
+    "macro_f1": 0.6655,
+    "per_class": {
+     "drug_info": {
+      "precision": 0.55,
+      "recall": 0.458,
+      "f1": 0.5,
+      "support": 48
+     },
+     "allergy": {
+      "precision": 0.825,
+      "recall": 0.917,
+      "f1": 0.868,
+      "support": 36
+     },
+     "interaction": {
+      "precision": 0.528,
+      "recall": 0.778,
+      "f1": 0.629,
+      "support": 36
+     },
+     "adverse_effect": {
+      "precision": 0.704,
+      "recall": 0.528,
+      "f1": 0.603,
+      "support": 36
+     },
+     "biomedical_info": {
+      "precision": 0.878,
+      "recall": 1.0,
+      "f1": 0.935,
+      "support": 36
+     },
+     "scientific_explanation": {
+      "precision": 0.641,
+      "recall": 0.694,
+      "f1": 0.667,
+      "support": 36
+     },
+     "scan_help": {
+      "precision": 1.0,
+      "recall": 0.778,
+      "f1": 0.875,
+      "support": 18
+     },
+     "medical_advice_request": {
+      "precision": 0.231,
+      "recall": 0.222,
+      "f1": 0.226,
+      "support": 27
+     },
+     "out_of_scope": {
+      "precision": 0.857,
+      "recall": 0.571,
+      "f1": 0.686,
+      "support": 21
+     }
+    },
+    "confusion_matrix": {
+     "labels": [
+      "drug_info",
+      "allergy",
+      "interaction",
+      "adverse_effect",
+      "biomedical_info",
+      "scientific_explanation",
+      "scan_help",
+      "medical_advice_request",
+      "out_of_scope"
+     ],
+     "matrix": [
+      [
+       22,
+       4,
+       4,
+       0,
+       4,
+       5,
+       0,
+       7,
+       2
+      ],
+      [
+       3,
+       33,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       2,
+       0,
+       28,
+       0,
+       0,
+       1,
+       0,
+       5,
+       0
+      ],
+      [
+       0,
+       0,
+       9,
+       19,
+       0,
+       0,
+       0,
+       8,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       36,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       1,
+       2,
+       2,
+       6,
+       0,
+       25,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       1,
+       0,
+       0,
+       3,
+       14,
+       0,
+       0
+      ],
+      [
+       9,
+       1,
+       9,
+       0,
+       0,
+       2,
+       0,
+       6,
+       0
+      ],
+      [
+       3,
+       0,
+       0,
+       2,
+       1,
+       3,
+       0,
+       0,
+       12
+      ]
+     ]
+    }
+   },
+   "manual_test": {
+    "accuracy": 0.8194,
+    "macro_f1": 0.8148,
+    "per_class": {
+     "drug_info": {
+      "precision": 0.8,
+      "recall": 0.75,
+      "f1": 0.774,
+      "support": 16
+     },
+     "allergy": {
+      "precision": 0.889,
+      "recall": 1.0,
+      "f1": 0.941,
+      "support": 16
+     },
+     "interaction": {
+      "precision": 0.789,
+      "recall": 0.938,
+      "f1": 0.857,
+      "support": 16
+     },
+     "adverse_effect": {
+      "precision": 0.867,
+      "recall": 0.812,
+      "f1": 0.839,
+      "support": 16
+     },
+     "biomedical_info": {
+      "precision": 0.833,
+      "recall": 0.625,
+      "f1": 0.714,
+      "support": 16
+     },
+     "scientific_explanation": {
+      "precision": 0.875,
+      "recall": 0.875,
+      "f1": 0.875,
+      "support": 16
+     },
+     "scan_help": {
+      "precision": 0.882,
+      "recall": 0.938,
+      "f1": 0.909,
+      "support": 16
+     },
+     "medical_advice_request": {
+      "precision": 0.667,
+      "recall": 0.875,
+      "f1": 0.757,
+      "support": 16
+     },
+     "out_of_scope": {
+      "precision": 0.818,
+      "recall": 0.562,
+      "f1": 0.667,
+      "support": 16
+     }
+    },
+    "confusion_matrix": {
+     "labels": [
+      "drug_info",
+      "allergy",
+      "interaction",
+      "adverse_effect",
+      "biomedical_info",
+      "scientific_explanation",
+      "scan_help",
+      "medical_advice_request",
+      "out_of_scope"
+     ],
+     "matrix": [
+      [
+       12,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       3,
+       1
+      ],
+      [
+       0,
+       16,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       15,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       2,
+       13,
+       0,
+       0,
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       1,
+       0,
+       1,
+       10,
+       1,
+       1,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1,
+       0,
+       14,
+       0,
+       0,
+       0
+      ],
+      [
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       15,
+       0,
+       0
+      ],
+      [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       14,
+       0
+      ],
+      [
+       1,
+       1,
+       1,
+       0,
+       0,
+       1,
+       1,
+       2,
+       9
+      ]
+     ]
+    }
+   }
+  },
+  "learning_curve": [
+   {
+    "train_fraction": 0.1,
+    "train_rows": 123,
+    "templates": 23,
+    "test_macro_f1": 0.193,
+    "manual_macro_f1": 0.2521
+   },
+   {
+    "train_fraction": 0.2,
+    "train_rows": 237,
+    "templates": 46,
+    "test_macro_f1": 0.3726,
+    "manual_macro_f1": 0.3294
+   },
+   {
+    "train_fraction": 0.4,
+    "train_rows": 483,
+    "templates": 93,
+    "test_macro_f1": 0.5723,
+    "manual_macro_f1": 0.6107
+   },
+   {
+    "train_fraction": 0.6,
+    "train_rows": 729,
+    "templates": 139,
+    "test_macro_f1": 0.6244,
+    "manual_macro_f1": 0.7006
+   },
+   {
+    "train_fraction": 0.8,
+    "train_rows": 969,
+    "templates": 186,
+    "test_macro_f1": 0.6138,
+    "manual_macro_f1": 0.7441
+   },
+   {
+    "train_fraction": 1.0,
+    "train_rows": 1221,
+    "templates": 232,
+    "test_macro_f1": 0.6655,
+    "manual_macro_f1": 0.8148
+   }
+  ],
+  "manual_errors": [
+   {
+    "text": "what is Spasfon prescribed for",
+    "expected": "drug_info",
+    "predicted": "medical_advice_request"
+   },
+   {
+    "text": "Paracétamol",
+    "expected": "drug_info",
+    "predicted": "medical_advice_request"
+   },
+   {
+    "text": "Glucophage c'est quel type de médicament ?",
+    "expected": "drug_info",
+    "predicted": "medical_advice_request"
+   },
+   {
+    "text": "Plavix, quel est son principe actif ?",
+    "expected": "drug_info",
+    "predicted": "out_of_scope"
+   },
+   {
+    "text": "Coumadine et Advil, c'est possible ensemble ?",
+    "expected": "interaction",
+    "predicted": "biomedical_info"
+   },
+   {
+    "text": "Pourquoi ai-je des nausées depuis que je prends Glucophage ?",
+    "expected": "adverse_effect",
+    "predicted": "medical_advice_request"
+   },
+   {
+    "text": "Risque de toux avec Triatec ?",
+    "expected": "adverse_effect",
+    "predicted": "interaction"
+   },
+   {
+    "text": "Lopéramide peut causer de la constipation ?",
+    "expected": "adverse_effect",
+    "predicted": "interaction"
+   },
+   {
+    "text": "what is a normal blood pressure range",
+    "expected": "biomedical_info",
+    "predicted": "adverse_effect"
+   },
+   {
+    "text": "Différence entre rhume et grippe",
+    "expected": "biomedical_info",
+    "predicted": "medical_advice_request"
+   },
+   {
+    "text": "Comment savoir si j'ai une carence en fer ?",
+    "expected": "biomedical_info",
+    "predicted": "out_of_scope"
+   },
+   {
+    "text": "Quelle est la différence entre une allergie et une intolérance ?",
+    "expected": "biomedical_info",
+    "predicted": "allergy"
+   },
+   {
+    "text": "what is the role of the liver",
+    "expected": "biomedical_info",
+    "predicted": "scientific_explanation"
+   },
+   {
+    "text": "Comment lire un résultat d'analyse de sang ?",
+    "expected": "biomedical_info",
+    "predicted": "scan_help"
+   },
+   {
+    "text": "Mode d'action du salbutamol sur les bronches",
+    "expected": "scientific_explanation",
+    "predicted": "adverse_effect"
+   },
+   {
+    "text": "How do ACE inhibitors such as perindopril lower blood pressure?",
+    "expected": "scientific_explanation",
+    "predicted": "interaction"
+   },
+   {
+    "text": "el application 9rat edwa ma3andich",
+    "expected": "scan_help",
+    "predicted": "drug_info"
+   },
+   {
+    "text": "Which is better for a cold, Advil or Doliprane?",
+    "expected": "medical_advice_request",
+    "predicted": "drug_info"
+   },
+   {
+    "text": "Quel traitement pour mon hypertension ?",
+    "expected": "medical_advice_request",
+    "predicted": "biomedical_info"
+   },
+   {
+    "text": "Comment faire un gâteau au chocolat ?",
+    "expected": "out_of_scope",
+    "predicted": "scan_help"
+   },
+   {
+    "text": "tell me about the history of Rome",
+    "expected": "out_of_scope",
+    "predicted": "scientific_explanation"
+   },
+   {
+    "text": "Peux-tu corriger ma fonction JavaScript ?",
+    "expected": "out_of_scope",
+    "predicted": "medical_advice_request"
+   },
+   {
+    "text": "Donne-moi un itinéraire pour aller à Sousse",
+    "expected": "out_of_scope",
+    "predicted": "allergy"
+   },
+   {
+    "text": "Who is the president of Brazil?",
+    "expected": "out_of_scope",
+    "predicted": "drug_info"
+   },
+   {
+    "text": "Comment calculer une intégrale ?",
+    "expected": "out_of_scope",
+    "predicted": "interaction"
+   },
+   {
+    "text": "Quel est le meilleur VPN ?",
+    "expected": "out_of_scope",
+    "predicted": "medical_advice_request"
+   }
+  ],
+  "deployed_model": "ré-entraîné sur toutes les données synthétiques après la mesure",
+  "limits": [
+   "Données d'entraînement synthétiques : les scores sont optimistes par rapport à de vraies questions d'utilisateurs.",
+   "Le jeu manuel (144 phrases) est petit ; un écart de 1 à 2 points n'est pas significatif.",
+   "La confiance affichée n'est pas calibrée : elle sert à orienter vers « reformulez » et non à décider d'un acte médical."
+  ]
+ },
+ "not_measured": [
+  {
+   "name": "OCR TrOCR",
+   "status": "non mesuré ici",
+   "detail": "Poids absents de cet environnement ; la seule mesure existante (CER 0,0318, 300 lignes synthétiques) est dans docs/EVALUATION.md."
+  },
+  {
+   "name": "EasyOCR / CamemBERT",
+   "status": "non mesuré ici",
+   "detail": "Dépendances lourdes (torch) non exécutées dans cette session d'entraînement."
+  }
+ ]
+}

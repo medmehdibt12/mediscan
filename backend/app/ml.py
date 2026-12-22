@@ -1,32 +1,47 @@
 """Modèles appris de MediScan : lecture des lignes (TrOCR affiné) + extraction (CamemBERT)."""
+import logging
 import os
 import re
 from pathlib import Path
 
 import cv2
-import torch
 from PIL import Image
 
+log = logging.getLogger(__name__)
 MODELS = Path(__file__).resolve().parents[1] / "models"
 SEUIL = float(os.getenv("OCR_CONF_MIN", "0.6"))   # en dessous : lecture à confirmer
-_dev = "cuda" if torch.cuda.is_available() else "cpu"
-_S = {}
+_S = {}   # modèles chargés à la demande (torch/transformers sont importés paresseusement)
+
+
+def _device():
+    import torch
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def _has_weights(p: Path) -> bool:
+    return any((p / f).exists() for f in ("model.safetensors", "pytorch_model.bin"))
 
 
 def _load():
+    """Charge les modèles présents sur disque. Poids absents ou torch/transformers non
+    installés : le modèle est simplement indisponible (l'appelant retombe sur EasyOCR / les règles)."""
     if _S.get("done"):
         return
     _S["done"] = True
-    p = MODELS / "trocr_mediscan"
-    if p.exists():
-        from transformers import TrOCRProcessor, VisionEncoderDecoderModel
-        _S["proc"] = TrOCRProcessor.from_pretrained(p)
-        _S["ocr"] = VisionEncoderDecoderModel.from_pretrained(p).to(_dev).eval()
-    n = MODELS / "ner_mediscan"
-    if n.exists():
-        from transformers import AutoModelForTokenClassification, AutoTokenizer
-        _S["ner_tok"] = AutoTokenizer.from_pretrained(n)
-        _S["ner"] = AutoModelForTokenClassification.from_pretrained(n).to(_dev).eval()
+    try:
+        _dev = _device()
+        p = MODELS / "trocr_mediscan"
+        if _has_weights(p):
+            from transformers import TrOCRProcessor, VisionEncoderDecoderModel
+            _S["proc"] = TrOCRProcessor.from_pretrained(p)
+            _S["ocr"] = VisionEncoderDecoderModel.from_pretrained(p).to(_dev).eval()
+        n = MODELS / "ner_mediscan"
+        if _has_weights(n):
+            from transformers import AutoModelForTokenClassification, AutoTokenizer
+            _S["ner_tok"] = AutoTokenizer.from_pretrained(n)
+            _S["ner"] = AutoModelForTokenClassification.from_pretrained(n).to(_dev).eval()
+    except Exception as e:  # ImportError, OSError... : jamais bloquant pour l'API
+        log.warning("Modèles appris indisponibles (%s : %s)", type(e).__name__, e)
 
 
 def has_ocr():
@@ -39,15 +54,17 @@ def has_ner():
     return "ner" in _S
 
 
-@torch.no_grad()
 def recognize(crop_bgr):
     """Texte d'une ligne + confiance moyenne (0 à 1)."""
+    import torch
     _load()
+    _dev = _device()
     img = Image.fromarray(cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB))
     pv = _S["proc"](img, return_tensors="pt").pixel_values.to(_dev)
-    out = _S["ocr"].generate(pv, max_length=64, output_scores=True, return_dict_in_generate=True)
-    sc = _S["ocr"].compute_transition_scores(out.sequences, out.scores, normalize_logits=True)
-    conf = float(torch.exp(sc[0].mean()))
+    with torch.no_grad():
+        out = _S["ocr"].generate(pv, max_length=64, output_scores=True, return_dict_in_generate=True)
+        sc = _S["ocr"].compute_transition_scores(out.sequences, out.scores, normalize_logits=True)
+        conf = float(torch.exp(sc[0].mean()))
     text = _S["proc"].batch_decode(out.sequences, skip_special_tokens=True)[0].strip()
     return text, conf
 
@@ -86,10 +103,11 @@ def read_lines(img_bgr, reader):
 
 
 # ---------- extraction apprise (lecture mot par mot, comme à l'entraînement) ----------
-@torch.no_grad()
 def ner_words(text):
     """[(mot, étiquette, probabilité)] : un mot = le premier morceau de chaque mot."""
+    import torch
     _load()
+    _dev = _device()
     words = text.split()
     if not words:
         return []
@@ -97,7 +115,8 @@ def ner_words(text):
                         max_length=64, return_tensors="pt")
     word_ids = enc.word_ids(0)
     enc = {k: v.to(_dev) for k, v in enc.items()}
-    probs = _S["ner"](**enc).logits[0].softmax(-1).cpu()
+    with torch.no_grad():
+        probs = _S["ner"](**enc).logits[0].softmax(-1).cpu()
     id2label = _S["ner"].config.id2label
     out, seen = [], set()
     for i, w in enumerate(word_ids):

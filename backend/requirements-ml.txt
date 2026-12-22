@@ -1,0 +1,6 @@
+# Moteurs OCR et modèles appris (lourds). Sans eux l'API démarre ; les scans exigent au moins EasyOCR.
+-r requirements.txt
+torch>=2.4                       # TrOCR affiné + NER (installer la variante CPU/GPU adaptée)
+transformers>=4.45               # TrOCR (VisionEncoderDecoder), CamemBERT (NER)
+easyocr>=1.7.1                   # détection de lignes + 2e moteur OCR
+sentencepiece>=0.2               # tokenizer

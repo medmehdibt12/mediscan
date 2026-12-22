@@ -1,0 +1,7 @@
+900000001	gélule	90001	AMOXICILLINE TESTEE	500 mg	une gélule	SA	1
+900000001	gélule	90001	TRIHYDRATE	500 mg	une gélule	FT	1
+900000002	gélule	90002	OMÉPRAZOLE	20 mg	une gélule	SA	1
+900000003	comprimé	90003	SUBSTANCE A	500 mg	un comprimé	SA	1
+900000003	comprimé	90004	SUBSTANCE B	125 mg	un comprimé	SA	2
+900000004	comprimé	90005	SUBSTANCE C	10 mg	un comprimé	SA	1
+900000005	comprimé	90006	PARACÉTAMOL	1000 mg	un comprimé	SA	1

@@ -2,7 +2,6 @@ import sys
 from pathlib import Path
 
 import cv2
-import easyocr
 import pandas as pd
 from rapidfuzz import fuzz
 from rapidfuzz.distance import Levenshtein
@@ -74,6 +73,7 @@ def main():
         raise SystemExit(f"Aucune image dans {SYNTH_DIR}")
 
     print("Chargement d'EasyOCR (premier lancement : téléchargement des modèles)...")
+    import easyocr  # import paresseux : lourd, inutile pour les tests de l'API
     reader = easyocr.Reader(["fr"], gpu=False)
 
     rows = []

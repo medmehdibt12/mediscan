@@ -67,3 +67,9 @@ Thumbs.db
 
 # Model archives
 backend/models/**/*.zip
+*.patch
+
+data/bdpm/
+
+frontend/dist/
+frontend/node_modules/

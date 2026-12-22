@@ -37,6 +37,7 @@ def verify(meds, lines):
             a, b = e.get(f), ner[f]
             if not _agree(f, a, b):
                 diverge.append(f"{f} : règles « {a} », modèle « {b} »")
+                e.setdefault("conflits", {})[f] = {"regles": a, "ner": b}
                 e[f] = PLACEHOLDER[f]
         if diverge:
             e["divergence"] = [d.split(" :")[0] for d in diverge]

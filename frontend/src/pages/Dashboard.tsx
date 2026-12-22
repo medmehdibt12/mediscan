@@ -1,0 +1,94 @@
+import { motion } from "framer-motion";
+import { AlertTriangle, Bell, CalendarClock, Pill } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Dropzone, useWindowDrop } from "../components/Dropzone";
+import { ErrorState, Loading } from "../components/States";
+import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { greeting, iso } from "../lib/format";
+import { handoff } from "../lib/handoff";
+import { useToast } from "../lib/toast";
+import type { Analysis, Medication, Schedule } from "../lib/types";
+
+export default function Dashboard() {
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const toast = useToast();
+  const [meds, setMeds] = useState<Medication[] | null>(null);
+  const [sched, setSched] = useState<Schedule | null>(null);
+  const [an, setAn] = useState<Analysis | null>(null);
+  const [failed, setFailed] = useState<{ sched?: string; an?: string }>({});
+
+  const load = useCallback(() => {
+    setFailed({});
+    api.get<Medication[]>("/medications").then(setMeds).catch(() => setMeds([]));
+    api.get<Schedule>(`/schedule?view=day&day=${iso(new Date())}`).then(setSched).catch((e: Error) => setFailed((f) => ({ ...f, sched: e.message })));
+    api.get<Analysis>("/interactions/analysis").then(setAn).catch((e: Error) => setFailed((f) => ({ ...f, an: e.message })));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const go = (f: File) => { handoff.set(f); nav("/app/scanner"); };
+  const over = useWindowDrop(go);
+  const today = iso(new Date());
+  const doses = (sched?.days[today] ?? []).slice().sort((a, b) => a.heure.localeCompare(b.heure));
+  const nowHM = new Date().toTimeString().slice(0, 5);
+  const nextIdx = doses.findIndex((d) => d.heure >= nowHM);
+  const active = (meds ?? []).filter((m) => m.active);
+  const alerts = an?.alertes ?? [];
+  const important = alerts.filter((a) => a.niveau === "danger").length;
+  const unverified = active.filter((m) => !m.verifie).length;
+
+  return (
+    <div>
+      {over && <div className="drop-veil"><div>Relâchez pour analyser l’ordonnance</div></div>}
+      <div className="page-head"><h2>{greeting()}{user?.full_name ? `, ${user.full_name.split(" ")[0]}` : ""} 👋</h2><p>Voici votre journée. Glissez une ordonnance n’importe où dans la page pour la scanner.</p></div>
+
+      <div className="stat-grid">
+        {[
+          { n: active.length, l: "médicaments actifs", icon: Pill, to: "/app/medicaments" },
+          { n: doses.length, l: "prises aujourd’hui", icon: CalendarClock, to: "/app/planning" },
+          { n: alerts.length, l: important ? `alertes dont ${important} importante${important > 1 ? "s" : ""}` : "alertes", icon: Bell, to: "/app/alertes" },
+        ].map((s, i) => (
+          <motion.div key={s.l} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}>
+            <Link to={s.to} className="glass stat" style={{ display: "block", textDecoration: "none", color: "inherit" }}>
+              <s.icon size={20} className="muted" /><div className="n grad-text">{meds === null ? "…" : s.n}</div><div className="l">{s.l}</div>
+            </Link>
+          </motion.div>
+        ))}
+      </div>
+
+      <Dropzone compact onFile={go} onError={(m) => toast(m, "err")} />
+
+      <div className="grid2" style={{ marginTop: "1rem" }}>
+        <section className="glass card">
+          <h3>Prises du jour</h3>
+          {failed.sched ? <ErrorState message={failed.sched} onRetry={load} /> : sched === null ? <Loading rows={2} /> : doses.length === 0 ? (
+            <div className="empty"><CalendarClock size={30} /><p>Aucune prise prévue aujourd’hui.</p></div>
+          ) : (
+            <div className="dose-list">
+              {doses.map((d, i) => (
+                <div key={`${d.medication_id}${d.heure}`} className={`dose ${i === nextIdx ? "next" : ""}`}>
+                  <span className="t">{d.heure}</span><span className="grow"><strong>{d.medicament}</strong>{d.dose && <span className="muted small"> · {d.dose}</span>}</span>
+                  {i === nextIdx && <span className="badge ok">Prochaine</span>}
+                </div>
+              ))}
+            </div>
+          )}
+          {sched && sched.non_planifies.length > 0 && <div className="callout warn" style={{ marginTop: ".8rem" }}><AlertTriangle size={16} /><span className="small">{sched.non_planifies.length} médicament(s) sans horaire calculable : fréquence à préciser dans « Médicaments ».</span></div>}
+        </section>
+
+        <section className="glass card">
+          <h3>À surveiller</h3>
+          {failed.an ? <ErrorState message={failed.an} onRetry={load} /> : an === null ? <Loading rows={2} /> : alerts.length === 0 ? (
+            <div className="empty"><Bell size={30} /><p>Aucune alerte documentée.</p><p className="small faint">{an.avis}</p></div>
+          ) : alerts.slice(0, 3).map((a, i) => (
+            <div key={i} className={`alert-item ${a.niveau === "danger" ? "danger" : a.niveau === "attention" ? "warn" : "info"}`}><AlertTriangle size={18} /><div><strong>{a.medicaments.join(" + ")}</strong><div className="small muted">{a.message}</div></div></div>
+          ))}
+          {unverified > 0 && <div className="callout warn"><AlertTriangle size={16} /><span className="small">{unverified} produit(s) non vérifié(s) : leurs interactions ne sont pas contrôlées.</span></div>}
+          <Link to="/app/alertes" className="small">Tout voir →</Link>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,101 @@
+# MediScan AI
+
+*See Beyond the Prescription. Understand. Verify. Organize.*
+
+Scanner d'ordonnances (OCR TrOCR + EasyOCR), vérification par l'utilisateur, sécurité médicamenteuse (interactions documentées DDInter, doublons, doses max, allergies), planning de prises et assistant **MediSense AI** (RAG + garde-fous). Backend Python / FastAPI / PostgreSQL.
+
+> MediScan ne remplace ni un médecin ni un pharmacien. Il ne diagnostique pas, ne prescrit pas, ne modifie aucune dose.
+
+## État du projet
+| Brique | État |
+|---|---|
+| API (auth, scans, vérification, médicaments, interactions, planning, chatbot, vision) | ✅ implémentée, testée (voir plus bas) |
+| OCR TrOCR + EasyOCR + consensus | ✅ (poids TrOCR à fournir, voir *Modèles*) |
+| Démo web mono-page `/app/` | ✅ (ancienne, sans compte) |
+| Application web React/TypeScript | ⏳ à faire — `docs/ROADMAP.md` |
+| Application mobile Flutter | ⏳ à faire |
+| VLM, LayoutLM, détection de pilules | ⏳ non commencé, pour de bonnes raisons — `docs/ROADMAP.md` |
+
+Audit initial : `docs/AUDIT.md` · Résultats OCR réels : `docs/EVALUATION.md`.
+
+## Démarrage rapide (sans Docker, SQLite)
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt              # API seule
+pip install -r requirements-ml.txt           # + torch / transformers / easyocr (nécessaire pour scanner)
+cp ../.env.example .env                      # puis éditez (DATABASE_URL=sqlite:///./mediscan.db suffit en local)
+uvicorn app.main:app --reload
+```
+Documentation interactive : <http://localhost:8000/docs> · démo : <http://localhost:8000/app/>.
+
+## Docker (PostgreSQL + API)
+```bash
+cp .env.example .env                         # changez POSTGRES_PASSWORD et JWT_SECRET
+INSTALL_ML=1 docker compose up --build       # INSTALL_ML=1 : image avec OCR (lourde)
+```
+Le conteneur exécute `alembic upgrade head` puis démarre l'API. *(Fichier compose validé syntaxiquement ; l'image n'a pas pu être construite dans l'environnement de développement — à tester chez vous.)*
+
+Base déjà créée avec l'ancienne version (`create_all`) : `alembic stamp 0001 && alembic upgrade head`.
+
+## Modèles
+Placez les poids (non versionnés) dans `backend/models/trocr_mediscan/model.safetensors` (et `ner_mediscan/` si `MEDISCAN_FUSION=1`). Sans eux, le scan retombe sur EasyOCR seul.
+
+## Parcours utilisateur → API
+1. `POST /auth/register` (consentement obligatoire) · `POST /auth/login` → jeton `Bearer`.
+2. `POST /scans` (JPG, PNG, PDF ≤ 8 Mo, ≤ 5 pages) → qualité d'image, médicaments lus **avec provenance de chaque champ** (valeur, texte OCR d'origine, moteur, confiance, lectures en conflit, statut). L'image n'est jamais stockée. Rien n'est confirmé.
+3. `PATCH /scans/{id}/items/{item}` → corrections ; `GET /scans/{id}/report` → rapport de scan.
+4. `POST /scans/{id}/confirm` → **seul** moyen d'ajouter un médicament à la liste ; un nom non reconnu est refusé (422) tant que l'utilisateur ne l'a pas choisi dans la base.
+5. `GET /interactions/analysis`, `GET /interactions/graph` → alertes et graphe sur les médicaments **confirmés**.
+6. `GET /schedule?view=day|week|month`, `/schedule/timeline`, `/notifications/upcoming` → planning et rappels (réglages : `PATCH /auth/me`).
+7. `/chat/conversations…` → MediSense AI (`scan_id` pour parler d'un scan joint).
+
+Autres : `/vision/quality`, `/vision/classify`, `/vision/packaging`, `/vision/compare` · `GET /auth/me/export`, `DELETE /auth/me` (portabilité, effacement) · routes historiques sans compte `/prescriptions/scan`, `/prescriptions/analyze`, `/drugs`, `/interactions/check`.
+
+## Garanties de conception (testées)
+- Rien d'incertain n'entre dans la liste : la confirmation est explicite, par élément.
+- Les lectures en conflit entre moteurs sont **conservées** (`conflicts`), pas écrasées.
+- « Aucune interaction documentée » n'est jamais présenté comme « sans risque ».
+- Le chatbot : garde-fous déterministes avant **et** après le LLM (diagnostic, prescription, dose, arrêt, urgence) ; sources numérotées ; citations inventées supprimées ; scan non confirmé étiqueté « NON VÉRIFIÉ ». Sans clé LLM (`LLM_PROVIDER=none`) il répond de façon extractive, avec ses sources.
+- Un utilisateur ne voit jamais les scans, médicaments ou conversations d'un autre (404).
+- Les journaux techniques (`model_processing_logs`) ne contiennent aucun texte d'ordonnance.
+
+## Limites connues
+- Le garde-fou d'entrée repose sur des motifs de phrases : une formulation inhabituelle peut passer. La consigne du LLM et le filtre de sortie sont la 2ᵉ et 3ᵉ ligne de défense, mais **le chatbot doit être relu par un professionnel de santé avant tout usage réel**.
+- Seuils de qualité d'image et classifieur de documents : heuristiques, non calibrées sur de vraies photos.
+- OCR évalué uniquement sur données synthétiques (`docs/EVALUATION.md`).
+- Catalogue : 51 médicaments versionnés.
+- Le redressement de perspective (détection de la feuille) n'est validé que sur images synthétiques.
+- Pas de détection d'orientation à 90°/180° ni de limitation de débit (rate limiting) sur l'API.
+
+## Tests
+```bash
+cd backend && python -m pytest -q
+```
+Aucun modèle lourd ni réseau requis : les moteurs OCR sont simulés dans les tests, le reste du pipeline (qualité, redressement, extraction, consensus, base, API) tourne pour de vrai.
+
+## Qualité de l'extraction
+
+`docs/ETUDE_EXTRACTION.md` explique pourquoi une ordonnance pouvait n'être presque pas reconnue (catalogue plus petit que le vocabulaire d'entraînement) et chiffre le correctif.
+Banc d'essai : `cd backend && python -m tools.eval_extraction MANIFEST.csv`. Corrections utilisateurs vers un CSV (texte seulement) : `python -m tools.export_corrections corrections.csv`.
+
+## Catalogue : propositions validées par un relecteur
+Un médicament absent peut être cherché dans la BDPM (fichiers locaux) mais n'entre au catalogue qu'après validation : voir `docs/CATALOGUE.md`.
+
+## Lecture de l'ordonnance : pipeline OCR
+
+Prétraitement conditionnel, OCR **par zones** (la signature n'est pas lue), fusion TrOCR + EasyOCR avec confiance **par champ**,
+matching « sûr » (un nom n'est jamais choisi sur une ressemblance approximative) et interface de validation. Détails, mesures
+et limites : [docs/PIPELINE_OCR.md](docs/PIPELINE_OCR.md). Outils : `python -m tools.eval_fusion`, `python -m tools.eval_preprocess`.
+
+## Produits hors catalogue
+Compléments alimentaires, parapharmacie et médicaments non référencés : lus, retenus et reconnus aux scans suivants comme « produits personnels » non vérifiés. Voir `docs/PRODUITS_PERSONNELS.md`.
+
+
+## Application web
+
+Une interface complète (React + Vite + TypeScript) est dans `frontend/` : accueil animé, scanner par glisser-déposer avec validation obligatoire, médicaments, planning, alertes, assistant. `cd frontend && npm install && npm run build`, puis le backend la sert sur `/web/`. Détails : [docs/FRONTEND.md](docs/FRONTEND.md).
+
+
+## Connaissances, ML et laboratoire IA
+Voir `docs/CONNAISSANCES.md` et `docs/CONNECTEURS_ML_RAG.md` (imports `python -m app.connectors.sync ...`, entraînement `python -m medml.train_all`).

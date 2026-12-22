@@ -1,0 +1,5 @@
+900000001	TESTAMOX 500 mg, gélule	gélule	orale	Autorisation active	Procédure nationale	Commercialisée	01/01/2000	Autorisation active		LABO TEST	Non
+900000002	TESTOMEP 20 mg, gélule gastro-résistante	gélule gastro-résistante	orale	Autorisation active	Procédure nationale	Commercialisée	01/01/2001	Autorisation active		LABO TEST	Non
+900000003	TESTASSOC 500 mg/125 mg, comprimé	comprimé	orale	Autorisation active	Procédure nationale	Commercialisée	01/01/2002	Autorisation active		LABO TEST	Non
+900000004	TESTABROGE 10 mg, comprimé	comprimé	orale	Autorisation abrogée	Procédure nationale	Non commercialisée	01/01/1999	Autorisation abrogée		LABO TEST	Non
+900000005	DOLIPRANE 1000 mg, comprimé	comprimé	orale	Autorisation active	Procédure nationale	Commercialisée	01/01/2003	Autorisation active		LABO TEST	Non

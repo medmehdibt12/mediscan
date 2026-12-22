@@ -58,7 +58,7 @@ def test_non_planifiable():
     assert prises == [] and len(rest) == 1
 
 def test_allergie_nom_commercial():
-    res = analyze([med("Clamoxyl 500mg")], {"allergies": ["Clamoxyl"]})
+    res = analyze([med("Clamoxyl 1g")], {"allergies": ["Clamoxyl"]})
     assert "allergie" in types(res)
 
 

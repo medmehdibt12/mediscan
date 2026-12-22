@@ -1,0 +1,10 @@
+.git
+**/__pycache__
+**/*.pyc
+.env
+*.db
+data/dataset_v2
+data/images
+results
+**/node_modules
+frontend/dist
