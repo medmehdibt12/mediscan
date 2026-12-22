@@ -154,20 +154,29 @@ def _fuse_field(f, ra, rb, ca, cb, text_a, text_b, suspect):
 
 
 def _align(A, B, to_zone):
-    """Associe les entrées des deux moteurs qui partagent au moins une zone (meilleur recouvrement d'abord)."""
+    """Associe les entrées des deux moteurs qui partagent au moins une zone (meilleur recouvrement d'abord ; à recouvrement
+    égal, on préfère associer des entrées qui portent un nom, pour ne pas laisser un médicament nommé en double).
+    Une entrée sans nom dont toutes les zones sont déjà dans un médicament emporté ne crée pas d'élément à part : sa ligne
+    est déjà présentée avec ce médicament (ex. TrOCR lit « Klax 3/jour » là où EasyOCR lit « (max 3 / jour) »)."""
     zs_a = [set(to_zone[i] for i in a["idx"]) for a in A]
     zs_b = [set(to_zone[i] for i in b["idx"]) for b in B]
-    pairs = sorted(((len(sa & sb), ia, ib) for ia, sa in enumerate(zs_a) for ib, sb in enumerate(zs_b) if sa & sb),
-                   reverse=True)
+    pairs = sorted(((len(sa & sb), bool(A[ia].get("nom")) + bool(B[ib].get("nom")), -ia, -ib)
+                    for ia, sa in enumerate(zs_a) for ib, sb in enumerate(zs_b) if sa & sb), reverse=True)
     used_a, used_b, out = set(), set(), []
-    for _, ia, ib in pairs:
+    for _, _, nia, nib in pairs:
+        ia, ib = -nia, -nib
         if ia in used_a or ib in used_b:
             continue
         used_a.add(ia)
         used_b.add(ib)
         out.append((A[ia], B[ib], zs_a[ia] | zs_b[ib]))
-    out += [(a, None, zs_a[i]) for i, a in enumerate(A) if i not in used_a]
-    out += [(None, b, zs_b[i]) for i, b in enumerate(B) if i not in used_b]
+    covered = set().union(*(z for _, _, z in out)) if out else set()
+    for i, a in enumerate(A):
+        if i not in used_a and not (not a.get("nom") and zs_a[i] <= covered):
+            out.append((a, None, zs_a[i]))
+    for i, b in enumerate(B):
+        if i not in used_b and not (not b.get("nom") and zs_b[i] <= covered):
+            out.append((None, b, zs_b[i]))
     return out
 
 
