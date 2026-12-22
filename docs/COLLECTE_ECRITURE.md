@@ -63,3 +63,22 @@ aucun texte ni nom dans deux jeux. Un avertissement signale l'absence de lignes 
 - Les 12 images de `data\prescriptions\validation` et les 6 photos d'écriture réelle (ordo_17 à ordo_22) ne servent **jamais** à l'entraînement.
 - Sauvegarder `backend\models\trocr_mediscan` avant tout entraînement ; le nouveau modèle est écrit dans un autre dossier.
 - Aucun entraînement ne démarre sans l'accord explicite de l'utilisateur, après mesure de référence et fixation des seuils de non-régression.
+
+## Règles d'acceptation d'un modèle (fixées le 23/12/2026, avant tout entraînement)
+
+Mesures de référence du modèle en place, faites avant l'entraînement (dossier `results\avant_entrainement`) :
+`eval_real` sur les 10 premières ordonnances (20/20, 0 erreur silencieuse), `eval_noms` (12/12 noms imprimés exacts),
+`dataset_v2` (CER test 0,037, test_unseen 0,045) et la série C (CER 0,604, nombres exacts 11 %).
+
+Un modèle candidat est comparé avec `python -m tools.comparer_modeles --avant ... --apres ...`. Il ne remplace jamais le modèle en place
+automatiquement : sa sortie est un verdict, la décision reste humaine.
+
+Barrières de non-régression (une seule qui échoue = refusé) :
+- `eval_real` : médicaments retrouvés >= avant, en trop <= avant, **0 erreur silencieuse**, chaque champ (dosage, posologie, fréquence, durée) >= avant ;
+- noms imprimés lus exactement >= avant ; noms manuscrits : CER de TrOCR <= avant + 0,03 ;
+- `dataset_v2` test et test_unseen : CER <= avant + 0,005, nombres exacts et unités exactes >= avant - 1 point.
+
+Amélioration attendue :
+- série C (même écriture, textes jamais vus) : CER <= 0,5 x avant ;
+- série T (**autres personnes**) : CER <= 0,7 x avant et nombres exacts en hausse. Sans série T mesurée des deux côtés, le verdict est
+  « non validé » : le modèle est alors au mieux prouvé meilleur sur l'écriture de la collecte, pas sur d'autres écritures.
