@@ -180,6 +180,27 @@ def _align(A, B, to_zone):
     return out
 
 
+def _recoller(A, B, to_zone):
+    """Un moteur lit mal le début d'une ligne de consigne (« ~A cP 3 fois/jour » au lieu de « 1 cp 3 fois/jour ») : elle n'est plus
+    reconnue comme la suite du médicament et devient une entrée à part, alors que l'autre moteur lit tout d'un bloc. Une entrée
+    sans nom qui suit DIRECTEMENT une entrée nommée, et dont les deux zones sont couvertes par UNE seule entrée de l'autre moteur,
+    est rattachée à l'entrée nommée (les champs encore vides sont complétés)."""
+    zs = lambda e: {to_zone[i] for i in e["idx"]}
+    other = [zs(e) for e in B]
+    out = []
+    for e in A:
+        prev = out[-1] if out else None
+        if (prev is not None and prev.get("nom") and not e.get("nom") and prev["idx"][-1] + 1 == e["idx"][0]
+                and any((zs(prev) | zs(e)) <= o for o in other)):
+            for f in FIELDS:
+                if _missing(prev.get(f)) and e.get(f) is not None:
+                    prev[f] = e[f]
+            prev["idx"] = prev["idx"] + e["idx"]
+        else:
+            out.append(e)
+    return out
+
+
 def mark_headers(zones: list[dict]) -> None:
     """Les lignes patient / médecin / date ne sont pas des médicaments : kind -> « entete » (jamais présentées comme telles).
     Une seule lecture suffit à la reconnaître, mais seulement si aucun nom de médicament n'y est lu."""
@@ -197,6 +218,8 @@ def fuse(zones: list[dict]) -> list[dict]:
     ran = tuple(e for e in ENGINES if any(zones[i].get(e) for i in text_idx))
     lines = {e: [_text(zones[i], e) for i in text_idx] for e in ENGINES}
     ext = {e: extract_all(lines[e]) if e in ran else [] for e in ENGINES}
+    if len(ran) == 2:
+        ext = {"trocr": _recoller(ext["trocr"], ext["easyocr"], text_idx), "easyocr": _recoller(ext["easyocr"], ext["trocr"], text_idx)}
     items = []
     for a, b, zset in _align(ext["trocr"], ext["easyocr"], text_idx):
         zl = sorted(zset)

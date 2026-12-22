@@ -32,3 +32,13 @@ def test_ligne_sans_nom_qui_ne_se_rattache_a_rien_reste_visible():
              _zone(60, "pendant 8 jours", "pendant 8 jours")]          # le médicament est complet : la ligne reste seule
     items = ocr_fusion.fuse(zones)
     assert len(items) == 2 and items[1]["zones"] == [1] and items[1]["nom"] is None
+
+
+def test_consigne_mal_lue_par_un_moteur_reste_rattachee_au_medicament():
+    """EasyOCR lit « ~A cP 3 fois /jour » (au lieu de « 1 cp ») : la ligne n'est plus une suite reconnue, mais TrOCR lit tout d'un bloc."""
+    extraction.set_product_names(["Spasfon"])
+    zones = [_zone(10, "Sasfon 80 mg", "Spasfon   80 m9 <"), _zone(60, "1 cp 3 fois/jour", "~A cP   3 fois /jour"), _zone(110, "5 jours", "5 jours")]
+    items = ocr_fusion.fuse(zones)
+    assert len(items) == 1 and items[0]["nom"] == "Spasfon 80mg" and items[0]["zones"] == [0, 1, 2]
+    assert items[0]["fields"]["frequence"]["value"] == "3 fois/jour" and items[0]["fields"]["duree"]["value"] == "5 jours"
+    assert items[0]["a_confirmer"]                       # la dose lue « ? comprimé » reste à confirmer
