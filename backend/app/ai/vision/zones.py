@@ -92,7 +92,7 @@ def split_double_lines(img, box, ref_h: float, tall=1.5, valley=0.5, min_part=0.
     if h < tall * ref_h or h < 24:
         return [box]
     g = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img[y1:y2, x1:x2]
-    ink = (g < np.percentile(g, 25)).astype(np.float32)
+    ink = (cv2.threshold(g, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1] > 0).astype(np.float32)   # trait seul : le fond du papier ne comble pas le creux
     prof = np.convolve(ink.sum(axis=1), np.ones(5) / 5, mode="same")
     lo, hi = int(h * 0.33), int(h * 0.67)
     if hi - lo < 3:

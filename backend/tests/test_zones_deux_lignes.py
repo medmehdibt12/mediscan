@@ -40,3 +40,14 @@ def test_run_zones_lit_deux_zones_pour_une_boite_double(monkeypatch):
     monkeypatch.setattr(ocr_engines, "get_reader", lambda *a, **k: _Lecteur())
     zs = ocr_engines.run_zones(_page(), "easyocr")
     assert sum(1 for z in zs if z["kind"] == "texte") >= 4
+
+
+def test_deux_lignes_manuscrites_photographiees_sont_coupees():
+    """Zone réelle (ordonnance manuscrite de test, nom du médicament + ligne de posologie lues ensemble : « Spp 3 fois par jours »).
+    Le seuil doit retenir le TRAIT, pas les 25 % de pixels les plus sombres : sur ce papier photographié le grain comblait le
+    creux entre les deux lignes et la zone n'était pas coupée."""
+    from pathlib import Path
+    g = cv2.imread(str(Path(__file__).parent / "fixtures" / "zone_manuscrite_deux_lignes.png"), cv2.IMREAD_GRAYSCALE)
+    h, w = g.shape
+    parts = zn.split_double_lines(cv2.cvtColor(g, cv2.COLOR_GRAY2BGR), [0, 0, w, h], ref_h=96)
+    assert len(parts) == 2 and 0.4 * h < parts[0][3] < 0.65 * h
