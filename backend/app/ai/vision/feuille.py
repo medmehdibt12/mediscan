@@ -207,13 +207,13 @@ def rendre_page(serie: str, page: int, textes: list[str]) -> np.ndarray:
 # ------------------------------------------------------------------------------------------------------- redressement
 def _candidats(gray):
     """Carrés noirs entourés de papier clair. Le fond de la photo (table, tissu) peut être sombre : on ne cherche donc pas
-    « ce qui est sombre » mais un bloc plein et carré dont l'entourage est au moins deux fois plus clair."""
+    « ce qui est sombre » mais un bloc plein et carré dont l'entourage est au moins 1,6 fois plus clair (photos sombres : le noir imprimé sort à ~70 sur un papier à ~150)."""
     h, w = gray.shape
     k = max(15, (min(h, w) // 8) | 1)
     bg = cv2.GaussianBlur(cv2.morphologyEx(gray, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))),
                           (k | 1, k | 1), 0)
     norm = np.clip(gray.astype(np.float32) / np.maximum(bg, 1) * 255, 0, 255).astype(np.uint8)
-    mask = (norm < 115).astype(np.uint8) * 255
+    mask = (norm < 140).astype(np.uint8) * 255
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     cnts, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     out, aire_img = [], float(h * w)
@@ -237,7 +237,7 @@ def _candidats(gray):
         cv2.drawContours(plein, [c], -1, 255, -1)
         dedans = float(gray[plein > 0].mean())
         autour = float(np.median(zone[anneau])) if anneau.any() else 0.0
-        if autour < 2.0 * max(dedans, 10) or autour - dedans < 50:
+        if autour < 1.6 * max(dedans, 10) or autour - dedans < 40:
             continue
         out.append({"c": (cx, cy), "taille": float(np.sqrt(a)), "q": (a / (rw * rh)) * (min(rw, rh) / max(rw, rh))})
     return sorted(out, key=lambda r: -r["q"])[:10]
@@ -343,23 +343,80 @@ class Ligne:
     encre: int                  # pixels d'encre
 
 
-def _encre(gray):
-    """Masque d'encre d'un cadre : relatif au fond (médiane) et au plus sombre. Renvoie (masque, contraste)."""
-    fond = float(np.median(gray))
-    sombre = float(np.percentile(gray, 0.5))
-    contraste = fond - sombre
-    m = (gray < fond - 0.4 * contraste).astype(np.uint8)
+def _encre(gray, bandes=None, coeur=None):
+    """Masque d'encre d'un cadre : relatif au fond (médiane) et au plus sombre. Renvoie (masque, contraste).
+    `bandes` : masque (même taille) des traits du cadre imprimé, exclus de l'encre."""
+    # Fond de papier estimé localement (fermeture + flou) : une ombre ou un dégradé de lumière n'est pas de l'encre.
+    k = 41
+    fond_local = cv2.blur(cv2.morphologyEx(gray, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))), (k, k))
+    rel = np.clip(fond_local.astype(np.float32) - gray.astype(np.float32), 0, 255)
+    ref = rel[coeur > 0] if coeur is not None and (coeur > 0).any() else rel.ravel()   # le texte imprimé voisin ne fixe pas le seuil
+    contraste = float(np.percentile(ref, 99.5))
+    m = (rel > 0.4 * contraste).astype(np.uint8)
+    if bandes is not None:
+        # Les traits du cadre ne sont ni parfaitement droits ni exactement où on les attend (photo à la main, feuille légèrement
+        # gondolée) : dans une bande élargie autour d'eux, on retire les segments longs et fins (horizontaux en haut/en bas,
+        # verticaux à gauche/à droite). Les lettres, elles, n'y ont que de courts segments.
+        large = cv2.dilate(bandes, np.ones((9, 9), np.uint8))
+        longs = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((1, 41), np.uint8)) | cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((41, 1), np.uint8))
+        longs = cv2.dilate(longs, np.ones((5, 5), np.uint8))
+        m[(large > 0) & (longs > 0)] = 0
+        m[bandes > 0] = 0
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
     garde = np.zeros_like(m)
+    h, w = gray.shape
     for i in range(1, n):
-        if st[i, cv2.CC_STAT_AREA] >= 12:
-            garde[lab == i] = 1
+        x, y, bw, bh, aire = st[i]
+        if aire < 12:
+            continue
+        colle = x <= 3 or y <= 3 or x + bw >= w - 3 or y + bh >= h - 3
+        if colle and min(bw, bh) <= 7 and max(bw, bh) >= 80:     # reste de trait du cadre
+            continue
+        if colle and aire > 15000 and aire / float(max(bw * bh, 1)) > 0.8:        # carré de repère voisin, pas de l'écriture
+            continue
+        if colle and min(bw, bh) <= 3:                           # éclat du texte imprimé voisin qui touche la fenêtre
+            continue
+        garde[lab == i] = 1
     return garde, contraste
+
+
+def _cadre_reel(gris, rect, tol: int = 30):
+    """Position réelle du cadre imprimé (x1, y1, x2, y2) autour de `rect` attendu. Le cadre est un trait fin qui court sur
+    toute la largeur (ou la hauteur) : l'écriture, elle, n'en couvre qu'une partie. Repli sur `rect` si rien de net."""
+    x1, y1, x2, y2 = rect
+    H, W = gris.shape
+    ya, yb, xa, xb = max(y1 - tol - 20, 0), min(y2 + tol + 20, H), max(x1 - tol - 20, 0), min(x2 + tol + 20, W)
+    g = gris[ya:yb, xa:xb].astype(np.float32)
+    d = g - cv2.blur(g, (41, 41))
+    sombre = d < -6
+    ox, oy = x1 - xa, y1 - ya
+    wl, hl = x2 - x1, y2 - y1
+
+    def meilleur(score, centre, fenetre):
+        lo = max(int(centre - fenetre), 0)
+        hi = min(int(centre + fenetre) + 1, len(score))
+        if hi <= lo:
+            return None
+        k = int(np.argmax(score[lo:hi])) + lo
+        return k if score[k] >= 0.55 else None
+
+    lignes = sombre[:, ox + int(0.1 * wl):ox + int(0.9 * wl)].mean(axis=1)
+    cols = sombre[oy + int(0.2 * hl):oy + int(0.8 * hl), :].mean(axis=0)
+    ht, bs = meilleur(lignes, oy, tol), meilleur(lignes, oy + hl, tol)
+    gc, dr = meilleur(cols, ox, tol), meilleur(cols, ox + wl, tol)
+    return (xa + (gc if gc is not None else ox), ya + (ht if ht is not None else oy),
+            xa + (dr if dr is not None else ox + wl), ya + (bs if bs is not None else oy + hl))
+
+
+EXCES = 12          # px (≈ 1 mm) : distance au-delà du cadre où l'on cherche de l'encre qui le traverse
+BANDE = 3           # demi-épaisseur (px) des traits du cadre retirés de l'encre
 
 
 def decouper_lignes(canon_bgr, nb: int = LIGNES_PAR_PAGE, retouche: str = "auto") -> list[Ligne]:
     """Découpe les `nb` cadres d'une feuille redressée. La retouche (celle de l'application) est appliquée à la page entière,
-    comme à la lecture réelle, pour que les lignes d'entraînement ressemblent à ce que verra le modèle."""
+    comme à la lecture réelle, pour que les lignes d'entraînement ressemblent à ce que verra le modèle.
+    Le cadre réel de chaque ligne est retrouvé sur la photo (le redressement n'est jamais parfait) ; l'encre est « débordée »
+    si elle sort de ce cadre de plus de EXCES px."""
     page = canon_bgr
     if retouche != "off":
         from app.ai.vision import enhance
@@ -367,21 +424,57 @@ def decouper_lignes(canon_bgr, nb: int = LIGNES_PAR_PAGE, retouche: str = "auto"
         if page.shape[:2] != canon_bgr.shape[:2]:
             page = cv2.resize(page, (PAGE_W, PAGE_H), interpolation=cv2.INTER_AREA)
     gris = cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+    H, W = gris.shape
     res = []
     for i in range(nb):
-        x1, y1, x2, y2 = boite_ligne(i)
-        masque, contraste = _encre(gris[y1:y2, x1:x2])
+        ex1, ey1, ex2, ey2 = boite_ligne(i)
+        fx1, fy1, fx2, fy2 = _cadre_reel(gris, (ex1 - INSET, ey1 - INSET, ex2 + INSET, ey2 + INSET))
+        x1, y1, x2, y2 = max(fx1 - EXCES, 0), max(fy1 - EXCES, 0), min(fx2 + EXCES, W), min(fy2 + EXCES, H)
+        zone = gris[y1:y2, x1:x2]
+        bandes = np.zeros(zone.shape, np.uint8)
+        for (a, b, c, d) in ((fx1, fy1, fx2, fy1), (fx1, fy2, fx2, fy2), (fx1, fy1, fx1, fy2), (fx2, fy1, fx2, fy2)):
+            cv2.rectangle(bandes, (a - x1 - BANDE, b - y1 - BANDE), (c - x1 + BANDE, d - y1 + BANDE), 255, -1)
+        # on ne retire que les traits eux-mêmes, pas l'intérieur du cadre
+        interieur = np.zeros(zone.shape, np.uint8)
+        cv2.rectangle(interieur, (fx1 - x1 + BANDE + 1, fy1 - y1 + BANDE + 1), (fx2 - x1 - BANDE - 1, fy2 - y1 - BANDE - 1), 255, -1)
+        bandes[interieur > 0] = 0
+        cœur = np.zeros(zone.shape, np.uint8)             # intérieur strict : un trait de cadre mal retiré ne fait pas une « ligne écrite »
+        cv2.rectangle(cœur, (fx1 - x1 + BANDE + 6, fy1 - y1 + BANDE + 6), (fx2 - x1 - BANDE - 6, fy2 - y1 - BANDE - 6), 1, -1)
+        masque, contraste = _encre(zone, bandes, cœur)
+        # Encre dans le cadre (+ son trait) / encre qui en sort. L'encre qui sort ne compte comme « débordement » que si elle
+        # est assez grosse et collée à l'écriture : le texte imprimé voisin (consigne juste au-dessus du cadre) n'y touche pas.
+        dedans_cadre = np.zeros(zone.shape, np.uint8)
+        cv2.rectangle(dedans_cadre, (fx1 - x1 - BANDE - 1, fy1 - y1 - BANDE - 1), (fx2 - x1 + BANDE + 1, fy2 - y1 + BANDE + 1), 1, -1)
+        encre_dedans = masque & dedans_cadre
+        dehors = masque & (1 - dedans_cadre)
+        deborde = False
+        if dehors.any():
+            proche = cv2.dilate(encre_dedans, np.ones((2 * BANDE + 9, 2 * BANDE + 9), np.uint8))
+            n_d, lab_d, st_d, _ = cv2.connectedComponentsWithStats(dehors, connectivity=8)
+            for k in range(1, n_d):
+                if st_d[k, cv2.CC_STAT_AREA] >= 80 and proche[lab_d == k].any():
+                    deborde = True
+                    break
+        masque = encre_dedans
         pixels = int(masque.sum())
-        if pixels < 120 or contraste < 40:
+        if int((masque & cœur).sum()) < 120 or contraste < 40:
             res.append(Ligne(i + 1, "vide", None, None, pixels))
             continue
         ys, xs = np.where(masque > 0)
         bx1, bx2, by1, by2 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         marge = max(8, int(0.15 * (by2 - by1)))
-        cx1, cx2 = max(bx1 - marge, 0), min(bx2 + marge, x2 - x1)
-        cy1, cy2 = max(by1 - marge, 0), min(by2 + marge, y2 - y1)
-        deborde = bx1 <= 2 or by1 <= 2 or bx2 >= (x2 - x1) - 2 or by2 >= (y2 - y1) - 2
-        res.append(Ligne(i + 1, "deborde" if deborde else "ok", page[y1 + cy1:y1 + cy2, x1 + cx1:x1 + cx2].copy(),
+        # le découpage reste à l'intérieur du cadre (pas de trait imprimé dans l'image)
+        i1x, i1y = fx1 - x1 + BANDE + 4, fy1 - y1 + BANDE + 4
+        i2x, i2y = fx2 - x1 - BANDE - 4, fy2 - y1 - BANDE - 4
+        cx1, cx2 = max(bx1 - marge, min(i1x, bx1), 0), min(bx2 + marge, max(i2x, bx2), x2 - x1)
+        cy1, cy2 = max(by1 - marge, min(i1y, by1), 0), min(by2 + marge, max(i2y, by2), y2 - y1)
+        crop = page[y1 + cy1:y1 + cy2, x1 + cx1:x1 + cx2].copy()
+        # le trait du cadre qui traverse la marge est effacé (couleur du papier) là où il n'y a pas d'encre
+        fond = np.median(page[y1:y2, x1:x2].reshape(-1, 3), axis=0)
+        b = bandes[cy1:cy2, cx1:cx2] > 0
+        sans_encre = masque[cy1:cy2, cx1:cx2] == 0
+        crop[b & sans_encre] = fond.astype(np.uint8)
+        res.append(Ligne(i + 1, "deborde" if deborde else "ok", crop,
                          (x1 + int(bx1), y1 + int(by1), x1 + int(bx2), y1 + int(by2)), pixels))
     return res
 

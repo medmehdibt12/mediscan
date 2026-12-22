@@ -35,7 +35,7 @@ def _page_ecrite(serie="A", page=1, vides=(), deborde=()):
     for i, t in enumerate(textes):
         if i in vides:
             continue
-        echelle = 4.5 if i in deborde else 1.9
+        echelle = 7.0 if i in deborde else 1.9
         _trait(img, t, i, echelle)
         blanc = np.full_like(img, 255)
         _trait(blanc, t, i, echelle)
