@@ -32,11 +32,37 @@ def _source(db, code):
     return ks.ensure_source(db, code, **ext.SOURCE_INFO[code])
 
 
+# Mots de sel ou d'hydratation qui suivent le nom de la substance dans les répertoires locaux (« rosuvastatine calcique »).
+_SEL = {"calcique", "calcium", "magnesium", "magnésium", "sodique", "sodium", "potassique", "potassium", "trihydrate", "dihydrate",
+        "monohydrate", "de", "d'"}
+_TETES = {"chlorure", "sulfate", "acide", "phosphate", "nitrate"}      # anion en tête : retirer le sel donnerait un nom faux
+
+
+def name_variants(name: str) -> list[str]:
+    """Variantes prudentes d'un nom local, essayées APRÈS les noms connus : sans mot de sel, recollé (« diclofenacsodique »)
+    et avec la terminaison anglaise « -ine » -> « -in ». Une variante qui aboutit reste marquée « alias » (relecture humaine)."""
+    base = " ".join((name or "").lower().split())
+    for mot in ("sodique", "potassique", "calcique"):                  # mots collés au nom : « diclofenacsodique »
+        if base.endswith(mot) and base != mot and not base.endswith(" " + mot):
+            base = base[: -len(mot)] + " " + mot
+    mots = base.split()
+    while len(mots) > 1 and mots[-1] in _SEL:
+        mots.pop()
+    court = " ".join(mots)
+    out = []
+    if court and court != " ".join((name or "").lower().split()) and court not in _TETES and len(court) >= 5:
+        out.append(court)
+    if court and court not in _TETES and len(court) >= 5:
+        if court.endswith("ine"):
+            out.append(court[:-3] + "in")
+    return list(dict.fromkeys(out))
+
+
 def _names(db, sub: models.Substance) -> list[str]:
-    """Noms à essayer, du plus probable (anglais) au nom local."""
+    """Noms à essayer, du plus probable (anglais) au nom local, puis des variantes prudentes de ce nom local."""
     en = [a.alias for a in db.query(models.SubstanceAlias).filter_by(substance_id=sub.id, lang="en").all()]
     out, seen = [], set()
-    for n in ([sub.name_en] if sub.name_en else []) + en + [sub.name]:
+    for n in ([sub.name_en] if sub.name_en else []) + en + [sub.name] + name_variants(sub.name):
         if n and ks.key(n) not in seen:
             seen.add(ks.key(n))
             out.append(n)
@@ -83,6 +109,9 @@ def enrich_substance(db: Session, sub: models.Substance, fetcher: Fetcher, sourc
             st[code] = {"status": "ok", "from_cache": result.from_cache, **({"stale_cache": True} if result.stale else {})}
 
     tried = _names(db, sub)
+    known = {ks.key(x) for x in ([sub.name_en] if sub.name_en else []) + [sub.name]
+             + [a.alias for a in db.query(models.SubstanceAlias).filter_by(substance_id=sub.id, lang="en").all()]}
+    variant_keys = {ks.key(v) for v in name_variants(sub.name)} - known
     canonical, match, rxcui, used = None, "none", None, None
     if "rxnorm" in sources:
         src = _source(db, "rxnorm")
@@ -93,7 +122,8 @@ def enrich_substance(db: Session, sub: models.Substance, fetcher: Fetcher, sourc
                 break
             if info:
                 canonical, rxcui, used = info["name"], info["rxcui"], n
-                match = "exact" if ks.key(info["name"]) == ks.key(n) else "alias"
+                # une variante calculée (sel retiré, nom recollé…) n'est jamais une identité certaine : relecture humaine
+                match = "exact" if ks.key(info["name"]) == ks.key(n) and ks.key(n) not in variant_keys else "alias"
                 _xref(db, sub, src, "rxcui", rxcui, info["name"], match)
                 if match == "alias" or ks.key(info["name"]) != ks.key(sub.name):
                     if not sub.name_en:

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from .. import models
 
-UA = "MediScan/1.0 (projet universitaire ; contact via le dépôt GitHub)"
+UA = "MediScan/1.0 (projet universitaire; contact via le depot GitHub)"   # ASCII obligatoire : un en-tête HTTP non ASCII fait échouer httpx
 
 
 @dataclass
