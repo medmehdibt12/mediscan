@@ -1,0 +1,103 @@
+# Entraînement pilote de TrOCR sur écriture réelle (guide pas à pas)
+
+Statut : outils prêts et testés en local (`tools.preparer_entrainement`, `ml/trocr/augmentation.py`). Le script
+`ml/trocr/train_trocr.py` modifié n'a **pas** été exécuté (ni torch ni GPU là où il a été écrit) : l'essai `--smoke`
+(étape C3) est justement là pour le vérifier. Les règles d'acceptation du modèle sont dans `docs/COLLECTE_ECRITURE.md`
+(section « Règles d'acceptation d'un modèle », fixées avant tout entraînement).
+
+## Ce que ce pilote peut et ne peut pas prouver
+- Il s'entraîne sur **une seule écriture** (la vôtre, séries A et B) et se valide sur la série C (même écriture, textes inédits).
+  Un bon résultat sur C prouve que la chaîne fonctionne et que le modèle lit mieux **votre** écriture.
+- Il ne prouve **pas** que le modèle lit mieux l'écriture d'un autre. Seule la série T, écrite par d'autres personnes, le peut.
+  Sans T mesurée avant et après, l'outil de comparaison rend « NON VALIDÉ », jamais « ACCEPTÉ ».
+- Le modèle en place (`backend\models\trocr_mediscan`) n'est jamais modifié par ces étapes. Son remplacement est une décision
+  séparée, prise après le verdict de `tools.comparer_modeles`.
+
+## Contenu du mélange (voir l'en-tête de `backend/tools/preparer_entrainement.py`)
+| jeu | origine | lignes |
+|---|---|---|
+| `train` | séries A+B réelles, répétées 15 fois par époque avec de petites déformations | 108 uniques |
+| `train` | rejeu : échantillon fixe de `dataset_v2` (train), protège les dosages et les imprimés | 2 000 |
+| `val_reel` | série C réelle, jamais entraînée : choisit le meilleur point | 36 |
+| `val_synth` | échantillon fixe de `dataset_v2` (val) : garde contre l'oubli | 200 |
+
+Jamais dans le mélange : série T, `dataset_v2` test et test_unseen, les 12 ordonnances de validation, les photos d'ordonnances.
+
+## A. Sur votre PC : préparer le mélange
+```powershell
+cd C:\Users\hp\mediscan\backend
+python -m pytest tests\test_preparer_entrainement.py tests\test_augmentation_trocr.py -q
+python -m tools.preparer_entrainement preparer --reel ..\data\ecriture_reelle --synth ..\data\dataset_v2 --sortie ..\data\melange_trocr_v1
+python -m tools.preparer_entrainement verifier --sortie ..\data\melange_trocr_v1
+```
+Lisez la sortie : chaque contrôle doit afficher `OK`. Un `REFUSÉ` arrête tout sans rien écrire. `data\melange_trocr_v1\resume.json`
+garde les empreintes des sources et ce qui a été retiré.
+
+## B. Sur votre PC : préparer ce qu'on envoie à Colab
+On envoie une **copie** de la sauvegarde du modèle, pas le modèle en place.
+```powershell
+cd C:\Users\hp
+mkdir colab_envoi
+Compress-Archive -Path mediscan\data\melange_trocr_v1 -DestinationPath colab_envoi\melange_trocr_v1.zip
+Compress-Archive -Path sauvegardes_modeles\trocr_mediscan_20261222 -DestinationPath colab_envoi\trocr_mediscan_20261222.zip
+copy mediscan\ml\trocr\train_trocr.py colab_envoi\
+copy mediscan\ml\trocr\augmentation.py colab_envoi\
+```
+Déposez ensuite les 4 fichiers de `colab_envoi` dans Google Drive, dossier `MediScan_colab`.
+
+## C. Dans Google Colab
+1. Nouveau notebook, menu *Exécution → Modifier le type d'exécution → GPU T4*.
+2. Monter Drive puis tout décompresser :
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+!mkdir -p /content/w && cd /content/w && cp /content/drive/MyDrive/MediScan_colab/* . && unzip -q melange_trocr_v1.zip -d . && unzip -q trocr_mediscan_20261222.zip -d .
+!ls /content/w
+```
+Notez les noms de dossiers obtenus (`melange_trocr_v1` et `trocr_mediscan_20261222`). Si le zip a créé un dossier de plus,
+adaptez les chemins ci-dessous.
+3. Installer et lancer l'**essai rapide** (50 pas ; il vérifie seulement que le script tourne, ses chiffres ne valent rien) :
+```python
+!pip install -q transformers jiwer accelerate
+!cd /content/w && python train_trocr.py --data melange_trocr_v1 --init trocr_mediscan_20261222 --out /content/smoke --work /content/smoke_work --lr 2e-5 --augment --val-splits val_reel,val_synth --smoke
+```
+Attendu : la ligne `CER du modèle de départ` avec deux valeurs (voir E), puis `Journal` et `Config`. En cas d'erreur, copiez-la-moi telle quelle.
+4. **Seulement après un essai réussi**, l'entraînement réel (10 à 20 minutes sur T4) :
+```python
+!cd /content/w && python train_trocr.py --data melange_trocr_v1 --init trocr_mediscan_20261222 --out /content/trocr_candidat_20261223 --work /content/trocr_out --lr 2e-5 --epochs 5 --augment --val-splits val_reel,val_synth --eval-steps 100
+```
+5. Récupérer le résultat (le candidat va dans un dossier à part ; rien n'écrase le modèle de départ) :
+```python
+!cp -r /content/trocr_candidat_20261223 /content/drive/MyDrive/MediScan_colab/
+```
+
+## D. Sur votre PC : récupérer le candidat, sans toucher au modèle en place
+Téléchargez `trocr_candidat_20261223` depuis Drive vers `C:\Users\hp\candidats\trocr_candidat_20261223` (dossier **hors** de `mediscan`).
+Ouvrez `train_config.json` : `garde_respectee` doit valoir `true`, `smoke` doit valoir `false`.
+
+## E. Lire le premier signal, sans conclure
+- `cer_depart` doit être proche de vos mesures locales du modèle de départ (CER lâche série C ≈ 0,59 ; Colab utilise fp16 et
+  un autre calcul de CER : un écart de quelques centièmes est normal, un grand écart ne l'est pas, dans ce cas on enquête avant tout).
+- `cer_final` : `val_reel` doit baisser nettement ; `val_synth` ne doit pas dépasser `cer_depart` de plus de 0,005.
+Ce n'est pas le verdict : le verdict vient de l'étape F.
+
+## F. Sur votre PC : toutes les mesures du candidat, puis le verdict
+Même `--images` et même `--truth` que pour vos mesures de départ (reprenez ces deux commandes dans l'historique PowerShell),
+**seul `--out` change**. `MEDISCAN_TROCR_DIR` fait lire le candidat sans toucher au modèle en place. N'utilisez **pas** `--zones-json`
+(il réutiliserait les lectures de l'ancien modèle).
+```powershell
+cd C:\Users\hp\mediscan\backend
+$env:MEDISCAN_TROCR_DIR = "C:\Users\hp\candidats\trocr_candidat_20261223"
+python -m tools.eval_real  --images <comme avant> --truth <comme avant> --out ..\results\apres_20261223\eval_real
+python -m tools.eval_noms  --images <comme avant> --truth <comme avant> --out ..\results\apres_20261223\eval_noms
+python -m tools.eval_trocr_lignes --data ..\data\dataset_v2 --splits test,test_unseen --out ..\results\apres_20261223\dataset_v2
+python -m tools.eval_trocr_lignes --data ..\data\ecriture_reelle --splits val,train --out ..\results\apres_20261223\ecriture
+Remove-Item Env:MEDISCAN_TROCR_DIR
+python -m tools.comparer_modeles --avant ..\results\avant_entrainement --apres ..\results\apres_20261223 --sortie ..\results\verdict_20261223.json
+```
+Le verdict est `REFUSÉ` si une seule porte de non-régression échoue (dosages, posologies, imprimés, dataset_v2 …),
+`NON VALIDÉ` s'il n'y a pas de série T mesurée des deux côtés, `ACCEPTÉ` seulement avec T.
+
+## G. Pour un entraînement définitif
+Faire écrire `feuille_T.pdf` par d'autres personnes (codes rédacteur différents de RANIM), mesurer le modèle en place sur
+`--splits test` (dossier `ecriture`, côté « avant »), puis recommencer l'entraînement avec plus de rédacteurs dans A et B.

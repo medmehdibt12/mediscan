@@ -1,13 +1,27 @@
-"""Entraînement du TrOCR MediScan (à lancer dans Colab avec GPU). Reprend EXACTEMENT les réglages du notebook
-« Untitled1.ipynb » (base trocr-small-handwritten, 3 époques, lot 16, lr 4e-5, fp16, meilleur modèle selon le CER de val),
-et ajoute ce qui manquait : graine fixe, tirage fixe des lignes de val (le notebook prenait les 300 premières), journal complet de l'entraînement (`log_history.json`), configuration utilisée
-(`train_config.json`) et empreinte du jeu de données. NE MODIFIE PAS les réglages sans mesure préalable.
+"""Entraînement du TrOCR MediScan (à lancer dans Colab avec GPU). Sans option supplémentaire il reprend EXACTEMENT les
+réglages du notebook « Untitled1.ipynb » (base trocr-small-handwritten, 3 époques, lot 16, lr 4e-5, fp16, meilleur modèle
+selon le CER de val), avec en plus : graine fixe, tirage fixe des lignes de val (le notebook prenait les 300 premières),
+journal complet (`log_history.json`), configuration utilisée (`train_config.json`) et empreintes des données.
 
     !pip install -q transformers jiwer accelerate
     !python train_trocr.py --data /content/dataset_v2 --out /content/trocr_mediscan --epochs 3
 
-Statut : ce script n'a PAS été exécuté dans l'environnement de rédaction (ni torch, ni GPU). Il reprend le code du
-notebook fourni ; lancez-le d'abord avec `--smoke` (50 pas, ~2 min) pour vérifier qu'il tourne."""
+AFFINAGE SUR ÉCRITURE RÉELLE (phase 2) : repart d'un modèle existant, mélange lignes réelles déformées + lignes
+synthétiques « de rejeu » (préparées par `python -m tools.preparer_entrainement`), et choisit le meilleur point sur les
+lignes réelles de validation SANS dégrader les lignes synthétiques :
+
+    !python train_trocr.py --data /content/melange_trocr_v1 --init /content/trocr_mediscan_20261222 \\
+        --out /content/trocr_candidat --work /content/trocr_out --lr 2e-5 --epochs 5 --augment \\
+        --val-splits val_reel,val_synth --eval-steps 100 --smoke      # essai rapide d'abord, puis sans --smoke
+
+  --init         dossier du modèle de départ (sinon : modèle de base Microsoft). Jamais modifié.
+  --augment      déforme légèrement les lignes dont la colonne `origin` vaut « reel » (ml/trocr/augmentation.py)
+  --val-splits   un ou plusieurs jeux de validation. Avec plusieurs : le PREMIER sert à choisir le meilleur point, le
+                 SECOND est une garde : un point dont le CER dépasse celui du modèle de départ de plus de --garde est écarté.
+  La colonne `repeat` du manifest (si présente) répète les lignes correspondantes à chaque époque.
+
+Statut : ce script n'a PAS été exécuté dans l'environnement de rédaction (ni torch, ni GPU). Lancez-le d'abord avec
+`--smoke` (50 pas) pour vérifier qu'il tourne. `--smoke` n'a aucune valeur de mesure."""
 import argparse
 import hashlib
 import json
@@ -19,6 +33,8 @@ import torch
 from PIL import Image
 from transformers import (Seq2SeqTrainer, Seq2SeqTrainingArguments, TrOCRProcessor, VisionEncoderDecoderModel,
                           default_data_collator, set_seed)
+
+from augmentation import augmenter
 
 BASE = "microsoft/trocr-small-handwritten"
 MAX_LEN = 64
@@ -33,8 +49,13 @@ def file_md5(path: Path) -> str:
 
 
 class Lines(torch.utils.data.Dataset):
-    def __init__(self, df, data, processor):
-        self.df, self.data, self.proc, self.tk = df.reset_index(drop=True), data, processor, processor.tokenizer
+    def __init__(self, df, data, processor, augment=False, seed=7):
+        df = df.reset_index(drop=True)
+        if "repeat" in df.columns:  # lignes réelles répétées : chaque passage reçoit une déformation différente
+            rep = pd.to_numeric(df["repeat"], errors="coerce").fillna(1).clip(lower=1).astype(int)
+            df = df.loc[df.index.repeat(rep)].reset_index(drop=True)
+        self.df, self.data, self.proc, self.tk = df, data, processor, processor.tokenizer
+        self.augment, self.seed, self.acces = augment, seed, {}
 
     def __len__(self):
         return len(self.df)
@@ -42,9 +63,28 @@ class Lines(torch.utils.data.Dataset):
     def __getitem__(self, i):
         r = self.df.iloc[i]
         img = Image.open(self.data / r["image"]).convert("RGB")
+        if self.augment and r.get("origin", "") == "reel":
+            self.acces[i] = self.acces.get(i, 0) + 1
+            img = augmenter(img, np.random.default_rng([torch.initial_seed() % (2 ** 32), i, self.acces[i]]))
         pv = self.proc(img, return_tensors="pt").pixel_values[0]
         ids = self.tk(r["text"], padding="max_length", max_length=MAX_LEN, truncation=True).input_ids
         return {"pixel_values": pv, "labels": torch.tensor([t if t != self.tk.pad_token_id else -100 for t in ids])}
+
+
+class SelectionTrainer(Seq2SeqTrainer):
+    """Ajoute `eval_selection` = CER du jeu principal (+1 si la garde est dépassée) : le meilleur point est donc le
+    meilleur sur l'écriture réelle PARMI ceux qui n'ont pas dégradé le jeu de garde."""
+    primaire = garde = None
+    ref_garde = 0.0
+    tolerance = 0.005
+
+    def evaluate(self, *args, **kwargs):
+        m = super().evaluate(*args, **kwargs)
+        if self.primaire and self.garde and f"eval_{self.primaire}_cer" in m and f"eval_{self.garde}_cer" in m:
+            depasse = m[f"eval_{self.garde}_cer"] > self.ref_garde + self.tolerance
+            m["eval_selection"] = m[f"eval_{self.primaire}_cer"] + (1.0 if depasse else 0.0)
+            m["eval_garde_respectee"] = 0.0 if depasse else 1.0
+        return m
 
 
 def main():
@@ -52,20 +92,31 @@ def main():
     ap.add_argument("--data", default="/content/dataset_v2")
     ap.add_argument("--out", default="/content/trocr_mediscan")
     ap.add_argument("--work", default="/content/trocr_out")
+    ap.add_argument("--init", help="dossier du modèle de départ (défaut : modèle de base Microsoft)")
     ap.add_argument("--epochs", type=float, default=3)
     ap.add_argument("--lr", type=float, default=4e-5)
     ap.add_argument("--batch", type=int, default=16)
-    ap.add_argument("--val-lines", type=int, default=300, help="lignes de val utilisées pour choisir le meilleur modèle")
+    ap.add_argument("--val-lines", type=int, default=300, help="plafond de lignes par jeu de val (tirage fixe au-delà)")
+    ap.add_argument("--val-splits", default="val", help="ex. val_reel,val_synth (le 1er choisit, le 2e est la garde)")
+    ap.add_argument("--garde", type=float, default=0.005, help="hausse de CER tolérée sur le jeu de garde")
+    ap.add_argument("--eval-steps", type=int, default=300)
+    ap.add_argument("--augment", action="store_true", help="déforme les lignes réelles (origin == reel)")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--smoke", action="store_true", help="essai rapide : 50 pas, 100 lignes de val")
     a = ap.parse_args()
     set_seed(a.seed)
     data, out = Path(a.data), Path(a.out)
+    if (out / "model.safetensors").exists() or (out / "pytorch_model.bin").exists():
+        raise SystemExit(f"{out} contient déjà un modèle : choisissez un autre --out (rien n'est écrasé).")
     out.mkdir(parents=True, exist_ok=True)
 
     import jiwer
-    processor = TrOCRProcessor.from_pretrained(BASE)
-    model = VisionEncoderDecoderModel.from_pretrained(BASE)
+    init = a.init or BASE
+    try:
+        processor = TrOCRProcessor.from_pretrained(init)
+    except Exception:  # dossier de modèle sans fichiers de prétraitement
+        processor = TrOCRProcessor.from_pretrained(BASE)
+    model = VisionEncoderDecoderModel.from_pretrained(init)
     tk = processor.tokenizer
     start = getattr(model.generation_config, "decoder_start_token_id", None)
     if start is None:
@@ -79,10 +130,16 @@ def main():
     model.generation_config.max_length = MAX_LEN
 
     man = pd.read_csv(data / "manifest.csv").fillna("")
-    train = Lines(man[man.split == "train"], data, processor)
-    # Le notebook prenait les PREMIÈRES lignes de val : tirage fixe ici, pour que le choix du meilleur modèle soit reproductible.
-    val_df = man[man.split == "val"].sample(n=min(a.val_lines if not a.smoke else 100, (man.split == "val").sum()), random_state=a.seed)
-    val = Lines(val_df, data, processor)
+    train = Lines(man[man.split == "train"], data, processor, augment=a.augment, seed=a.seed)
+    cap = 100 if a.smoke else a.val_lines
+    noms_val = [s.strip() for s in a.val_splits.split(",") if s.strip()]
+    vals = {}
+    for nom in noms_val:
+        df = man[man.split == nom]
+        if len(df) == 0:
+            raise SystemExit(f"Aucune ligne « {nom} » dans {data / 'manifest.csv'}")
+        # tirage fixe (le notebook prenait les PREMIÈRES lignes) : choix du meilleur modèle reproductible
+        vals[nom] = Lines(df.sample(n=min(cap, len(df)), random_state=a.seed), data, processor)
 
     def metrics(p):
         pad = tk.pad_token_id
@@ -90,24 +147,54 @@ def main():
         ref = processor.batch_decode(np.where(p.label_ids == -100, pad, p.label_ids), skip_special_tokens=True)
         return {"cer": jiwer.cer(ref, pred)}
 
+    multi = len(vals) > 1
     args = Seq2SeqTrainingArguments(
         a.work, per_device_train_batch_size=a.batch, per_device_eval_batch_size=a.batch,
         predict_with_generate=True, generation_max_length=MAX_LEN, eval_strategy="steps",
-        eval_steps=300 if not a.smoke else 25, save_steps=300 if not a.smoke else 25, logging_steps=50 if not a.smoke else 5,
+        eval_steps=a.eval_steps if not a.smoke else 25, save_steps=a.eval_steps if not a.smoke else 25,
+        logging_steps=50 if not a.smoke else 5,
         num_train_epochs=a.epochs, max_steps=50 if a.smoke else -1, learning_rate=a.lr, fp16=torch.cuda.is_available(),
-        load_best_model_at_end=True, metric_for_best_model="cer", greater_is_better=False, save_total_limit=1,
-        remove_unused_columns=False, dataloader_num_workers=2, report_to="none", seed=a.seed)
-    trainer = Seq2SeqTrainer(model=model, args=args, train_dataset=train, eval_dataset=val,
-                             compute_metrics=metrics, data_collator=default_data_collator)
+        load_best_model_at_end=True, metric_for_best_model="selection" if multi else "cer", greater_is_better=False,
+        save_total_limit=1, remove_unused_columns=False, dataloader_num_workers=2, report_to="none", seed=a.seed)
+    trainer = SelectionTrainer(model=model, args=args, train_dataset=train,
+                               eval_dataset=vals if multi else vals[noms_val[0]],
+                               compute_metrics=metrics, data_collator=default_data_collator)
+
+    # Mesure du modèle de DÉPART sur chaque jeu de val (sert de référence à la garde, et de recoupement avec les mesures locales).
+    depart = {}
+    if multi:
+        for nom, ds in vals.items():
+            depart[nom] = trainer.evaluate(eval_dataset=ds, metric_key_prefix=f"depart_{nom}")[f"depart_{nom}_cer"]
+        trainer.primaire, trainer.garde = noms_val[0], noms_val[1]
+        trainer.ref_garde, trainer.tolerance = depart[noms_val[1]], a.garde
+        print("CER du modèle de départ :", depart)
+
     trainer.train()
     model.save_pretrained(out)
     processor.save_pretrained(out)
 
+    final = {}
+    if multi:
+        for nom, ds in vals.items():
+            final[nom] = trainer.evaluate(eval_dataset=ds, metric_key_prefix=f"final_{nom}")[f"final_{nom}_cer"]
+        print("CER du modèle retenu :", final)
+        garde_ok = trainer.state.best_metric is not None and trainer.state.best_metric < 1.0
+        if not garde_ok:
+            print("ATTENTION : aucun point de contrôle ne respecte la garde sur", noms_val[1],
+                  "-> ce modèle dégrade les lignes synthétiques ; ne pas l'utiliser sans comparaison complète.")
+    else:
+        garde_ok = None
+
     # Ce que le notebook d'origine ne gardait pas.
     (out / "log_history.json").write_text(json.dumps(trainer.state.log_history, ensure_ascii=False, indent=1), encoding="utf-8")
     weights = next((p for p in (out / "model.safetensors", out / "pytorch_model.bin") if p.exists()), None)
-    cfg = {"base": BASE, "seed": a.seed, "epochs": a.epochs, "lr": a.lr, "batch": a.batch, "val_lines": len(val_df),
-           "train_lines": len(train), "best_step": trainer.state.best_global_step, "best_cer": trainer.state.best_metric,
+    init_w = next((p for p in (Path(init) / "model.safetensors", Path(init) / "pytorch_model.bin") if p.exists()), None) if a.init else None
+    cfg = {"base": BASE, "init": a.init, "init_weights_md5": file_md5(init_w) if init_w else None,
+           "seed": a.seed, "epochs": a.epochs, "lr": a.lr, "batch": a.batch, "augment": a.augment,
+           "val_splits": noms_val, "val_lines": {k: len(v) for k, v in vals.items()}, "garde": a.garde if multi else None,
+           "train_lines": len(train), "best_step": trainer.state.best_global_step, "best_metric": trainer.state.best_metric,
+           "best_cer": trainer.state.best_metric,  # nom historique de la clé
+           "cer_depart": depart or None, "cer_final": final or None, "garde_respectee": garde_ok,
            "manifest_md5": file_md5(data / "manifest.csv"), "weights_md5": file_md5(weights) if weights else None,
            "smoke": a.smoke}
     (out / "train_config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
