@@ -23,7 +23,8 @@ def create_scan(db: Session, user: models.User, result: dict) -> models.ScanSess
         scan.items.append(models.ExtractedMedication(
             position=pos, nom_lu=it["nom_lu"], drug_name=it["nom"], match_score=it["score"],
             a_confirmer=it["a_confirmer"], note=it["note"],
-            fields={**it["fields"], "_ocr_text": it["ocr_text"], "_page": it.get("page", 1), "_hints": it.get("hints") or []},
+            fields={**it["fields"], "_ocr_text": it["ocr_text"], "_page": it.get("page", 1), "_hints": it.get("hints") or [],
+                    "_dosage": it.get("dosage_check")},
             candidates=it["candidates"]))
     for lg in result["logs"]:
         scan.logs.append(models.ProcessingLog(**lg))
@@ -49,6 +50,7 @@ def serialize_item(item: models.ExtractedMedication) -> dict:
         "nom_lu": item.nom_lu, "drug_name": item.drug_name, "match_score": item.match_score,
         "a_confirmer": item.a_confirmer, "note": item.note, "status": item.status,
         "fields": fields, "ocr_text": item.fields.get("_ocr_text"), "hints": item.fields.get("_hints", []),
+        "dosage_check": item.fields.get("_dosage"),
         "candidates": item.candidates, "corrections": item.corrections, "effective": effective(item),
     }
 
