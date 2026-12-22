@@ -57,7 +57,7 @@ def _equal(field, truth, read):
     return same(truth, read)
 
 
-def compare(truth, items):
+def compare(truth, items, detail=None):
     """truth : lignes de vérité terrain d'UNE image ; items : sortie du pipeline pour cette image.
     Renvoie (lignes de résultat par médicament et par champ, médicaments en trop)."""
     rows, used = [], set()
@@ -83,6 +83,14 @@ def compare(truth, items):
                          "silencieuse": (not ok) and status == "ok" and not it.get("a_confirmer"),
                          "verite": t.get(fld, ""), "lu": vals[fld], "statut": status})
     extras = [items[i].get("nom") or items[i].get("nom_lu") for i in range(len(items)) if i not in used]
+    if detail is not None:      # de quoi analyser chaque élément en trop : ce que l'OCR a lu et le statut du nom
+        for i in range(len(items)):
+            if i not in used:
+                it = items[i]
+                detail.append({"image": truth[0]["image"] if truth else "", "nom": it.get("nom") or "", "nom_lu": it.get("nom_lu") or "",
+                               "statut_nom": ((it.get("fields") or {}).get("nom") or {}).get("status", ""),
+                               "texte_trocr": (it.get("ocr_text") or {}).get("trocr") or "",
+                               "texte_easyocr": (it.get("ocr_text") or {}).get("easyocr") or ""})
     return rows, extras
 
 
@@ -129,10 +137,10 @@ def main():
     for r in truth:
         by_img.setdefault(r["image"], []).append(r)
     cached = json.loads(Path(a.items_json).read_text(encoding="utf-8")) if a.items_json else {}
-    rows, extras = [], []
+    rows, extras, extras_detail = [], [], []
     for img, tr in sorted(by_img.items()):
         items = cached[img] if img in cached else run_pipeline(Path(a.images) / img)
-        r, e = compare(tr, items)
+        r, e = compare(tr, items, extras_detail)
         rows += r
         extras += e
         print(f"{img}: {sum(x['trouve'] for x in r if x['champ'] == 'dosage')}/{len(tr)} médicaments retrouvés")
@@ -143,9 +151,15 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ["image"])
         w.writeheader()
         w.writerows(rows)
+    with open(str(out) + "_en_trop.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["image", "nom", "nom_lu", "statut_nom", "texte_trocr", "texte_easyocr"])
+        w.writeheader()
+        w.writerows(extras_detail)
     Path(str(out) + "_resume.json").write_text(json.dumps(summ, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summ, ensure_ascii=False, indent=2))
     print("Détail :", str(out) + "_detail.csv")
+    for d in extras_detail:
+        print(f"En trop : {d['image']} | nom={d['nom'] or '-'} | lu={d['nom_lu'] or '-'} | statut={d['statut_nom']} | TrOCR={d['texte_trocr'][:50]!r} | EasyOCR={d['texte_easyocr'][:50]!r}")
 
 
 if __name__ == "__main__":
