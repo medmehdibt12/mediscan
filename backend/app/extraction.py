@@ -293,7 +293,7 @@ def parse_dose(t):
 
 MOTIF_RE = re.compile(r"\bsi\s+(?:besoin|douleurs?|fi[eè]vre|toux|naus[eé]es?|vomissements?)\b")
 MAX_RE = re.compile(r"(?<![a-z])[(c]?\s*max(?:imum)?\.?\s*(\d{1,2})\s*(?:fois\s*)?/\s*j\w*", re.I)
-CHAQUE_RE = re.compile(r"(?:toutes?\s*les|chaque)\s*(\d{1,2})\s*t?h(?:eures?)?\b", re.I)
+CHAQUE_RE = re.compile(r"(?:[tr][a-zéè]{3,5}s?\s*les|chaque)\s*(\d{1,2})\s*t?h(?:eures?)?\b", re.I)
 
 
 def parse_freq(t):

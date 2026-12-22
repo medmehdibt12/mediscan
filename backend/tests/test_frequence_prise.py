@@ -48,3 +48,11 @@ def test_dose_en_cuilleres(texte, dose):
 
 def test_f_lu_t_par_l_ocr():
     assert ex.parse_freq("4 c. à soupe 3 tois / Jour") == "3 fois/jour"
+
+
+def test_toutes_les_n_h_mal_lu_par_l_ocr():
+    """TrOCR lit « tastes » / « routes » pour « toutes » sur de l'écriture manuscrite : le rythme reste lu, et à confirmer par la fusion."""
+    for t in ("1 cp tastes les 8th", "1 cp routes les 12th", "1 cp toutes les 8 h", "1 cp tous les 6 h"):
+        assert ex.parse_freq(t) in {"toutes les 8 h", "toutes les 12 h", "toutes les 6 h"}, t
+    assert ex.parse_freq("1 cp routes les 8th") == "toutes les 8 h"
+    assert ex.parse_freq("3 fois par jour") == "3 fois/jour"          # rien d'autre n'est lu comme un rythme « toutes les »
