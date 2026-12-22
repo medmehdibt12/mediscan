@@ -370,6 +370,7 @@ def _apply_colist(e, text):
         e["note"] = "Plusieurs médicaments sur la même ligne : vérifiez chacun (même consigne recopiée)."
 
 
+FIN_DU_NOM = {"si", "pendant", "matin", "soir", "midi", "toutes", "chaque", "max", "avant", "apres", "par", "avec", "en", "au"}
 STOP_HINTS = {"voie", "orale", "sol", "buv", "comprime", "comprimes", "gelule", "gelules", "sirop", "ampoule", "poudre"}
 MARQUE_RE = re.compile(r"\(\s*([A-ZÉÈÀÇÂÊÎÔÛ][A-ZÉÈÀÇÂÊÎÔÛ'\-]{3,}(?:\s+[A-ZÉÈÀÇÂÊÎÔÛ][A-ZÉÈÀÇÂÊÎÔÛ'\-]{2,})*)")
 
@@ -394,6 +395,10 @@ def name_hints(line):
     # « – LACTIBIANE, 1 sachet… » / « Lactibiane 1 sachet… » : les premiers mots, avant la virgule, les deux-points ou le premier chiffre
     lead = re.split(r"[,:;*()\[\]|{}\d]", line.lstrip("-–—•* ").strip(), 1)[0].strip()
     words = [w for w in lead.split() if re.sub(r"[^A-Za-zÀ-ÿ]", "", w)]
+    for i, w in enumerate(words):
+        if i >= 1 and norm(w) in FIN_DU_NOM:                           # « Toplexil si toux » : le nom s'arrête où la consigne commence
+            words = words[:i]
+            break
     if len(words) > 3:
         words = words[:1]                                              # pas de séparateur lisible : on garde le premier mot
     lead = " ".join(words)
