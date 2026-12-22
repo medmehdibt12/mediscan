@@ -18,6 +18,11 @@ def _device():
     return "cuda" if torch.cuda.is_available() else "cpu"
 
 
+def ner_dir() -> Path:
+    """Dossier du NER. `MEDISCAN_NER_DIR` permet d'évaluer un modèle candidat sans remplacer celui en place."""
+    return Path(os.getenv("MEDISCAN_NER_DIR") or MODELS / "ner_mediscan")
+
+
 def _has_weights(p: Path) -> bool:
     return any((p / f).exists() for f in ("model.safetensors", "pytorch_model.bin"))
 
@@ -35,7 +40,7 @@ def _load():
             from transformers import TrOCRProcessor, VisionEncoderDecoderModel
             _S["proc"] = TrOCRProcessor.from_pretrained(p)
             _S["ocr"] = VisionEncoderDecoderModel.from_pretrained(p).to(_dev).eval()
-        n = MODELS / "ner_mediscan"
+        n = ner_dir()
         if _has_weights(n):
             from transformers import AutoModelForTokenClassification, AutoTokenizer
             _S["ner_tok"] = AutoTokenizer.from_pretrained(n)

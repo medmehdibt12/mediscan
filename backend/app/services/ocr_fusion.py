@@ -18,6 +18,7 @@ import re
 from rapidfuzz import fuzz, process
 
 from .. import ml
+from .. import dosage_check
 from ..extraction import DCI_OF, FIELDS, is_header, KEY2NAMES, KEYS, LEXIQUE_SEUL, _missing, brand_key, extract_all, match_drug, norm, same
 
 ENGINES = ("trocr", "easyocr")
@@ -225,6 +226,10 @@ def fuse(zones: list[dict]) -> list[dict]:
         low = [e for e in ENGINES if e not in dropped and conf[e] is not None and conf[e] < floor[e]]
         if low:
             notes.append(f"Lecture peu fiable ({'/'.join(low)}) : à vérifier.")
+        dose_chk = dosage_check.check_readings(name_f["value"] or nom_lu, [text["trocr"], text["easyocr"]],
+                                               DCI_OF.get(name_f["value"] or ""))
+        if dose_chk.status == dosage_check.INCOHERENTE:
+            notes.append(dose_chk.note)
         statuses = [v["status"] for v in fields.values()]
         boxes = [zones[i]["box"] for i in zl if zones[i].get("box")]
         items.append({
@@ -232,9 +237,10 @@ def fuse(zones: list[dict]) -> list[dict]:
             "hints": hints[:4],
             "nom": name_f["value"],
             "score": next((r["score"] for r in (a, b) if r and r.get("nom") == name_f["value"] and name_f["value"]), None),
-            "a_confirmer": any(s != "ok" for s in statuses),
+            "a_confirmer": any(s != "ok" for s in statuses) or dose_chk.status == dosage_check.INCOHERENTE,
             "note": " ".join(dict.fromkeys(notes)) or None,
             "fields": fields,
+            "dosage_check": dose_chk.to_dict(),
             "candidates": cands,
             "ocr_text": {"trocr": text["trocr"] or None, "easyocr": text["easyocr"] or None},
             "zones": zl,
