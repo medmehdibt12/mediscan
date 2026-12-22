@@ -97,6 +97,7 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
     if not boxes:
         boxes = [s["box"] for s in shapes if s["kind"] == "texte"]
     ref = zn.reference_height(boxes)
+    boxes = [part for b in boxes for part in zn.split_double_lines(img_bgr, b, ref)]   # deux lignes fusionnées -> deux zones
     out = []
     for b in boxes:
         kind = zn.classify(img_bgr, b, ref)["kind"]

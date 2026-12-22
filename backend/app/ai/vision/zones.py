@@ -83,6 +83,32 @@ def reference_height(boxes) -> float:
     return float(hs[len(hs) // 2]) if hs else 12.0
 
 
+def split_double_lines(img, box, ref_h: float, tall=1.5, valley=0.5, min_part=0.25):
+    """Coupe une boîte qui contient deux lignes d'écriture (détecteur qui les a fusionnées). La coupe se fait au creux le plus
+    marqué du profil d'encre, dans le tiers central ; sans creux net, la boîte est laissée telle quelle (on ne coupe pas un mot).
+    Renvoie une liste de boîtes (une seule si pas de coupe)."""
+    x1, y1, x2, y2 = box
+    h = y2 - y1
+    if h < tall * ref_h or h < 24:
+        return [box]
+    g = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img[y1:y2, x1:x2]
+    ink = (g < np.percentile(g, 25)).astype(np.float32)
+    prof = np.convolve(ink.sum(axis=1), np.ones(5) / 5, mode="same")
+    lo, hi = int(h * 0.33), int(h * 0.67)
+    if hi - lo < 3:
+        return [box]
+    zone = prof[lo:hi]
+    cut = lo + int(np.median(np.where(zone <= zone.min() * 1.05 + 1)[0]))      # milieu du creux (pas son bord)
+    top_max, bot_max = float(prof[:cut].max()), float(prof[cut:].max())
+    w = x2 - x1
+    if min(top_max, bot_max) < 0.08 * w:          # une moitié sans écriture : ce n'est pas une double ligne
+        return [box]
+    if prof[cut] > valley * min(top_max, bot_max) or cut < min_part * h or h - cut < min_part * h:
+        return [box]
+    return split_double_lines(img, [x1, y1, x2, y1 + cut], ref_h, tall, valley, min_part) + \
+        split_double_lines(img, [x1, y1 + cut, x2, y2], ref_h, tall, valley, min_part)
+
+
 def classify(img, box, ref_h: float) -> dict:
     """Type de zone : 'texte', 'signature' ou 'non_texte' (bord sombre, tampon, logo). Heuristique documentée."""
     x1, y1, x2, y2 = box
