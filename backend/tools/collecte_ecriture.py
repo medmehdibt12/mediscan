@@ -136,8 +136,13 @@ def decouper_photos(sortie: Path, photos, redacteur: str, retouche: str = "auto"
 def verifier(sortie: Path) -> dict:
     """Contrôles anti-fuite. Renvoie {violations, avertissements, resume}."""
     sortie = Path(sortie)
-    man = pd.read_csv(sortie / "manifest.csv", encoding="utf-8").fillna("")
+    if not (sortie / "textes.csv").exists():
+        return {"violations": [f"textes.csv absent de {sortie}"], "avertissements": [], "resume": []}
     textes = pd.read_csv(sortie / "textes.csv", encoding="utf-8").fillna("")
+    if not (sortie / "manifest.csv").exists():
+        return {"violations": [], "resume": [],
+                "avertissements": ["manifest.csv absent : aucune photo n'a encore été découpée (commande `decouper`)"]}
+    man = pd.read_csv(sortie / "manifest.csv", encoding="utf-8").fillna("")
     viol, avert = [], []
     for r in man.itertuples():
         if not (sortie / r.image).exists():

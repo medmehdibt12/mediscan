@@ -258,3 +258,10 @@ def test_jokers_developpes_par_l_outil(tmp_path):
         (tmp_path / n).write_bytes(b"x")
     r = ce.developper_photos([str(tmp_path / "*.jpg"), str(tmp_path / "absent_*.jpg")])
     assert r == [str(tmp_path / "a.jpg"), str(tmp_path / "b.jpg"), str(tmp_path / "absent_*.jpg")]
+
+
+def test_verifier_sans_manifest_ne_plante_pas(tmp_path):
+    assert ce.verifier(tmp_path)["violations"]                       # textes.csv absent : erreur claire
+    (tmp_path / "textes.csv").write_text("serie,page,ligne,text,split,nom\nA,1,1,7 jours,train,\n", encoding="utf-8")
+    r = ce.verifier(tmp_path)
+    assert not r["violations"] and "manifest.csv absent" in r["avertissements"][0]
