@@ -34,3 +34,17 @@ def test_plafond_rattache_a_la_ligne_si_douleur():
 def test_rythme_en_heures_rattache_au_medicament():
     out = ex.extract_all(["Doliprane 500 mg", "1 cp toutes les 8 h", "pendant 3 jours"])
     assert len(out) == 1 and out[0]["frequence"] == "toutes les 8 h" and out[0]["duree"] == "3 jours"
+
+
+@pytest.mark.parametrize("texte,dose", [
+    ("1 c. à soupe 3 fois/jour", "1 cuillère à soupe"),       # sirop : jamais lu comme comprimé
+    ("2 cuillères à soupe", "2 cuillère à soupe"),
+    ("1 cuillère à café", "1 cuillère à café"),
+    ("1 cp 3 fois/jour", "1 comprimé"),
+])
+def test_dose_en_cuilleres(texte, dose):
+    assert ex.parse_dose(texte) == dose
+
+
+def test_f_lu_t_par_l_ocr():
+    assert ex.parse_freq("4 c. à soupe 3 tois / Jour") == "3 fois/jour"

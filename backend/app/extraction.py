@@ -244,7 +244,7 @@ def suggest_drug(cand):
 DOSE_RE = re.compile(
     r"(?:((?<![^\W\d_])\d+|(?<!\w)(?-i:[lI|]))\s*)?"
     r"(c\w{0,2}pri\w{1,3}|cp\b|g\w?lules?|g[eé\w]l\.|sach\w{0,3}\.?|ampoules?|bouff\w{0,4}\.?|"
-    r"cuill\w+\s+\w+\s+caf\w+|unit\w{1,2}s?)",
+    r"cuill\w+\s+\w+\s+(?:caf\w+|soupe)|c\.\s*[àa]\s*(?:soupe|caf\w+)|unit\w{1,2}s?)",
     re.I,
 )
 DUREE_RE = re.compile(r"(\d+)\s*(jo\w{2,3}s?|jc\w{2,3}|jrs?\b|j\b|sem(?:aines?\b|\.|\b)|mois)", re.I)
@@ -268,7 +268,9 @@ def canon_unit(u):
         return "ampoule"
     if u.startswith("bouff"):
         return "bouffée"
-    if u.startswith("cuill"):
+    if "soupe" in u:
+        return "cuillère à soupe"
+    if u.startswith("cuill") or u.startswith("c."):
         return "cuillère à café"
     return "unité"
 
@@ -284,7 +286,7 @@ def parse_dose(t):
     qty = "?" if qty is None else re.sub(r"[lI|]", "1", qty)  # '?' = chiffre illisible
     unit = canon_unit(m.group(2))
     plural = (qty.isdigit() and int(qty) > 1) or (qty == "?" and m.group(2).lower().endswith("s"))
-    if plural and unit != "cuillère à café":
+    if plural and unit not in ("cuillère à café", "cuillère à soupe"):
         unit += "s"
     return f"{qty} {unit}"
 
@@ -312,7 +314,7 @@ def parse_freq(t):
         return "3 fois/jour"
     if re.search(r"matin\W*(?:\w{1,2}\W+){0,2}so\w{1,3}", t):    # « matin et soir », « le matin et le soir », « matin/soir »
         return "matin et soir"
-    m = re.search(r"(\d)?\s*f\w{2}s\s*[/l|i\s]*\s*(?:par\s*)?j\w{2,3}r", t)
+    m = re.search(r"(\d)?\s*[ft]\w{2}s\s*[/l|i\s]*\s*(?:par\s*)?j\w{2,3}r", t)   # « tois » : f lu t
     if m:
         return f"{m.group(1) or '?'} fois/jour"
     m = re.search(r"x\s*(\d)\s*/\s*j", t) or re.search(r"(?<![\d/])(\d)\s*x?\s*/\s*j", t)   # x2/j, 2x/jour, 1/j
