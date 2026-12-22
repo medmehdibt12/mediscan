@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from .. import models
+from .. import extraction
 from ..extraction import FIELDS
 from . import catalog, products
 
@@ -110,6 +111,10 @@ def correct_item(db: Session, user: models.User, scan, item_id: int, payload) ->
         elif products.get_product(db, user, changes["drug_name"]) is not None:
             corr["drug_name"] = products.get_product(db, user, changes["drug_name"]).name
             corr["perso"] = True
+        elif changes["drug_name"] in extraction.LEXIQUE_SEUL:
+            # marque reconnue mais hors base (proposée parmi les noms proches) : enregistrée comme produit personnel, non vérifié
+            prod = products.create_product(db, user, changes["drug_name"], "autre", None, source="ordonnance")
+            corr["drug_name"], corr["perso"] = prod.name, True
         else:
             raise HTTPException(422, "Ce médicament n'existe pas dans la base : choisissez un nom proposé, "
                                      "ou enregistrez-le comme produit personnel (custom_name).")

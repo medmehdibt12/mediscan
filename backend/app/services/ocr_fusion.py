@@ -19,7 +19,7 @@ from rapidfuzz import fuzz, process
 
 from .. import ml
 from .. import dosage_check
-from ..extraction import DCI_OF, FIELDS, is_header, KEY2NAMES, KEYS, LEXIQUE_SEUL, _missing, brand_key, extract_all, match_drug, norm, same
+from ..extraction import DCI_OF, FIELDS, is_header, KEY2NAMES, KEYS, LEX_KEY2NAMES, LEX_KEYS, LEXIQUE_SEUL, _missing, brand_key, extract_all, match_drug, norm, same
 
 ENGINES = ("trocr", "easyocr")
 AGREE_CONF = 0.93          # deux moteurs d'accord
@@ -57,13 +57,18 @@ def tier(r) -> str | None:
 
 
 def neighbors(nom_lu: str, limit: int = 3) -> list[dict]:
+    """Noms proches du nom lu : catalogue d'abord, puis marques reconnues hors base (ANMPS, BDPM). Une proposition « hors base »
+    est marquée `hors_base` : la choisir enregistre un produit personnel, sans données d'interactions."""
     t = norm(brand_key(nom_lu or ""))
     if len(t) < 3:
         return []
     out = []
     for key, score, _ in process.extract(t, KEYS, scorer=fuzz.ratio, limit=limit, score_cutoff=NEIGHBOR_MIN):
         out += [{"name": n, "score": round(float(score), 1)} for n in KEY2NAMES[key]]
-    return out
+    seen = {c["name"] for c in out}
+    for key, score, _ in process.extract(t, LEX_KEYS, scorer=fuzz.ratio, limit=limit, score_cutoff=NEIGHBOR_MIN):
+        out += [{"name": n, "score": round(float(score), 1), "hors_base": True} for n in LEX_KEY2NAMES[key] if n not in seen]
+    return sorted(out, key=lambda c: (-c["score"], bool(c.get("hors_base"))))[:limit + 2]
 
 
 def _candidates(readings: dict, nom_lu: str) -> list[dict]:
