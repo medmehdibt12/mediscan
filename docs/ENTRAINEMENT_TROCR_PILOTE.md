@@ -105,3 +105,15 @@ Le verdict est `REFUSÉ` si une seule porte de non-régression échoue (dosages,
 ## G. Pour un entraînement définitif
 Faire écrire `feuille_T.pdf` par d'autres personnes (codes rédacteur différents de RANIM), mesurer le modèle en place sur
 `--splits test` (dossier `ecriture`, côté « avant »), puis recommencer l'entraînement avec plus de rédacteurs dans A et B.
+
+## H. Si un candidat gagne sur l'écriture réelle mais échoue une barrière : interpolation de poids
+Les deux essais du 23/12 (lr 2e-5 puis lr 1e-5 avec moins de lignes réelles) ont tous deux été `REFUSÉ` sur les nombres exacts de
+`dataset_v2` (94,6 % -> 91,0 % et 88,8 %). Réduire la part des lignes réelles n'a pas aidé. Piste sans entraînement : mélanger les poids
+du modèle en place et du candidat, `(1 - alpha) * en place + alpha * candidat`. Rien n'est écrasé ; chaque alpha crée un nouveau dossier.
+```powershell
+cd C:\Users\hp\mediscan\backend
+python -m tools.interpoler_modeles --en-place C:\Users\hp\sauvegardes_modeles\trocr_mediscan_20261222 --candidat C:\Users\hp\candidats\trocr_candidat_20261223 --alphas 0.3,0.5,0.7 --sortie C:\Users\hp\candidats\interp_20261223
+```
+Puis, pour chaque dossier `interp_20261223_aXXX`, les mêmes mesures qu'en F (`MEDISCAN_TROCR_DIR` = ce dossier, `--out` = `..\results\apres_interp_aXXX\...`)
+et `tools.comparer_modeles`. Choisir alpha en regardant `dataset_v2` rend ces deux jeux un peu moins indépendants : le dire dans le verdict.
+Les barrières ne sont pas modifiées pour faire passer un candidat.
