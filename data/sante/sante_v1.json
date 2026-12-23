@@ -1041,7 +1041,7 @@
    ]
   },
   "peau": {
-   "motif": "\\bboutons?\\b|demange\\w*|\\bgratt\\w*|\\bplaques?\\b|eruption|rougeurs?|\\bhak+a\\b|\\b7ak+\\w*|n7ok+|\\b7boub fi|حك[هات]*|نحك\\w*|طفح\\w*|بقع|حبوب في (?:وجهي|جلد\\w*|بدني)",
+   "motif": "\\bboutons?\\b|demange\\w*|\\bgratt\\w*|\\bplaques?\\b|eruption|rougeurs?|\\bhak+a\\b|\\b7ak+\\w*|n7ok+|\\b7boub fi|(?<!\\w)(?:ال|ب|بال)?حك(?:ه|ات|تني)?(?!\\w)|نحك\\w*|طفح\\w*|بقع|حبوب في (?:وجهي|جلد\\w*|بدني)",
    "nom": {
     "fr": "un problème de peau (démangeaisons, boutons ou plaques)",
     "ar": "مشكلة في الجلد (حكة أو بثور أو بقع)",

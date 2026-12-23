@@ -41,12 +41,14 @@ class Settings(BaseSettings):
     enrich_interval_hours: int = 0
     enrich_batch: int = 20                             # substances traitées à chaque passage
 
-    # Chatbot : "none" = réponse extractive sans LLM ; "anthropic" ou "openai" (API compatible)
+    # Chatbot : "none" = sans LLM ; "ollama" = modèle local (docs/LLM_LOCAL.md) ; "anthropic" ou "openai" (API compatible) = en ligne
     llm_provider: str = "none"
     llm_api_key: str = ""
     llm_model: str = ""
     llm_base_url: str = ""
     llm_timeout_s: float = 30.0
+    llm_context: int = 4096                            # modèle local : taille du contexte (tient dans 4 Go de mémoire graphique)
+    llm_keep_alive: str = "10m"                        # modèle local : libère la mémoire après 10 minutes sans question
 
     emergency_text: str = (
         "En cas d'urgence, appelez immédiatement les secours "

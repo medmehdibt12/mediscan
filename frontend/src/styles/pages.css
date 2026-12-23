@@ -102,3 +102,5 @@ table.cmp tbody th { font-weight: 600; color: var(--muted); white-space: nowrap;
 .titre-lus { margin: .2rem 0 .8rem; }
 .ordo-attente { margin-bottom: 1rem; align-items: center; } @media (max-width: 560px) { .ordo-attente { flex-wrap: wrap; } .ordo-attente .grow { flex: 1 1 70%; } .ordo-attente .btn { width: 100%; } }
 .au-doigt { display: none; } @media (hover: none) and (pointer: coarse) { .a-souris { display: none; } .au-doigt { display: inline; } }
+
+.msg-ia { display: flex; gap: .35rem; align-items: flex-start; margin: .6rem 0 0; font-size: .78rem; line-height: 1.4; color: var(--muted); } .msg-ia svg { flex: none; margin-top: .15rem; color: var(--primary); }

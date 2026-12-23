@@ -1,4 +1,6 @@
-"""Appel du modèle de langage (Anthropic ou API compatible OpenAI). Sans clé : LLMUnavailable -> réponse extractive."""
+"""Appel du modèle de langage : Ollama (local), Anthropic ou API compatible OpenAI. Non configuré : LLMUnavailable -> réponse extractive."""
+import re
+
 import httpx
 
 from ...core.config import Settings
@@ -6,6 +8,30 @@ from ...core.config import Settings
 
 class LLMUnavailable(Exception):
     pass
+
+
+OLLAMA_URL = "http://127.0.0.1:11434"      # 127.0.0.1 et pas « localhost » : sous Windows, localhost essaie d'abord IPv6 et perd du temps
+
+
+def ollama(s: Settings, systeme: str, messages: list[dict], client: httpx.Client | None = None, *, temperature: float = 0.2,
+           max_tokens: int = 320, schema: dict | None = None, attente: float | None = None) -> str:
+    """API d'origine d'Ollama : contrairement à /v1, elle permet de fixer la taille du contexte. Réflexion désactivée (trop lente ici)."""
+    own = client is None
+    client = client or httpx.Client(timeout=httpx.Timeout(attente or s.llm_timeout_s, connect=3.0), trust_env=False)
+    corps = {"model": s.llm_model, "messages": [{"role": "system", "content": systeme}, *messages], "stream": False, "think": False,
+             "keep_alive": s.llm_keep_alive, "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": s.llm_context}}
+    if schema:
+        corps["format"] = schema
+    try:
+        r = client.post((s.llm_base_url or OLLAMA_URL).rstrip("/") + "/api/chat", json=corps)
+        r.raise_for_status()
+        texte = r.json()["message"]["content"]
+        return re.sub(r"<think>.*?(?:</think>|$)", "", texte, flags=re.S).strip()
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError) as e:
+        raise LLMUnavailable(f"appel Ollama échoué : {type(e).__name__}") from e
+    finally:
+        if own:
+            client.close()
 
 
 def generate(settings: Settings, system: str, history: list[dict], client: httpx.Client | None = None) -> str:

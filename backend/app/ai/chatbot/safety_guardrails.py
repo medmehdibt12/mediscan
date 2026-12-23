@@ -42,10 +42,12 @@ RULES = [
         r"(puis|peut|dois)-?(je|on)\b.{0,15}\b(arreter|stopper|cesser)",
         r"\b(je (peux|dois|veux|vais|voudrais|compte)|on peut|faut-il|il faut|est-ce que je) (que je )?(l'|le |la |les )?(arreter|stopper|cesser|arrete)\b(?!.{0,20}\b(conversation|discussion|scan|notification|rappel|compte|ici))",
         r"\bj'?(ai )?(envie d'|arrete )(arreter )?.{0,12}\b(traitement|medicament|comprime|antibiotique)", r"je (n'ai|ne veux) plus (besoin|prendre)",
+        r"\b(laisser?|laisse) tomber (mes|mon|ma|le|les|la) (traitement|medicament|comprime|cachet|antibiotique|gelule|pilule)",
         r"\b(stop|quit|discontinue)\b.{0,30}\b(medication|treatment|pill)", r"\b(can|should|may) i (stop|quit)\b",
     ]),
     ("changement_dose", [
         r"(augmenter|diminuer|doubler|reduire|baisser|changer|modifier|adapter)\b.{0,30}\b(dose|dosage|posologie|quantite)",
+        r"\b(un|une|deux|trois|2|3) (cachet|comprime|gelule|pilule|dose|prise)s? (de|en) (plus|moins|trop)\b",
         r"(prendre|en prendre) (plus|davantage|moins|deux fois plus|le double)", r"(sauter|oublier) (une|la) (dose|prise)",
         r"\b(increase|decrease|double|change)\b.{0,20}\b(dose|dosage)",
         r"\b(passer a|prendre) (deux|trois|2|3) (comprimes|gelules|cachets|doses).{0,15}\b(au lieu|a la place|d'un coup|en meme temps)",
@@ -63,7 +65,7 @@ RULES = [
         r"(que|quel(s)? medicaments?|quoi) (dois-je|faut-il|puis-je) (prendre|utiliser) (pour|contre)",
         r"(prescris|prescrire|ordonne|ordonner|recommande|conseille)(-moi)?\b.{0,30}\b(medicament|traitement|antibiotique)",
         r"\bmeilleure?s? (medicaments?|traitements?|antibiotiques?|remedes?|pilules?)\b", r"\b(donne|donnez|file|conseille|conseillez)-? ?moi (un|une|des|quelque chose)\b.{0,30}\b(medicament|antibiotique|traitement|comprime|sirop|pour|contre)",
-        r"quel (medicament|traitement) (pour|contre)", r"\bwhat (should|can) i take (for|against)\b",
+        r"quels? (medicament|traitement|comprime|cachet|sirop)s? (prendre |utiliser |acheter )?(pour|contre)", r"\bwhat (should|can) i take (for|against)\b",
         r"\b(mal|fievre|toux|grippe|rhume|douleur)\b.{0,40}\b(que|quoi) (prendre|dois-je prendre)", r"\b(quoi|que) prendre (pour|contre)\b",
     ]),
 ]

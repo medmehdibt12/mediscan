@@ -4,7 +4,7 @@
 1. **Garde-fous** (`app/ai/chatbot/safety_guardrails.py`, `regles_arabe_darija.py`) : urgence, détresse, arrêt, dose, remplacement, diagnostic, prescription. Toujours en premier.
 2. **Dialogue** (`app/services/dialogue_service.py`) : intention, contexte, données confirmées de l'utilisateur, fiches santé. Intentions : petit classifieur local entraîné au démarrage sur `app/ai/chatbot/intentions.tsv` ; sous le seuil de confiance, MediSense dit qu'elle n'a pas compris.
 3. **Recherche documentaire** existante (médicaments, interactions) quand le dialogue ne reconnaît rien.
-4. **Modèle de langage facultatif** (`LLM_PROVIDER`) : il ne reformule que des sources fournies, dans la langue de l'utilisateur. Désactivé par défaut. **Non testé ici avec un vrai modèle local.**
+4. **Modèle de langage facultatif** (local : voir `LLM_LOCAL.md`) (`LLM_PROVIDER`) : il ne reformule que des sources fournies, dans la langue de l'utilisateur. Désactivé par défaut. **Non testé ici avec un vrai modèle local.**
 
 Contexte : le sujet et la question en attente sont gardés dans `meta` du dernier message. Langue : celle du message, ou celle choisie en haut de la page.
 

@@ -1,4 +1,4 @@
-import { ArrowRight, ExternalLink, Languages, Plus, Send, Trash2 } from "lucide-react";
+import { ArrowRight, ExternalLink, Languages, Plus, Send, Trash2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
@@ -104,6 +104,7 @@ export default function Assistant() {
                   {m.sources?.length > 0 && <div className="srcs">{groupSources(m.sources).map((x) => x.url
                     ? <a key={x.url} className="badge info" href={x.url} target="_blank" rel="noopener noreferrer">{x.label} <ExternalLink size={12} aria-hidden="true" /></a>
                     : <span key={x.label} className="badge info" title={x.titre}>{x.label}{x.n > 1 ? ` ×${x.n}` : ""}</span>)}</div>}
+                  {m.meta?.reformule === true && <p className="msg-ia"><Sparkles size={13} aria-hidden="true" /> Phrase écrite par l’IA locale, comparée automatiquement aux sources. Elle peut se tromper.</p>}
                   {rappel && <p className="msg-rappel">{rappel}</p>}
                 </div>
               );

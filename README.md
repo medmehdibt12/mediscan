@@ -12,11 +12,12 @@ Scanner d'ordonnances (OCR TrOCR + EasyOCR), vérification par l'utilisateur, s�
 | API (auth, scans, vérification, médicaments, interactions, planning, chatbot, vision) | ✅ implémentée, testée (voir plus bas) |
 | OCR TrOCR + EasyOCR + consensus | ✅ (poids TrOCR à fournir, voir *Modèles*) |
 | Démo web mono-page `/app/` | ✅ (ancienne, sans compte) |
-| Application web React/TypeScript | ⏳ à faire — `docs/ROADMAP.md` |
+| Application web React/TypeScript `/web/` | ✅ — `docs/FRONTEND.md` |
+| Modèle de langage local (facultatif, désactivé par défaut) | ✅ branché, qualité à mesurer sur chaque PC — `docs/LLM_LOCAL.md` |
 | Application mobile Flutter | ⏳ à faire |
 | VLM, LayoutLM, détection de pilules | ⏳ non commencé, pour de bonnes raisons — `docs/ROADMAP.md` |
 
-Audit initial : `docs/AUDIT.md` · Résultats OCR réels : `docs/EVALUATION.md`.
+Bilan : `docs/RAPPORT_FINAL.md` · Audit initial : `docs/AUDIT.md` · Résultats OCR réels : `docs/EVALUATION.md`.
 
 ## Démarrage rapide (sans Docker, SQLite)
 ```bash
@@ -98,6 +99,9 @@ et limites : [docs/PIPELINE_OCR.md](docs/PIPELINE_OCR.md). Outils : `python -m t
 ## Produits hors catalogue
 Compléments alimentaires, parapharmacie et médicaments non référencés : lus, retenus et reconnus aux scans suivants comme « produits personnels » non vérifiés. Voir `docs/PRODUITS_PERSONNELS.md`.
 
+
+## Modèle de langage local (facultatif)
+MediSense répond sans LLM. Un petit modèle local (Ollama) peut l'aider à comprendre une question mal reconnue et à reformuler une réponse générale. Désactivé par défaut : `docs/LLM_LOCAL.md`.
 
 ## Application web
 

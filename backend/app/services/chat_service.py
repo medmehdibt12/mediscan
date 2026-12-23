@@ -9,7 +9,7 @@ from .. import models
 from ..ai.chatbot import context_manager as cm
 from ..ai.chatbot import intentions, langues, llm_service, rag_service, safety_guardrails as sg
 from ..core.config import Settings
-from . import dialogue_service
+from . import dialogue_service, llm_local
 from .catalog import fold
 
 DISCLAIMER = "MediSense AI ne remplace ni un médecin ni un pharmacien."
@@ -122,18 +122,8 @@ def _question_generale(texte: str) -> bool:
     return bool(_FAMILLES.search(t) and not _POUR_MOI.search(t) and dialogue_service.maladie(t))
 
 
-def respond(db: Session, user: models.User, conv: models.ChatConversation, text: str, settings: Settings,
-            scan_id: int | None = None, client: httpx.Client | None = None, langue: str | None = None,
-            maintenant: datetime | None = None) -> models.ChatMessage:
-    langue = dialogue_service.langue_du_message(text, conv, langue)
-    dialogue = dialogue_service.Dialogue(db, user, conv, langue, maintenant.replace(tzinfo=None) if maintenant else None)
-    history = [{"role": m.role, "content": m.content} for m in conv.messages[-8:]] + [{"role": "user", "content": text}]
-    db.add(models.ChatMessage(conversation_id=conv.id, role="user", content=text))
-    # titre : le premier message, puis la première vraie question si la conversation a commencé par des politesses
-    if conv.title == "Nouvelle conversation" or (conv.messages and all((m.meta or {}).get("intention") in dialogue_service.SANS_SUJET for m in conv.messages if m.role == "assistant")
-                                                 and intentions.classer(text)[0] not in dialogue_service.SANS_SUJET):
-        conv.title = text[:60]
-
+def _controler(text: str, dialogue, langue: str, settings: Settings) -> sg.Guard:
+    """Tous les garde-fous d'entrée. Utilisés pour le message de l'utilisateur ET pour sa version réécrite par le modèle local."""
     guard = sg.check_input(text, settings.emergency_text, langue)
     if guard.blocked and guard.category == "prescription" and _question_generale(text):
         guard = sg.Guard(False)
@@ -149,23 +139,84 @@ def respond(db: Session, user: models.User, conv: models.ChatConversation, text:
         guard = sg.Guard(True, "diagnostic", sg.message("diagnostic", langue, settings.emergency_text))
     if not guard.blocked and (cat := _geste(dialogue, t)):
         guard = sg.Guard(True, cat, sg.message(cat, langue, settings.emergency_text))
+    return guard
+
+
+def _documents(db, user, question: str, t: str, dialogue, scan_id: int | None = None, suite: bool = False) -> list[rag_service.Doc]:
+    docs = _gather(db, user, question, scan_id)
+    if not scan_id and not suite and not dialogue_service.INTERACTION.search(t) and not dialogue_service.medicaments(dialogue.cat, t):
+        docs = [d for d in docs if d.kind in ("reference", "unverified")]        # aucun médicament nommé : ne pas montrer des interactions au hasard
+    return docs
+
+
+def _comprendre(db, user, text, dialogue, langue, settings, client):
+    """(question réécrite, garde-fou si elle est bloquée, réponse). La question réécrite est contrôlée comme un message de l'utilisateur."""
+    try:
+        q = llm_local.comprendre(settings, text, dialogue.cat, client)
+    except llm_service.LLMUnavailable:
+        q = None
+    if not q:
+        return None, None, None
+    garde = _controler(q, dialogue, langue, settings)
+    if garde.blocked:
+        return q, garde, None
+    rep = dialogue.repondre(q)
+    if rep is not None and rep.meta.get("intention") in (*dialogue_service.SANS_SUJET, "quoi"):
+        return None, None, None                                    # politesse ou hors sujet : la réécriture n'a rien apporté
+    if rep is None and not _documents(db, user, q, langues.normaliser(q), dialogue):
+        return None, None, None                                    # toujours pas de réponse : ne pas prétendre avoir compris
+    return q, None, rep
+
+
+def _reformuler(settings, question, origine, docs, cat, langue, meta, client) -> tuple[str, dict]:
+    try:
+        texte, raison = llm_local.reformuler(settings, question, origine, docs, cat, langue, client)
+    except llm_service.LLMUnavailable:
+        return origine, meta
+    if texte:
+        return texte, {**meta, "reformule": True}
+    return origine, {**meta, "reformulation_refusee": raison} if raison else meta
+
+
+def respond(db: Session, user: models.User, conv: models.ChatConversation, text: str, settings: Settings,
+            scan_id: int | None = None, client: httpx.Client | None = None, langue: str | None = None,
+            maintenant: datetime | None = None) -> models.ChatMessage:
+    langue = dialogue_service.langue_du_message(text, conv, langue)
+    dialogue = dialogue_service.Dialogue(db, user, conv, langue, maintenant.replace(tzinfo=None) if maintenant else None)
+    history = [{"role": m.role, "content": m.content} for m in conv.messages[-8:]] + [{"role": "user", "content": text}]
+    db.add(models.ChatMessage(conversation_id=conv.id, role="user", content=text))
+    # titre : le premier message, puis la première vraie question si la conversation a commencé par des politesses
+    if conv.title == "Nouvelle conversation" or (conv.messages and all((m.meta or {}).get("intention") in dialogue_service.SANS_SUJET for m in conv.messages if m.role == "assistant")
+                                                 and intentions.classer(text)[0] not in dialogue_service.SANS_SUJET):
+        conv.title = text[:60]
+
+    guard = _controler(text, dialogue, langue, settings)
+    t = langues.normaliser(text)
     cards = []
     if guard.blocked:
         answer, sources, meta = _refus(guard, text, langue)
     else:
-        rep = None if scan_id else dialogue.repondre(text)
-        if rep is not None and rep.direct:
+        rep, compris = (None, None) if scan_id else (dialogue.repondre(text), None)
+        # Le modèle local n'aide à comprendre que si MediSense n'a rien trouvé (en français, une fiche trouvée suffit)
+        if rep is None and not scan_id and not dialogue_service.INTERACTION.search(t) and llm_local.actif(settings) \
+                and (langue != langues.FR or not _documents(db, user, text, t, dialogue)):
+            compris, garde2, rep = _comprendre(db, user, text, dialogue, langue, settings, client)
+            if garde2 is not None:
+                guard = garde2
+        if guard.blocked:
+            answer, sources, meta = _refus(guard, compris, langue)
+        elif rep is not None and rep.direct:
             answer, sources, meta = rep.texte, rep.sources, {**rep.meta, "langue": langue}
             if rep.rappel:
                 answer += "\n\n" + sg.rappel(langue, settings.emergency_text)
         else:
             sujet = dialogue.ctx.get("sujet") or {}
-            question = f"{text} {sujet['id']}" if sujet.get("type") == "medicament" and len(text.split()) <= 8 else text      # « et ses interactions ? »
-            docs = rep.docs if rep is not None else _gather(db, user, question, scan_id)
-            if rep is None and not scan_id and not dialogue_service.INTERACTION.search(t) and not dialogue_service.medicaments(dialogue.cat, t) and sujet.get("type") != "medicament":
-                docs = [d for d in docs if d.kind in ("reference", "unverified")]        # aucun médicament nommé : ne pas montrer des interactions au hasard
+            question = f"{compris or text} {sujet['id']}" if sujet.get("type") == "medicament" and len(text.split()) <= 8 else compris or text      # « et ses interactions ? »
+            docs = rep.docs if rep is not None else _documents(db, user, question, langues.normaliser(compris or text), dialogue, scan_id, sujet.get("type") == "medicament")
             cards = cm.medication_cards(docs)
             try:
+                if settings.llm_provider.lower() == "ollama":
+                    raise llm_service.LLMUnavailable("modèle local : reformulation contrôlée, plus bas")
                 raw = llm_service.generate(settings, f"{cm.SYSTEM_PROMPT}\nLANGUE DE LA RÉPONSE : {cm.NOM_LANGUE[langue]}.\n\nSOURCES :\n{cm.render_sources(docs)}", history, client)
                 valid = set(range(1, len(docs) + 1))
                 cited = {int(n) for n in CITE.findall(raw)}
@@ -179,7 +230,12 @@ def respond(db: Session, user: models.User, conv: models.ChatConversation, text:
                     answer, sources, meta = rep.texte, rep.sources, {**rep.meta, "langue": langue}
                 else:
                     answer, sources, meta = extractive_answer(docs, langue), _sources_out(docs, set(range(1, len(docs) + 1))), {"mode": "extractif", "langue": langue, "suggestions": [] if docs else dialogue_service.CHIPS["accueil"][langue]}
+                if docs and llm_local.actif(settings):
+                    answer, meta = _reformuler(settings, compris or text, answer, docs, dialogue.cat, langue, meta, client)
                 answer += "\n\n" + sg.rappel(langue, settings.emergency_text)
+        if compris:
+            answer = f"{llm_local.COMPRIS[langue].format(q=compris)}\n\n{answer}"
+            meta = {**meta, "compris": compris}
 
     if answer.endswith(fin := sg.rappel(langue, settings.emergency_text)):
         meta["rappel"] = fin                                   # l'écran l'affiche en petit, sous la réponse

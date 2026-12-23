@@ -37,6 +37,8 @@ async def lifespan(_app: FastAPI):
         from .services import ocr_engines
         ocr_engines.warmup["state"] = "loading"
         threading.Thread(target=ocr_engines.warm_up, name="warmup", daemon=True).start()
+    from .services import llm_local
+    llm_local.precharger(settings)
     if settings.enrich_interval_hours > 0:
         import threading
         from .database import SessionLocal
