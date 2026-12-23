@@ -153,6 +153,17 @@ def _fuse_field(f, ra, rb, ca, cb, text_a, text_b, suspect):
             "source": eng}
 
 
+PRISE_INHABITUELLE = 4      # à partir de 4 comprimés, sachets, gélules... en une prise
+_PRISE_RE = re.compile(r"^(\d+)\s+(?:comprim|g[eé]lule|sachet|ampoule|cuill)", re.I)
+
+
+def unusual_intake(valeur) -> bool:
+    """« 4 comprimés », « 7 sachets » en UNE prise : possible mais rare, alors qu'un « 1 » manuscrit est souvent lu 4 ou 7, parfois
+    par les deux moteurs à la fois. Leur accord ne suffit donc pas : l'utilisateur doit vérifier. Rien n'est remplacé par « 1 »."""
+    m = _PRISE_RE.match(str(valeur or ""))
+    return bool(m) and int(m.group(1)) >= PRISE_INHABITUELLE
+
+
 def _align(A, B, to_zone):
     """Associe les entrées des deux moteurs qui partagent au moins une zone (meilleur recouvrement d'abord ; à recouvrement
     égal, on préfère associer des entrées qui portent un nom, pour ne pas laisser un médicament nommé en double).
@@ -252,6 +263,10 @@ def fuse(zones: list[dict]) -> list[dict]:
         notes = [name_note] if name_note else []
         for f in FIELDS:
             fields[f] = _fuse_field(f, a, b, conf["trocr"], conf["easyocr"], text["trocr"], text["easyocr"], suspect)
+            if f == "dose" and any(unusual_intake(v) for v in fields[f]["readings"].values()):
+                if fields[f]["status"] == "ok":
+                    fields[f].update(status="uncertain", confidence=min(fields[f]["confidence"], 0.6))
+                notes.append("Quantité par prise inhabituelle : un « 1 » manuscrit est souvent lu « 4 » ou « 7 ». Vérifiez sur l'ordonnance.")
             if fields[f]["status"] == "conflict":
                 c = fields[f]["conflicts"]
                 notes.append(f"Désaccord TrOCR / EasyOCR sur {f} : « {c['trocr']} » ou « {c['easyocr']} ».")
