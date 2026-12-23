@@ -10,9 +10,14 @@ from conftest import png_bytes, register
 from fastapi import HTTPException
 from PIL import Image
 
+from app import models
 from app.core import config, entetes
-from app.core.limiteur import Limiteur, connexions
+from app.core.limiteur import Limiteur
+from app.core.limiteur_durable import LimiteurDurable
+from app.database import SessionLocal, engine
 from app.main import STATIC_DIR
+from app.routers import auth as auth_router
+from app.routers.auth import connexions
 from app.services import upload
 
 BON, FAUX = "motdepasse1", "faux-faux-1"
@@ -187,3 +192,99 @@ def test_developpement_avertit_seulement(demarrer, caplog):
 
 def test_compteurs_isoles_entre_les_tests():
     assert not connexions._essais
+
+
+# ---------------------------------------------------------------- essais conservés après un redémarrage
+def _redemarrer(monkeypatch):
+    """Nouveau processus : la mémoire est vide, la base reste."""
+    neuf = LimiteurDurable(SessionLocal, models.LoginAttempt)
+    monkeypatch.setattr(auth_router, "connexions", neuf)
+    return neuf
+
+
+def test_un_redemarrage_ne_remet_pas_les_essais_a_zero(client, monkeypatch):
+    register(client)
+    assert [_login(client, FAUX).status_code for _ in range(5)] == [401] * 5
+    _redemarrer(monkeypatch)
+    r = _login(client, BON)
+    assert r.status_code == 429 and 0 < int(r.headers["Retry-After"]) <= 900
+
+
+def test_essais_partages_entre_deux_serveurs(client, monkeypatch):
+    register(client)
+    assert [_login(client, FAUX).status_code for _ in range(3)] == [401] * 3
+    _redemarrer(monkeypatch)
+    assert [_login(client, FAUX).status_code for _ in range(3)] == [401, 401, 429]
+
+
+def test_connexion_reussie_efface_la_trace_en_base(client, monkeypatch):
+    register(client)
+    [_login(client, FAUX) for _ in range(4)]
+    assert _login(client, BON).status_code == 200
+    _redemarrer(monkeypatch)
+    assert [_login(client, FAUX).status_code for _ in range(5)] == [401] * 5
+
+
+def test_la_base_ne_contient_ni_email_ni_adresse(client):
+    _login(client, FAUX, "secret@test.fr")
+    with SessionLocal() as db:
+        lignes = [(e.key, e.at) for e in db.query(models.LoginAttempt)]
+    assert len(lignes) == 2 and all(len(k) == 64 and int(k, 16) >= 0 for k, _ in lignes)
+    assert "secret" not in str(lignes) and "testclient" not in str(lignes)
+
+
+def test_durable_fenetre_et_effacement(client):
+    t = [1_000_000.0]
+    neuf = lambda: LimiteurDurable(SessionLocal, models.LoginAttempt, heure=lambda: t[0])
+    assert [neuf().reserver("k", 2, 60) for _ in range(3)] == [0, 0, 60]
+    t[0] += 59
+    assert neuf().reserver("k", 2, 60) == 1
+    t[0] += 1
+    assert neuf().reserver("k", 2, 60) == 0
+    t[0] -= 5000                                                            # horloge du PC reculée : jamais bloqué au-delà de la fenêtre
+    assert 0 <= neuf().reserver("k", 1, 60) <= 60
+    t[0] += 200_000
+    assert neuf().reserver("autre", 2, 60) == 0
+    with SessionLocal() as db:
+        assert db.query(models.LoginAttempt).count() == 1                   # les anciennes traces sont effacées
+
+
+def test_durable_requetes_simultanees(client):
+    li, ok = LimiteurDurable(SessionLocal, models.LoginAttempt), []
+    ts = [threading.Thread(target=lambda: ok.append(li.reserver("k", 5, 60) == 0)) for _ in range(20)]
+    [x.start() for x in ts]
+    [x.join() for x in ts]
+    assert sum(ok) == 5
+
+
+def test_sans_la_table_la_connexion_marche_et_reste_limitee(client, monkeypatch):
+    """Base pas encore migrée : on compte en mémoire, personne n'est empêché de se connecter."""
+    register(client)
+    models.LoginAttempt.__table__.drop(engine)
+    _redemarrer(monkeypatch)
+    assert _login(client, BON).status_code == 200
+    assert [_login(client, FAUX).status_code for _ in range(6)] == [401] * 5 + [429]
+
+
+# ---------------------------------------------------------------- inscription
+def test_inscription_refusee_ne_confirme_pas_que_le_compte_existe(client):
+    register(client)
+    r = client.post("/auth/register", json={"email": "A@test.fr", "password": "motdepasse1", "accept_terms": True})
+    assert r.status_code == 409 and "existe déjà" not in r.json()["detail"] and "connectez-vous" in r.json()["detail"]
+
+
+def test_inscriptions_limitees_par_adresse(client, monkeypatch):
+    monkeypatch.setattr(config.get_settings(), "register_max_attempts_ip", 3)
+    codes = [client.post("/auth/register", json={"email": f"u{i}@test.fr", "password": "motdepasse1", "accept_terms": True}).status_code
+             for i in range(4)]
+    assert codes == [201] * 3 + [429]
+    assert _login(client, "motdepasse1", "u0@test.fr").status_code == 200  # la connexion n'est pas touchée
+
+
+def test_inscription_simultanee_meme_adresse(client, monkeypatch):
+    """La vérification passe deux fois avant l'écriture : la contrainte d'unicité répond 409, pas une erreur 500."""
+    register(client)
+    from sqlalchemy.orm import Query
+    monkeypatch.setattr(Query, "first", lambda self: None)
+    r = client.post("/auth/register", json={"email": "a@test.fr", "password": "motdepasse1", "accept_terms": True})
+    assert r.status_code == 409

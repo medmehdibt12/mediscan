@@ -31,9 +31,16 @@ export interface ScanItem {
   effective: { drug_name: string | null; perso: boolean; dose: string | null; frequence: string | null; duree: string | null };
 }
 
+/** Une ligne de l'historique des ordonnances. */
+export interface Resume {
+  id: number; status: string; created_at: string; confirmed_at: string | null; page_count: number;
+  items: number; confirmes: number; ecartes: number; a_verifier: number; medicaments: { nom: string; confirme: boolean }[];
+}
+
 export interface Scan {
   id: number; status: string; engine: string | null; page_count: number; items: ScanItem[]; avertissement: string;
-  quality: unknown;
+  quality: unknown; created_at: string;
+  traitement?: { id: number; drug_name: string; active: boolean }[];
 }
 
 export interface ScheduleEvent { date: string; heure: string; medicament: string; dose: string | null; medication_id: number }

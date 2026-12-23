@@ -60,7 +60,7 @@ Autres : `/vision/quality`, `/vision/classify`, `/vision/packaging`, `/vision/co
 - Identité visuelle : jetons de couleur dans `frontend/src/styles/base.css` (bleu nuit, turquoise ; orange réservé à ce qui est à vérifier), police Readex Pro auto-hébergée (latin et arabe, licence OFL), logo dans `components/Art.tsx`. MediSense (`components/MediSense.tsx`) et la lampe de connexion (`components/Lamp.tsx`) sont dessinées en SVG et animées en CSS ; tout s'arrête si l'appareil demande moins d'animations.
 - Garde-fous en français, arabe et darija tunisienne (lettres arabes ou latines) : urgence, détresse, effet indésirable ressenti, arrêt, dose, remplacement, diagnostic, prescription. Le refus est donné dans la langue de la question. **Limite mesurée** : les tournures à mots connus sont reconnues, les phrases très indirectes souvent pas (14 sur 37 dans `backend/tests/data/chat_securite_difficile.tsv`). Toute réponse sans modèle de langage se termine donc par un rappel : ne rien changer au traitement, et les numéros d'urgence.
 - Un utilisateur ne voit jamais les scans, médicaments ou conversations d'un autre (404).
-- Connexion limitée à 5 essais par compte et par adresse sur 15 minutes (compteur en mémoire : un seul processus serveur).
+- Connexion limitée à 5 essais par compte et par adresse sur 15 minutes, 20 créations de compte par heure et par adresse. Les essais sont gardés en base (empreintes, sans e-mail ni adresse, effacées après 24 h) : un redémarrage ne les remet pas à zéro.
 - Dimensions d'une image vérifiées avant décodage (60 millions de pixels au plus) ; en-têtes de sécurité (CSP, etc.) sur toutes les réponses.
 - `ENV=production` refuse de démarrer sans `JWT_SECRET` d'au moins 32 caractères. Derrière un proxy HTTPS, lancez uvicorn avec `--proxy-headers` et `--forwarded-allow-ips=<adresse du proxy>`, sinon toutes les connexions semblent venir de la même adresse.
 - Les journaux techniques (`model_processing_logs`) ne contiennent aucun texte d'ordonnance.
@@ -71,7 +71,9 @@ Autres : `/vision/quality`, `/vision/classify`, `/vision/packaging`, `/vision/co
 - OCR évalué uniquement sur données synthétiques (`docs/EVALUATION.md`).
 - Catalogue : 51 médicaments versionnés.
 - Le redressement de perspective (détection de la feuille) n'est validé que sur images synthétiques.
-- Pas de détection d'orientation à 90°/180° ni de limitation de débit (rate limiting) sur l'API.
+- Sens de la page : 90°, 180° et 270° sont corrigés quand le texte est lisible. Une écriture illisible dans les deux sens, ou une feuille à lignes couchée, reste telle quelle.
+- Limitation du nombre d'essais : connexion et création de compte seulement, pas les autres routes.
+- Sans e-mail de confirmation, un refus d'inscription laisse deviner qu'une adresse est déjà utilisée ; seul le nombre d'essais est limité.
 
 ## Tests
 ```bash

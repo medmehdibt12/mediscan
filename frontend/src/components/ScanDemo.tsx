@@ -70,9 +70,9 @@ export function ScanDemo() {
         </div>
 
         <div className="results">
-          <DemoCard show={t > 2.5} label="Médicament" value="Clamoxyl 500mg" state="ok" text="Reconnu · 97 %" />
-          <DemoCard show={t > 3.2} label="Dose" value="2 gélules" state={validated ? "user" : "uncertain"} text={validated ? "Validé par vous" : "Incertain · 75 %"} action={!validated && t > 5.2 ? "✓ valider" : undefined} />
-          <DemoCard show={t > 4} label="Durée" value="8 jours" state="ok" text="Reconnu · 97 %" extra="lu dans la marge « QSP 8 jours »" />
+          <DemoCard show={t > 2.5} label="Médicament" value="Clamoxyl 500mg" state="ok" text="Bien lu" />
+          <DemoCard show={t > 3.2} label="Dose" value="2 gélules" state={validated ? "user" : "uncertain"} text={validated ? "Validé par vous" : "À vérifier"} action={!validated && t > 5.2 ? "✓ valider" : undefined} />
+          <DemoCard show={t > 4} label="Durée" value="8 jours" state="ok" text="Bien lu" extra="lu dans la marge « QSP 8 jours »" />
           <DemoCard show={t > 4.6} label="Médicament" value={picked ? "Lactibiane" : "—"} state={picked ? "hors_base" : "to_choose"} text={picked ? "Produit non vérifié" : "À choisir"} action={!picked && t > 6.8 ? "Utiliser « LACTIBIANE »" : undefined} />
           <div className={`demo-confirm ${done ? "show" : ""}`}><Check size={18} /> 2 médicaments ajoutés au planning, dont 1 produit non vérifié</div>
         </div>

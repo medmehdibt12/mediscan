@@ -81,3 +81,24 @@ table.cmp thead th { font-weight: 700; position: sticky; top: 0; background: var
 table.cmp tbody th { font-weight: 600; color: var(--muted); white-space: nowrap; }
 .mat { border-collapse: collapse; font-size: .8rem; } .mat th, .mat td { padding: .3rem .5rem; border: 1px solid var(--border); text-align: center; } .mat td.hi { background: var(--info-bg); font-weight: 700; }
 .jauge { height: 10px; border-radius: 6px; background: var(--soft); overflow: hidden; } .jauge > span { display: block; height: 100%; background: var(--primary); }
+
+/* Historique des ordonnances */
+.ordo-outils { margin-bottom: 1rem; }
+.ordo-cherche { position: relative; flex: 1 1 240px; max-width: 420px; } .ordo-cherche svg { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--faint); } .ordo-cherche .input { padding-left: 2.5rem; }
+.ordo-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.ordo { padding: 1.05rem 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .7rem 1rem; align-items: start; }
+.ordo-tete { display: grid; gap: .15rem; min-width: 0; } .ordo-titre { font-weight: 700; font-size: 1.05rem; color: var(--text); text-decoration: none; overflow-wrap: anywhere; } .ordo-titre:hover { color: var(--primary); text-decoration: underline; }
+.ordo-noms, .ordo-actions { grid-column: 1 / -1; } .ordo-noms .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.ordo-ligne { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; } .ordo-ligne.off { opacity: .65; } .ordo-nom { font-size: 1.1rem; overflow-wrap: anywhere; }
+.ordo-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .6rem 1.2rem; margin: 0; } .ordo-champs dt { font-size: .8rem; color: var(--muted); font-weight: 650; } .ordo-champs dd { margin: .1rem 0 0; font-weight: 600; overflow-wrap: anywhere; } .ordo-champs dd .small { font-weight: 400; }
+.lien { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); text-decoration: underline; cursor: pointer; }
+@media (max-width: 560px) { .ordo { grid-template-columns: minmax(0, 1fr); } .ordo > .badge { justify-self: start; } .ordo-actions .btn:not(.danger) { flex: 1; } }
+
+/* Conseils photo */
+.conseils { margin-top: 1.4rem; } .conseils h3 { font-size: 1rem; margin-bottom: .6rem; }
+.conseils ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .5rem 1.4rem; }
+.conseils li { display: flex; gap: .7rem; align-items: flex-start; } .conseils li svg { color: var(--primary); flex: none; margin-top: 2px; } .conseils li div { display: grid; }
+
+.titre-lus { margin: .2rem 0 .8rem; }
+.ordo-attente { margin-bottom: 1rem; align-items: center; } @media (max-width: 560px) { .ordo-attente { flex-wrap: wrap; } .ordo-attente .grow { flex: 1 1 70%; } .ordo-attente .btn { width: 100%; } }
+.au-doigt { display: none; } @media (hover: none) and (pointer: coarse) { .a-souris { display: none; } .au-doigt { display: inline; } }

@@ -5,6 +5,7 @@ import re
 import cv2
 
 from .. import ml
+from ..ai.vision import orientation
 from ..ai.vision import zones as zn
 from ..extraction import CONT_RE, is_duration_line, match_drug
 from ..ocr_eval import to_lines
@@ -75,6 +76,37 @@ def lettres_lues(img_bgr, cote: int = 1200) -> float | None:
     except Exception as e:
         log.warning("EasyOCR (sens de la page) indisponible : %s", type(e).__name__)
         return None
+
+
+LIGNES_SENS = 8          # lignes comparées (les plus larges)
+CONFIANCE_SENS = 0.6     # page déjà bien lue : inutile de vérifier son sens
+
+
+def _lettres_ligne(reader, ligne) -> float:
+    lu = reader.recognize(ligne, horizontal_list=[[0, ligne.shape[1], 0, ligne.shape[0]]], free_list=[])
+    return float(sum(c * sum(x.isalpha() for x in t) for _, t, c in lu))
+
+
+def page_a_l_envers(img_bgr, zones) -> bool:
+    """La page est-elle à l'envers (180°) ? Question posée seulement si la première lecture est mauvaise : une page bien lue ne coûte rien.
+    Les lignes les plus larges sont relues dans les deux sens ; dans le doute, la réponse est non."""
+    lignes = [z for z in zones if z["kind"] == "texte" and z["box"][2] - z["box"][0] > 2 * (z["box"][3] - z["box"][1])]
+    lignes = sorted(lignes, key=lambda z: z["box"][0] - z["box"][2])[:LIGNES_SENS]
+    lues = [(sum(x.isalpha() for x in z["easyocr"]["text"]), z["easyocr"]["conf"]) for z in lignes if z.get("easyocr")]
+    total = sum(n for n, _ in lues)
+    if len(lignes) < 2 or (total and sum(n * c for n, c in lues) / total >= CONFIANCE_SENS):
+        return False
+    try:
+        reader, mesures = get_reader(), []
+        for z in lignes:
+            x1, y1, x2, y2 = z["box"]
+            ligne = img_bgr[y1:y2, x1:x2]
+            if ligne.size:
+                mesures.append((_lettres_ligne(reader, ligne), _lettres_ligne(reader, cv2.rotate(ligne, cv2.ROTATE_180))))
+        return orientation.a_l_envers(mesures)
+    except Exception as e:
+        log.warning("Sens de la page non vérifié : %s", type(e).__name__)
+        return False
 
 
 def _read_easy_zone(reader, img, box):

@@ -2,6 +2,7 @@ import { Database, Plus, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import type { BdpmHit, DrugRow, Product, ScanItem } from "../lib/types";
+import { motsSimples } from "../lib/mots";
 import { effectiveName, nameState } from "../lib/scanValidation";
 import { StatusBadge } from "./StatusBadge";
 
@@ -58,7 +59,7 @@ export function NameField({ item, apply, busy }: { item: ScanItem; apply: (p: Pa
         {item.effective.perso && <span className="badge user">Produit non vérifié</span>}
       </div>
       {item.fields.nom.status === "conflict" && <div className="small muted">Les deux lectures proposent des noms différents : choisissez.</div>}
-      {item.note && <div className="small muted">{item.note}</div>}
+      {item.note && <div className="small muted">{motsSimples(item.note)}</div>}
 
       {(candidates.length > 0 || hints.length > 0) && (
         <div className="reads" aria-label="Propositions">
@@ -66,7 +67,7 @@ export function NameField({ item, apply, busy }: { item: ScanItem; apply: (p: Pa
             <button key={c.name} type="button" className={`chip ${current === c.name ? "on" : ""}`} draggable disabled={busy}
               onDragStart={(e) => { e.dataTransfer.setData(MIME_NAME, c.name); e.dataTransfer.setData("text/plain", c.name); e.dataTransfer.effectAllowed = "copy"; }}
               onClick={() => void pick(c.name)} title="Cliquez ou glissez vers le champ pour choisir">
-              {c.name}<span className="faint small">{Math.round(c.score > 1 ? c.score : c.score * 100)} %</span>
+              {c.name}<span className="faint small">ressemblance {Math.round(c.score > 1 ? c.score : c.score * 100)} %</span>
             </button>
           ))}
           {hints.map((h) => (
@@ -107,21 +108,21 @@ export function NameField({ item, apply, busy }: { item: ScanItem; apply: (p: Pa
       {q.trim().length >= 2 && (
         <div className="callout" style={{ flexDirection: "column", gap: ".6rem" }}>
           <div className="row">
-            <button type="button" className="btn sm" onClick={() => void searchBdpm()}><Database size={15} /> Chercher dans la base officielle (BDPM)</button>
-            <span className="small muted">Lecture seule : rien n’est ajouté au catalogue.</span>
+            <button type="button" className="btn sm" onClick={() => void searchBdpm()}><Database size={15} /> Chercher dans la liste officielle française</button>
+            <span className="small muted">Simple recherche : rien n’est ajouté sans votre accord.</span>
           </div>
           {bdpmMsg && <div className="small muted">{bdpmMsg}</div>}
-          {bdpm && bdpm.length === 0 && !bdpmMsg && <div className="small muted">Aucun résultat dans la base officielle.</div>}
+          {bdpm && bdpm.length === 0 && !bdpmMsg && <div className="small muted">Aucun résultat dans la liste officielle.</div>}
           {bdpm?.map((h) => (
             <div key={`${h.brand_name}${h.strength}`} className="row spread small">
               <span><strong>{h.brand_name}</strong> <span className="muted">{h.dci}{h.strength ? ` · ${h.strength}` : ""}</span></span>
               {h.deja_au_catalogue
-                ? <button type="button" className="btn sm" onClick={() => void pick(h.deja_au_catalogue!)}>Choisir (dans le catalogue)</button>
+                ? <button type="button" className="btn sm" onClick={() => void pick(h.deja_au_catalogue!)}>Choisir</button>
                 : <button type="button" className="btn sm" onClick={() => void useCustom(h.brand_name, h.dci, "medicament")}><Plus size={14} /> Utiliser ce médicament</button>}
             </div>
           ))}
           <div className="row small">
-            <span className="muted">Produit absent de la base ?</span>
+            <span className="muted">Vous ne le trouvez pas ?</span>
             <select className="input" style={{ width: "auto" }} value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Catégorie du produit">
               {Object.entries(CATS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>

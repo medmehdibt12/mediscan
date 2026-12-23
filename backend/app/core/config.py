@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     login_max_attempts: int = 5                        # essais de connexion par compte et par adresse...
     login_max_attempts_ip: int = 50                    # ... et par adresse, tous comptes confondus (réseau partagé : école, cabinet)
     login_window_minutes: int = 15
+    register_max_attempts_ip: int = 20                 # créations de compte par adresse (large : une classe entière partage la même)
+    register_window_minutes: int = 60
 
     cors_origins: str = "http://localhost:5173,http://localhost:3000"   # séparés par des virgules ; vide = aucun
 

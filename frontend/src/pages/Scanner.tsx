@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowRight, Camera, Check, FileText, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Camera, Check, FileText, History, RotateCw, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Attente } from "../components/Attente";
+import { ConseilsPhoto } from "../components/ConseilsPhoto";
 import { Dropzone, useWindowDrop } from "../components/Dropzone";
 import { FieldCell } from "../components/FieldCell";
 import { NameField, type Patch } from "../components/NameField";
@@ -28,6 +30,11 @@ function unreadLines(scan: Scan | null): string[] {
     const l = (page as { lignes_non_utilisees?: { text?: string }[] } | null)?.lignes_non_utilisees;
     return Array.isArray(l) ? l.map((x) => x.text ?? "").filter(Boolean) : [];
   });
+}
+
+/** Photo prise de travers ou à l'envers : on dit qu'elle a été remise droite, sinon l'aperçu et la lecture semblent ne pas correspondre. */
+function pageTournee(scan: Scan | null): boolean {
+  return Array.isArray(scan?.quality) && scan.quality.some((p) => ((p as { document?: { rotation?: number } } | null)?.document?.rotation ?? 0) !== 0);
 }
 
 export default function Scanner() {
@@ -113,11 +120,12 @@ export default function Scanner() {
 
   const reprise = phase === "review" && !file;
   const reset = () => { setParams({}, { replace: true }); setScan(null); setFile(null); setPreview(null); setResult(null); setPhase("idle"); };
+  const plusTard = () => { reset(); toast("Vous retrouverez cette ordonnance dans « Mes ordonnances ».", "info"); };
   const sum = scan ? summarize(scan.items) : null;
 
   return (
     <div>
-      <div className="page-head"><h2>Scanner une ordonnance</h2><p>Déposez une photo ou un PDF. Vous relisez, vous corrigez, vous confirmez : rien n’est enregistré avant votre validation.</p></div>
+      <div className="page-head"><h2>Scanner une ordonnance</h2><p>Déposez une photo ou un PDF. Vous relisez, vous corrigez, vous confirmez : aucun médicament n’entre dans votre liste sans votre accord.</p></div>
       <div className="stepper" aria-label="Étapes">
         {STEPS.map((s, i) => <span key={s} className={`s ${i === stepIndex[phase] ? "on" : i < stepIndex[phase] || phase === "done" ? "done" : ""}`}>{i < stepIndex[phase] || phase === "done" ? <Check size={14} /> : <span>{i + 1}</span>}<span>{s}</span></span>)}
       </div>
@@ -126,20 +134,21 @@ export default function Scanner() {
 
       {phase === "idle" && (
         <>
-          {error && <div className="callout bad" role="alert" style={{ marginBottom: "1rem" }}><AlertTriangle size={18} /><span>{error}</span></div>}
+          {error && <div className="callout bad" role="alert" style={{ marginBottom: "1rem" }}><AlertTriangle size={18} /><div className="grow"><strong>La lecture n’a pas abouti.</strong><div className="small">{error}</div></div>{file && <button className="btn sm" type="button" onClick={() => void start(file)}>Réessayer</button>}</div>}
           <Dropzone onFile={(f) => void start(f)} onError={(m) => toast(m, "err")} />
           <div className="row" style={{ marginTop: "1rem" }}>
             <button className="btn" type="button" onClick={() => document.getElementById("camera-input")?.click()}><Camera size={17} /> Prendre une photo</button>
-            <span className="small faint">Conseil : feuille à plat, bien éclairée, texte net, sans reflet.</span>
+            <Link className="btn ghost" to="/app/ordonnances"><History size={17} /> Consulter mes anciennes ordonnances</Link>
           </div>
+          <ConseilsPhoto />
         </>
       )}
 
       {phase === "analyzing" && (
         <div className="glass analyzing" aria-live="polite">
           <div className="scanbox">{preview ? <img src={preview} alt="Ordonnance en cours d’analyse" /> : <FileText size={60} style={{ margin: "4rem auto", color: "#64748b" }} />}<i /></div>
-          <h3>Lecture en cours…</h3>
-          <p className="muted small">Redressement, lecture ligne par ligne, comparaison des deux moteurs. {file && `${file.name} · ${fileSize(file.size)}`}</p>
+          <Attente />
+          {file && <p className="faint small">{file.name} · {fileSize(file.size)}</p>}
         </div>
       )}
 
@@ -147,8 +156,10 @@ export default function Scanner() {
         <div className="review">
           <div>
             {scan.items.length === 0 && (
-              <div className="glass card empty"><AlertTriangle size={34} /><p>Aucun médicament lu.</p><button className="btn" type="button" onClick={reset}>Essayer une autre image</button></div>
+              <div className="glass card empty"><AlertTriangle size={34} /><p><strong>Nous n’avons pas trouvé de médicament sur cette image.</strong></p><p className="small">La photo est peut-être floue, trop sombre ou coupée. Reprenez-la en suivant les conseils, ou ajoutez vos médicaments avec l’aide de votre pharmacien.</p><button className="btn primary" type="button" onClick={reset}>Réessayer avec une autre photo</button></div>
             )}
+            {scan.items.length > 0 && <h3 className="titre-lus">Médicaments détectés</h3>}
+            {pageTournee(scan) && <div className="callout" style={{ marginBottom: "1rem" }}><RotateCw size={18} /><span>Votre photo n’était pas dans le bon sens : nous l’avons remise droite avant de la lire.</span></div>}
             {unreadLines(scan).length > 0 && (
               <div className="glass card" role="alert" style={{ marginBottom: "1rem" }}>
                 <p><AlertTriangle size={16} /> <strong>{unreadLines(scan).length} ligne{unreadLines(scan).length > 1 ? "s" : ""} de l’ordonnance n’{unreadLines(scan).length > 1 ? "ont" : "a"} pas pu être rattachée{unreadLines(scan).length > 1 ? "s" : ""} à un médicament.</strong> Vérifiez l’ordonnance : un médicament a peut-être été manqué.</p>
@@ -180,8 +191,8 @@ export default function Scanner() {
             {sum && scan.items.length > 0 && (
               <div className="glass sumbar" role="region" aria-label="Récapitulatif">
                 <div className="grow"><strong>{sum.ready}</strong> prêt{sum.ready > 1 ? "s" : ""} sur <strong>{sum.total}</strong>{sum.blocked > 0 && <span className="muted small"> · {sum.blocked} à valider avant confirmation</span>}</div>
-                {reprise && <button className="btn danger" type="button" onClick={() => void supprimer()}><Trash2 size={16} /> Supprimer</button>}
-                <button className="btn" type="button" onClick={reset}><X size={16} /> {reprise ? "Plus tard" : "Annuler"}</button>
+                <button className="btn danger" type="button" onClick={() => void supprimer()}><Trash2 size={16} /> Supprimer</button>
+                <button className="btn" type="button" onClick={plusTard}><X size={16} /> Plus tard</button>
                 <button className="btn primary" type="button" disabled={sum.ready === 0 || busy} onClick={() => void confirm()}>
                   {phase === "confirming" ? <span className="spinner" /> : <Check size={17} />} Confirmer {sum.ready > 0 ? `(${sum.ready})` : ""}
                 </button>

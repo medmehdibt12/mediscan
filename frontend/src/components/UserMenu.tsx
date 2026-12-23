@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, FlaskConical, HeartPulse, LogIn, LogOut, Moon, Package, Settings, Sun, User, UserPlus } from "lucide-react";
+import { Bell, ChevronDown, FileText, FlaskConical, HeartPulse, LogIn, LogOut, Moon, Package, Settings, Sun, User, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
@@ -36,6 +36,7 @@ export function UserMenu() {
                 <div style={{ minWidth: 0 }}><div className="ellipsis" style={{ fontWeight: 650 }}>{user.full_name || "Mon profil"}</div><div className="ellipsis small muted">{user.email}</div></div></div>
               <Link className="pop-item" role="menuitem" to="/app/parametres" onClick={close}><Settings size={17} /> Profil et paramètres</Link>
               <Link className="pop-item" role="menuitem" to="/app" onClick={close}><User size={17} /> Mon espace</Link>
+              <Link className="pop-item" role="menuitem" to="/app/ordonnances" onClick={close}><FileText size={17} /> Mes ordonnances</Link>
               <Link className="pop-item" role="menuitem" to="/app/alertes" onClick={close}><Bell size={17} /> Alertes de sécurité</Link>
               <Link className="pop-item" role="menuitem" to="/app/produits" onClick={close}><Package size={17} /> Mes produits</Link>
               <Link className="pop-item" role="menuitem" to="/app/profil-sante" onClick={close}><HeartPulse size={17} /> Profil de santé</Link>

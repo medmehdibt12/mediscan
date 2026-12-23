@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 const LABELS: Record<string, string> = {
-  scanner: "Scanner", medicaments: "Mes médicaments", planning: "Mes prises", alertes: "Alertes",
+  scanner: "Scanner", ordonnances: "Mes ordonnances", medicaments: "Mes médicaments", planning: "Mes prises", alertes: "Alertes",
   assistant: "MediSense", produits: "Mes produits", parametres: "Paramètres", analyse: "Comparer des médicaments", "profil-sante": "Profil de santé", laboratoire: "Laboratoire IA",
 };
 

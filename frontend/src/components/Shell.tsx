@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Bell, CalendarDays, FlaskConical, HeartPulse, Home, MessageCircle, Microscope, Package, Pill, ScanLine, Settings } from "lucide-react";
+import { Bell, CalendarDays, FileText, FlaskConical, HeartPulse, Home, MessageCircle, Microscope, Package, Pill, ScanLine, Settings } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Marque } from "./Art";
 import { NotificationBell } from "./NotificationBell";
@@ -11,6 +11,7 @@ import { UserMenu } from "./UserMenu";
 const NAV = [
   { to: "/app", end: true, label: "Accueil", icon: Home },
   { to: "/app/scanner", label: "Scanner", icon: ScanLine },
+  { to: "/app/ordonnances", label: "Mes ordonnances", icon: FileText },
   { to: "/app/medicaments", label: "Mes médicaments", court: "Médicaments", icon: Pill },
   { to: "/app/planning", label: "Mes prises", icon: CalendarDays },
   { to: "/app/alertes", label: "Alertes", icon: Bell },

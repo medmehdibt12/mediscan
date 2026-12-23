@@ -55,6 +55,10 @@ def analyze_page(img, moteur: str = "auto") -> dict:
     img, doc_info = timed("prepare", "opencv", lambda: prepare(img))
     img, steps = timed("enhance", "opencv", lambda: enhance.enhance(img, os.getenv("MEDISCAN_PREPROCESS", "auto")))
     zones = timed("ocr", "easyocr+trocr", lambda: ocr_engines.run_zones(img, moteur))
+    if timed("sens", "easyocr", lambda: ocr_engines.page_a_l_envers(img, zones)):
+        img = cv2.rotate(img, cv2.ROTATE_180)
+        doc_info["rotation"] = (doc_info["rotation"] + 180) % 360
+        zones = timed("ocr", "easyocr+trocr", lambda: ocr_engines.run_zones(img, moteur))
     items = timed("extraction", "regles", lambda: ocr_fusion.fuse(zones))
 
     unread = ocr_fusion.unused_lines(zones, items)

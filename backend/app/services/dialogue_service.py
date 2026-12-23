@@ -324,7 +324,7 @@ class Dialogue:
         texte = self.t("tes_ordos") + "\n" + "\n".join(lignes)
         if docs:
             texte += "\n\n" + self.t("ordo_non_confirme") + "\n" + "\n".join(f"• {d.text}" for d in docs[:6])
-        return Reponse(f"{texte}\n\n{self.t('ordo_photo')}", {"mode": "extractif", "intention": "ordonnances", "liens": liens + _liens(self.lg, "/app/medicaments")}, _docs_sources(docs))
+        return Reponse(f"{texte}\n\n{self.t('ordo_photo')}", {"mode": "extractif", "intention": "ordonnances", "liens": liens + _liens(self.lg, "/app/ordonnances", "/app/medicaments")}, _docs_sources(docs))
 
     def mes_alertes(self) -> Reponse:
         from . import interaction_service
@@ -529,7 +529,7 @@ class Dialogue:
         if i == "hors_sujet":
             return self._conv(self.t("hors_sujet"), i, "accueil")
         simples = {"cava": ("humeur", (), {"attente": "humeur"}), "bien": ("accueil", (), {}), "pasbien": (None, (), {"attente": "probleme"}), "merci": (None, (), {}), "aurevoir": (None, (), {}), "identite": ("accueil", (), {}),
-                   "capacites": ("accueil", (), {}), "aide_scan": (None, ("/app/scanner",), {}), "non_verifie": (None, ("/app/scanner", "/app/medicaments"), {}), "supprimer": (None, ("/app/medicaments", "/app/parametres"), {}),
+                   "capacites": ("accueil", (), {}), "aide_scan": (None, ("/app/scanner",), {}), "non_verifie": (None, ("/app/scanner", "/app/medicaments"), {}), "supprimer": (None, ("/app/medicaments", "/app/ordonnances", "/app/parametres"), {}),
                    "vie_privee": (None, ("/app/parametres",), {}), "complement": (None, ("/app/produits",), {}), "langue": (None, (), {}), "critique": ("accueil", (), {})}
         chips, liens, meta = simples[i]
         return self._conv(self.t(i), i, chips, liens, **meta)

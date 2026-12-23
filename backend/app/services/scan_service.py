@@ -70,6 +70,26 @@ def serialize_scan(scan: models.ScanSession, with_ocr: bool = False) -> dict:
     return out
 
 
+def resume_scan(scan: models.ScanSession) -> dict:
+    """Une ligne de l'historique. Un nom non confirmé est signalé comme tel : c'est une lecture, pas une information sûre."""
+    noms = [{"nom": effective(i)["drug_name"] or i.nom_lu, "confirme": i.status == "confirmed"}
+            for i in scan.items if i.status != "rejected" and (effective(i)["drug_name"] or i.nom_lu)]
+    n = {s: sum(1 for i in scan.items if i.status == s) for s in ("confirmed", "rejected")}
+    return {
+        "id": scan.id, "status": scan.status, "created_at": scan.created_at.isoformat(), "items": len(scan.items),
+        "confirmed_at": scan.confirmed_at.isoformat() if scan.confirmed_at else None, "page_count": scan.page_count,
+        "medicaments": noms, "confirmes": n["confirmed"], "ecartes": n["rejected"],
+        "a_verifier": 0 if scan.status == "confirmed" else len(scan.items) - n["confirmed"] - n["rejected"],
+    }
+
+
+def traitement_issu(db: Session, user: models.User, scan: models.ScanSession) -> list[dict]:
+    """Médicaments de la liste actuelle de l'utilisateur ajoutés depuis cette ordonnance (il a pu les modifier ou les supprimer ensuite)."""
+    meds = db.query(models.UserMedication).filter_by(user_id=user.id, scan_id=scan.id).order_by(models.UserMedication.id).all()
+    return [{"id": m.id, "drug_name": m.drug_name, "dose": m.dose, "frequence": m.frequence, "duree": m.duree, "active": m.active}
+            for m in meds]
+
+
 def get_owned_scan(db: Session, user: models.User, scan_id: int) -> models.ScanSession:
     scan = db.get(models.ScanSession, scan_id)
     if scan is None or scan.user_id != user.id:      # 404 aussi pour un scan d'autrui : on ne révèle rien

@@ -54,8 +54,8 @@ export function Dropzone({ onFile, onError, compact = false, busy = false }: { o
         <div className="dz-icon">{hover ? <Upload size={compact ? 26 : 34} /> : <ImagePlus size={compact ? 26 : 34} />}</div>
       </div>
       <div className="dz-text">
-        <strong>{hover ? "Relâchez pour déposer" : "Glissez votre ordonnance ici"}</strong>
-        <span className="muted small">ou cliquez pour choisir un fichier · vous pouvez aussi coller une image (Ctrl+V)</span>
+        <strong>{hover ? "Relâchez pour déposer" : <><span className="a-souris">Glissez votre ordonnance ici</span><span className="au-doigt">Choisissez votre ordonnance</span></>}</strong>
+        <span className="muted small"><span className="a-souris">ou cliquez pour choisir un fichier · vous pouvez aussi coller une image (Ctrl+V)</span><span className="au-doigt">Touchez ici pour prendre une image de votre téléphone</span></span>
         <span className="faint small"><FileText size={13} /> JPG, PNG ou PDF · 8 Mo maximum · l’image n’est jamais enregistrée</span>
       </div>
       <input ref={input} type="file" accept="image/png,image/jpeg,application/pdf" hidden onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />

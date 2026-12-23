@@ -10,6 +10,8 @@ import { NotFound } from "./pages/NotFound";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Scanner = lazy(() => import("./pages/Scanner"));
+const Ordonnances = lazy(() => import("./pages/Ordonnances"));
+const Ordonnance = lazy(() => import("./pages/Ordonnance"));
 const Medications = lazy(() => import("./pages/Medications"));
 const Planning = lazy(() => import("./pages/Planning"));
 const Alerts = lazy(() => import("./pages/Alerts"));
@@ -40,6 +42,8 @@ export function App() {
           <Route path="/app" element={<Private><Shell /></Private>}>
             <Route index element={<Dashboard />} />
             <Route path="scanner" element={<Scanner />} />
+            <Route path="ordonnances" element={<Ordonnances />} />
+            <Route path="ordonnances/:id" element={<Ordonnance />} />
             <Route path="medicaments" element={<Medications />} />
             <Route path="planning" element={<Planning />} />
             <Route path="alertes" element={<Alerts />} />

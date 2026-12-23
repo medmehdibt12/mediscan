@@ -69,6 +69,8 @@ export default function Dashboard() {
 
       <Dropzone compact onFile={go} onError={(m) => toast(m, "err")} />
 
+      <p style={{ margin: ".7rem .2rem 0" }}><Link to="/app/ordonnances" className="small">Consulter mes anciennes ordonnances →</Link></p>
+
       <div className="grid2" style={{ marginTop: "1rem" }}>
         <section className="glass card">
           <h3>Prises du jour</h3>

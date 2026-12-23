@@ -28,7 +28,7 @@ LINES = [
 
 @pytest.fixture(autouse=True)
 def _compteurs_a_zero():
-    from app.core.limiteur import connexions
+    from app.routers.auth import connexions
     connexions.vider()
 
 
@@ -65,6 +65,7 @@ def fake_ocr(monkeypatch):
         return out
 
     monkeypatch.setattr(ocr_engines, "run_zones", zones)
+    monkeypatch.setattr(ocr_engines, "page_a_l_envers", lambda img, z: False)      # sinon EasyOCR, s'il est installé, serait chargé
     monkeypatch.setattr(ocr_engines, "run_engines", lambda img, moteur="auto": (state["lines"], state["details"]))
     return state
 

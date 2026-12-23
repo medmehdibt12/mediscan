@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, File, UploadFile
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from .. import models, schemas
 from ..database import get_db
@@ -20,13 +20,15 @@ def create_scan(file: UploadFile = File(...), moteur: str = "auto",
 
 @router.get("")
 def list_scans(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.query(models.ScanSession).filter_by(user_id=user.id).order_by(models.ScanSession.id.desc()).all()
-    return [{"id": s.id, "status": s.status, "created_at": s.created_at.isoformat(), "items": len(s.items)} for s in rows]
+    rows = (db.query(models.ScanSession).options(selectinload(models.ScanSession.items))
+            .filter_by(user_id=user.id).order_by(models.ScanSession.id.desc()).all())
+    return [scan_service.resume_scan(s) for s in rows]
 
 
 @router.get("/{scan_id}")
 def get_scan(scan_id: int, with_ocr: bool = False, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
-    return scan_service.serialize_scan(scan_service.get_owned_scan(db, user, scan_id), with_ocr)
+    scan = scan_service.get_owned_scan(db, user, scan_id)
+    return {**scan_service.serialize_scan(scan, with_ocr), "traitement": scan_service.traitement_issu(db, user, scan)}
 
 
 @router.get("/{scan_id}/report")
