@@ -26,6 +26,10 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
+# Comparé quand l'e-mail est inconnu, pour que la réponse prenne le même temps (sinon la durée révèle les comptes existants).
+DUMMY_HASH = hash_password("compte-inexistant")
+
+
 def create_access_token(user_id: int) -> str:
     s = get_settings()
     now = datetime.now(timezone.utc)

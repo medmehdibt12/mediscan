@@ -58,6 +58,9 @@ Autres : `/vision/quality`, `/vision/classify`, `/vision/packaging`, `/vision/co
 - « Aucune interaction documentée » n'est jamais présenté comme « sans risque ».
 - Le chatbot : garde-fous déterministes avant **et** après le LLM (diagnostic, prescription, dose, arrêt, urgence) ; sources numérotées ; citations inventées supprimées ; scan non confirmé étiqueté « NON VÉRIFIÉ ». Sans clé LLM (`LLM_PROVIDER=none`) il répond de façon extractive, avec ses sources.
 - Un utilisateur ne voit jamais les scans, médicaments ou conversations d'un autre (404).
+- Connexion limitée à 5 essais par compte et par adresse sur 15 minutes (compteur en mémoire : un seul processus serveur).
+- Dimensions d'une image vérifiées avant décodage (60 millions de pixels au plus) ; en-têtes de sécurité (CSP, etc.) sur toutes les réponses.
+- `ENV=production` refuse de démarrer sans `JWT_SECRET` d'au moins 32 caractères. Derrière un proxy HTTPS, lancez uvicorn avec `--proxy-headers` et `--forwarded-allow-ips=<adresse du proxy>`, sinon toutes les connexions semblent venir de la même adresse.
 - Les journaux techniques (`model_processing_logs`) ne contiennent aucun texte d'ordonnance.
 
 ## Limites connues

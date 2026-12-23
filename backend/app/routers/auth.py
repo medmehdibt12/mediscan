@@ -1,10 +1,12 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
-from ..core.security import create_access_token, hash_password, verify_password
+from ..core.config import get_settings
+from ..core.limiteur import connexions
+from ..core.security import DUMMY_HASH, create_access_token, hash_password, verify_password
 from ..database import get_db
 from ..services import scan_service
 from .deps import current_user
@@ -25,11 +27,23 @@ def register(body: schemas.RegisterIn, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=schemas.TokenOut)
-def login(body: schemas.LoginIn, db: Session = Depends(get_db)):
-    user = db.query(models.User).filter_by(email=body.email.lower()).first()
-    # même message pour e-mail inconnu et mauvais mot de passe : on ne révèle pas quels comptes existent
-    if user is None or not verify_password(body.password, user.hashed_password):
+def login(body: schemas.LoginIn, request: Request, db: Session = Depends(get_db)):
+    s, email = get_settings(), body.email.lower()
+    ip = request.client.host if request.client else "?"
+    # Compte ET adresse : quelqu'un d'autre ne peut pas bloquer votre compte en se trompant exprès depuis chez lui.
+    par_compte, par_ip = f"compte:{email}|{ip}", f"ip:{ip}"
+    fenetre = s.login_window_minutes * 60
+    attente = connexions.reserver(par_compte, s.login_max_attempts, fenetre) or connexions.reserver(par_ip, s.login_max_attempts_ip, fenetre)
+    if attente:
+        minutes = -(-attente // 60)
+        raise HTTPException(429, f"Trop d'essais de connexion. Réessayez dans {minutes} minute{'s' if minutes > 1 else ''}.",
+                            headers={"Retry-After": str(attente)})
+    user = db.query(models.User).filter_by(email=email).first()
+    # même message ET même durée pour e-mail inconnu et mauvais mot de passe : on ne révèle pas quels comptes existent
+    if not verify_password(body.password, user.hashed_password if user else DUMMY_HASH) or user is None:
         raise HTTPException(401, "E-mail ou mot de passe incorrect.")
+    connexions.oublier(par_compte)
+    connexions.rendre(par_ip)
     return schemas.TokenOut(access_token=create_access_token(user.id))
 
 
