@@ -9,7 +9,8 @@ import { api } from "../lib/api";
 import { fileSize } from "../lib/format";
 import { compressImage } from "../lib/compress";
 import { handoff, checkFile } from "../lib/handoff";
-import { blockers, canConfirm, FIELD_KEYS, summarize } from "../lib/scanValidation";
+import { blockers, canConfirm, effectiveName, FIELD_KEYS, summarize } from "../lib/scanValidation";
+import { useConfirmer } from "../lib/confirmer";
 import { useToast } from "../lib/toast";
 import type { Scan, ScanItem } from "../lib/types";
 
@@ -31,6 +32,7 @@ function unreadLines(scan: Scan | null): string[] {
 
 export default function Scanner() {
   const toast = useToast();
+  const confirmer = useConfirmer();
   const [params, setParams] = useSearchParams();
   const [phase, setPhase] = useState<Phase>("idle");
   const [scan, setScan] = useState<Scan | null>(null);
@@ -101,8 +103,12 @@ export default function Scanner() {
   }, [demande, setParams, toast]);
 
   async function supprimer() {
-    if (!scan || !window.confirm("Supprimer cette lecture ? Les médicaments déjà confirmés sont conservés.")) return;
-    try { await api.del(`/scans/${scan.id}`); toast("Lecture supprimée.", "info"); reset(); } catch (e) { toast(e instanceof Error ? e.message : "Suppression impossible.", "err"); }
+    if (!scan) return;
+    const noms = scan.items.map((i) => effectiveName(i)).filter(Boolean).slice(0, 4).join(", ");
+    await confirmer({
+      titre: "Supprimer cette lecture ?", cible: noms || "Ordonnance sans médicament reconnu", detail: "Les médicaments que vous avez déjà confirmés restent dans votre liste.",
+      confirmer: "Confirmer la suppression", action: async () => { await api.del(`/scans/${scan.id}`); reset(); }, succes: "Lecture supprimée.",
+    });
   }
 
   const reprise = phase === "review" && !file;

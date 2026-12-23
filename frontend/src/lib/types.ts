@@ -50,8 +50,9 @@ export interface GraphNode { id: string; label: string; drugs: string[]; mine: b
 export interface GraphEdge { id: number; source: string; target: string; severity: string; level: string; message: string }
 export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; truncated?: boolean; total_edges?: number; avis: string; legend: { severity: string; level: string; label: string }[] }
 
-export interface ChatSource { id: string; kind: string; label: string; text: string }
-export interface ChatMessage { id: number; role: "user" | "assistant"; content: string; sources: ChatSource[]; meta: Record<string, unknown>; created_at: string }
+export interface ChatSource { id: string; kind: string; label: string; text: string; url?: string | null }
+export interface ChatMeta { mode?: string; category?: string; intention?: string; langue?: string; suggestions?: string[]; liens?: { to: string; label: string }[]; rappel?: string; [k: string]: unknown }
+export interface ChatMessage { id: number; role: "user" | "assistant"; content: string; sources: ChatSource[]; meta: ChatMeta; created_at: string }
 export interface Conversation { id: number; title: string; updated_at: string }
 
 export interface Product { id: number; name: string; category: string; category_label: string; composition: string | null; verifie: false; officiel?: boolean; avertissement?: string }

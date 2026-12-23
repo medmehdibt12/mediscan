@@ -2,6 +2,7 @@ import { HeartPulse, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorState, Loading } from "../components/States";
 import { api } from "../lib/api";
+import { useConfirmer } from "../lib/confirmer";
 import type { Profile } from "../lib/knowledge";
 
 const KINDS = [
@@ -22,7 +23,7 @@ export default function HealthProfile() {
   const [label, setLabel] = useState("");
   const [reaction, setReaction] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirmDel, setConfirmDel] = useState(false);
+  const confirmer = useConfirmer();
 
   const load = useCallback(() => { setErr(""); api.get<Profile>("/health-profile").then((x) => { setP(x); setPreg(x.pregnancy_status && x.pregnancy_status !== "none" ? x.pregnancy_status : ""); }).catch((e: Error) => setErr(e.message)); }, []);
   useEffect(() => { load(); }, [load]);
@@ -62,7 +63,7 @@ export default function HealthProfile() {
                 <div><strong>{a.label}</strong> <span className="badge none">{KINDS.find((k) => k.v === a.kind)?.l.split(" (")[0] ?? a.kind}</span>
                   {a.recognised_as ? <span className="badge info">reconnue : {a.recognised_as.name}</span> : <span className="badge none">non reconnue par la base</span>}
                   {a.reaction && <div className="small muted">Réaction : {a.reaction}</div>}</div>
-                <button className="btn sm danger" aria-label={`Supprimer l’allergie ${a.label}`} disabled={busy} onClick={() => act(() => api.del(`/allergies/${a.id}`))}><Trash2 size={14} /></button>
+                <button className="btn sm danger" aria-label={`Supprimer l’allergie ${a.label}`} disabled={busy} onClick={() => void confirmer({ titre: "Supprimer cette allergie ?", cible: a.label, detail: "MediScan ne vous avertira plus si un médicament en contient.", confirmer: "Confirmer la suppression", action: async () => { await api.del(`/allergies/${a.id}`); load(); }, succes: "Allergie supprimée." })}><Trash2 size={14} /></button>
               </div>
             ))}
             {p.legacy_allergies.length > 0 && <p className="small muted" style={{ marginTop: ".5rem" }}>Anciennes allergies saisies à l’inscription : {p.legacy_allergies.join(", ")} (prises en compte, niveau de précision limité).</p>}
@@ -76,10 +77,7 @@ export default function HealthProfile() {
           <section className="glass card">
             <h3>Confidentialité</h3>
             <p className="small">{p.notice}</p>
-            {!confirmDel ? <button className="btn danger" onClick={() => setConfirmDel(true)}><Trash2 size={15} /> Supprimer mon profil de santé</button> : (
-              <div className="callout bad"><div><strong>Supprimer définitivement le profil et toutes les allergies ?</strong><div className="row" style={{ marginTop: ".5rem" }}>
-                <button className="btn danger" disabled={busy} onClick={() => act(async () => { await api.del("/health-profile"); setConfirmDel(false); }, "Profil supprimé.")}>Oui, tout supprimer</button><button className="btn ghost" onClick={() => setConfirmDel(false)}>Annuler</button></div></div></div>
-            )}
+            <button className="btn danger" type="button" onClick={() => void confirmer({ titre: "Supprimer votre profil de santé ?", detail: "Votre situation et toutes vos allergies déclarées seront effacées. MediScan ne pourra plus vous avertir pour ces allergies.", confirmer: "Confirmer la suppression", action: async () => { await api.del("/health-profile"); load(); }, succes: "Profil de santé supprimé." })}><Trash2 size={15} /> Supprimer mon profil de santé</button>
           </section>
         </>
       )}

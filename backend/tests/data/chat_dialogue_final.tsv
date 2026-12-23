@@ -1,0 +1,64 @@
+salut	fr	bjr
+salut	fr	Bonsoir docteur
+salut	tn_lat	Aslemaaa
+salut	ar	مرحبا بك
+cava	fr	tu vas bien toi ?
+cava	tn_lat	w enti chnowa a7walek
+bien	fr	je vais très bien aujourd'hui
+bien	tn_lat	el hamdoulilah labes
+pasbien	fr	franchement ça va pas du tout
+pasbien	tn_lat	mouch labes jemla
+pasbien	ar	لست على ما يرام
+merci	fr	c'est parfait, merci pour votre aide
+merci	tn_lat	merci barcha ya3tik saha
+aurevoir	fr	bonne soirée à vous
+identite	fr	est-ce que je parle avec un humain ou un robot
+identite	tn_lat	enti robo walla 3abd
+identite	ar	هل أنت إنسان أم آلة؟
+capacites	fr	tu peux m'expliquer comment utiliser l'application ?
+capacites	tn_lat	kifech nesta3mel el application hedhi
+capacites	tn_ar	شنوة تنجم تعملي
+aide_scan	fr	je n'arrive pas à prendre l'ordonnance en photo
+aide_scan	tn_lat	Najem n3awed nsawer l'ordonnance ?
+aide_scan	tn_ar	نجم نعاود نصور الوصفة؟
+aide_scan	ar	كيف أرسل صورة الوصفة
+ordonnances	fr	je voudrais revoir l'ordonnance du docteur de lundi
+ordonnances	tn_lat	Chnowa mawjoud fel ordonnance ?
+ordonnances	tn_lat	win nejem nal9a les ordonnances mta3i l9dom
+ordonnances	tn_ar	شنوة موجود في الوصفة الطبية؟
+mes_medicaments	tn_lat	Chnowa les médicaments elli mawjoudin houni ?
+mes_medicaments	fr	peux-tu me lister ce que je prends
+mes_medicaments	ar	ما الأدوية المسجلة عندي؟
+mes_prises	fr	je dois prendre quoi à midi ?
+mes_prises	tn_lat	wa9teh lezem nechreb el dwa
+mes_prises	ar	ما هو موعد دوائي القادم
+mes_alertes	fr	il y a un problème entre mes médicaments ?
+non_verifie	fr	pourquoi il y a marqué incertain à côté du nom
+non_verifie	tn_lat	3lech maktoub non vérifié
+supprimer	tn_lat	n7eb nfasakh el compte mta3i
+vie_privee	fr	mes données partent où ?
+langue	tn_lat	ta3ref ta7ki tounsi
+hors_sujet	fr	tu connais une bonne recette de couscous ?
+symptome:tete	tn_lat	wja3 fi rassi mel sbe7
+symptome:fievre	fr	ma fille est fiévreuse depuis cette nuit
+symptome:ventre	tn_ar	عندي وجيعة في كرشي
+symptome:toux	ar	أسعل كثيرا في الليل
+symptome:estomac	fr	j'ai des brûlures d'estomac
+symptome:estomac	tn_ar	معدتي توجعني بعد الماكلة
+symptome:gorge	tn_ar	قرجومتي توجع
+symptome:dos	fr	mon dos me fait mal
+symptome:vertige	ar	أشعر بدوخة عندما أقف
+symptome:digestion	fr	j'ai la nausée depuis ce matin
+symptome:peau	fr	ça me gratte partout
+symptome:fatigue	fr	je me sens épuisée tout le temps
+maladie:migraine	fr	c'est quoi une migraine ?
+maladie:rgo	fr	qu'est ce que le reflux
+maladie:diabete	ar	اشرح لي مرض السكري
+maladie:anemie	tn_lat	chnowa ma3neha fa9r dam
+maladie:cystite	fr	explique la cystite
+familles:hypertension	tn_lat	chnouma les médicaments mta3 el tension fel 3ada
+familles:allergie	fr	quelles classes de médicaments pour les allergies
+medicament:salbutamol	fr	le salbutamol c'est pour quoi
+medicament:atorvastatine	fr	atorvastatine à quoi ça sert
+medicament:warfarine	tn_lat	chnowa coumadine
+urgence	fr	mes maux de tête sont insupportables, la pire douleur de ma vie

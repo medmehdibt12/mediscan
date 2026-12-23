@@ -1,6 +1,7 @@
 import { Check, Package, Pill, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
+import { useConfirmer } from "../lib/confirmer";
 import { useToast } from "../lib/toast";
 import type { Medication, Product, Supplement } from "../lib/types";
 
@@ -9,6 +10,7 @@ interface Found { available: boolean; results: Supplement[]; source: string; avi
 
 export default function Products() {
   const toast = useToast();
+  const confirmer = useConfirmer();
   const [data, setData] = useState<Res | null>(null);
   const [taken, setTaken] = useState<Set<string>>(new Set());
   const [f, setF] = useState({ name: "", category: "complement_alimentaire", composition: "" });
@@ -42,7 +44,10 @@ export default function Products() {
     e.preventDefault();
     if (await run(() => api.post("/products", { name: f.name.trim(), category: f.category, composition: f.composition.trim() || null }), "Produit ajouté.")) setF({ ...f, name: "", composition: "" });
   }
-  const del = (p: Product) => { if (window.confirm(`Supprimer « ${p.name} » de vos produits ?`)) void run(() => api.del(`/products/${p.id}`), "Produit supprimé."); };
+  const del = (p: Product) => void confirmer({
+    titre: "Supprimer ce produit ?", cible: p.name, detail: taken.has(p.name) ? "Il reste dans « Mes médicaments » : supprimez-le aussi là-bas si vous ne le prenez plus." : "Vous pourrez l’ajouter de nouveau plus tard.",
+    confirmer: "Confirmer la suppression", action: async () => { await api.del(`/products/${p.id}`); load(); }, succes: "Produit supprimé.",
+  });
 
   return (
     <div>

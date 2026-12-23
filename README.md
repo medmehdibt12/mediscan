@@ -106,3 +106,5 @@ Une interface complète (React + Vite + TypeScript) est dans `frontend/` : accue
 Voir `docs/CONNAISSANCES.md` et `docs/CONNECTEURS_ML_RAG.md` (imports `python -m app.connectors.sync ...`, entraînement `python -m medml.train_all`).
 
 **Audit et mesures** : `docs/AUDIT_ML_OCR_DONNEES.md` (constats vérifiés, plan par priorité) et `docs/MESURER_SUR_ORDONNANCES_REELLES.md` (procédure sur ordonnances réelles : `python -m tools.eval_real`, `python -m tools.eval_ner`, `ml/trocr/train_trocr.py`). Le contrôle de dosage lu contre le catalogue et l'ANMPS est dans `backend/app/dosage_check.py`.
+
+**Conversation de MediSense** (français, arabe, darija) : `docs/CONVERSATION_MEDISENSE.md`.

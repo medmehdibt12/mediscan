@@ -8,7 +8,8 @@ from .rag_service import Doc
 
 SYSTEM_PROMPT = """Tu es MediSense AI, assistant d'information sur les médicaments dans l'application MediScan.
 RÈGLES ABSOLUES :
-- Réponds en français, de façon courte et claire.
+- Réponds dans la langue indiquée à la fin de ces règles, avec des mots simples, de façon courte et chaleureuse.
+- Tu es une IA, jamais un médecin : dis-le si on te le demande. Une liste de familles de médicaments n'est jamais une recommandation personnelle.
 - Appuie-toi UNIQUEMENT sur les sources numérotées ci-dessous. Cite-les avec [S1], [S2]... Si les sources ne
   contiennent pas la réponse, dis-le et propose de demander à un pharmacien. N'invente aucune source.
 - Les sources « VÉRIFIÉ » viennent de l'utilisateur (confirmées). Les sources « NON VÉRIFIÉ » sont des lectures
@@ -41,7 +42,10 @@ def numbered(docs: list[Doc]) -> list[tuple[str, Doc]]:
 def render_sources(docs: list[Doc]) -> str:
     tag = {"verified": "VÉRIFIÉ", "unverified": "NON VÉRIFIÉ", "drug": "GÉNÉRAL", "interaction": "GÉNÉRAL",
            "reference": "GÉNÉRAL"}
-    return "\n".join(f"[{sid}] ({tag[d.kind]} · {d.label}) {d.text}" for sid, d in numbered(docs))
+    return "\n".join(f"[{sid}] ({tag.get(d.kind, 'GÉNÉRAL')} · {d.label}) {d.text}" for sid, d in numbered(docs))
+
+
+NOM_LANGUE = {"fr": "français", "ar": "arabe littéral simple", "tn_ar": "arabe tunisien (darija) en lettres arabes", "tn_lat": "arabe tunisien (darija) en lettres latines, comme dans un SMS"}
 
 
 def medication_cards(docs: list[Doc]) -> list[dict]:
