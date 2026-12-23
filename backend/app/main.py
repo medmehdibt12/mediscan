@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import models
+from .core import entetes
 from .core.config import get_settings
 from .database import get_db
 from .routers import auth, catalog, chatbot, interactions, knowledge, lab, medications, notifications, products, scans, schedule, vision
@@ -73,6 +74,10 @@ def ocr_indisponible(_request, _exc):
 WEB_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"     # `npm run build` dans frontend/
 
 
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+CSP = entetes.politique(entetes.empreintes_scripts(STATIC_DIR / "index.html"))     # la démo /app/ a un script dans la page
+
+
 @app.get("/", include_in_schema=False)
 def root():
     # application web complète si elle est construite, sinon la page de démonstration historique
@@ -84,6 +89,8 @@ async def process_time(request, call_next):
     t0 = time.perf_counter()
     response = await call_next(request)
     response.headers["X-Process-Time-Ms"] = str(int((time.perf_counter() - t0) * 1000))
+    entetes.ajouter(response, request.url.path, CSP, "authorization" in request.headers,
+                    https=settings.env == "production" and request.url.scheme == "https")
     return response
 
 
@@ -198,7 +205,6 @@ class SPAFiles(StaticFiles):
         return response
 
 
-STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 app.mount("/app", StaticFiles(directory=STATIC_DIR, html=True), name="ui")          # démo historique, sans compte
 if (WEB_DIR / "index.html").is_file():
     app.mount("/web", SPAFiles(directory=WEB_DIR, html=True), name="web")

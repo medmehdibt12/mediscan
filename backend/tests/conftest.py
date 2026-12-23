@@ -26,6 +26,12 @@ LINES = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def _compteurs_a_zero():
+    from app.core.limiteur import connexions
+    connexions.vider()
+
+
 @pytest.fixture
 def client():
     Base.metadata.drop_all(engine)

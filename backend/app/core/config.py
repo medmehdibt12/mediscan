@@ -19,12 +19,17 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60 * 8
 
+    login_max_attempts: int = 5                        # essais de connexion par compte et par adresse...
+    login_max_attempts_ip: int = 50                    # ... et par adresse, tous comptes confondus (réseau partagé : école, cabinet)
+    login_window_minutes: int = 15
+
     cors_origins: str = "http://localhost:5173,http://localhost:3000"   # séparés par des virgules ; vide = aucun
 
     warmup_models: bool = True                         # charge EasyOCR/TrOCR en arrière-plan au démarrage (1er scan rapide)
 
     max_upload_bytes: int = 8 * 1024 * 1024
     max_pdf_pages: int = 5
+    max_image_pixels: int = 60_000_000                 # 8 Mo compressés peuvent en donner des milliers une fois décodés
     allow_anonymous_scan: bool = True                  # garde la démo /app/ qui scanne sans compte (rien n'est stocké)
 
     # Sources de référence pour proposer des médicaments absents du catalogue (fichiers ouverts, lus en local).
@@ -47,12 +52,33 @@ class Settings(BaseSettings):
     )
 
 
+JWT_SECRET_MIN = 32        # octets : minimum recommandé pour HS256 (RFC 7518, 3.2)
+_EXEMPLES = ("changez", "changeme", "change-me", "secret", "password", "motdepasse")
+
+
+def weak_secret(valeur: str) -> str | None:
+    """Raison pour laquelle cette clé est trop faible, ou None. La valeur n'est jamais renvoyée ni journalisée."""
+    if len(valeur.encode("utf-8")) < JWT_SECRET_MIN:
+        return f"trop courte (moins de {JWT_SECRET_MIN} caractères)"
+    if len(set(valeur)) < 10 or valeur.strip().lower().startswith(_EXEMPLES):
+        return "trop prévisible"
+    return None
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     s = Settings()
+    s.env = s.env.strip().lower()
+    if s.env == "prod":                                # sans cela, « prod » ou « Production » désactivait les contrôles en silence
+        s.env = "production"
     if not s.jwt_secret:
         if s.env == "production":
             raise RuntimeError("JWT_SECRET est obligatoire en production.")
         s.jwt_secret = secrets.token_urlsafe(48)
         log.warning("JWT_SECRET absent : secret aléatoire généré (les sessions sautent au redémarrage).")
+    elif raison := weak_secret(s.jwt_secret):
+        aide = 'Générez-en une : python -c "import secrets; print(secrets.token_urlsafe(48))"'
+        if s.env == "production":
+            raise RuntimeError(f"JWT_SECRET {raison} : refusée en production. {aide}")
+        log.warning("JWT_SECRET %s : acceptée en développement, refusée en production. %s", raison, aide)
     return s
