@@ -10,6 +10,6 @@ export const minutesOf = (hhmm: string) => { const [h, m] = hhmm.split(":").map(
 export const LEVEL_LABEL: Record<string, string> = { danger: "Important", attention: "Attention", info: "Information" };
 export const TYPE_LABEL: Record<string, string> = {
   doublon: "Doublon de substance", interaction: "Interaction", dose_max: "Dose maximale", pas_de_donnees: "Pas de données",
-  a_confirmer: "À confirmer", dose_non_verifiable: "Dose non vérifiable", allergie: "Allergie", non_verifie: "Produit non vérifié",
+  a_confirmer: "À confirmer", dose_non_verifiable: "Dose non vérifiable", allergie: "Allergie", non_verifie: "Produit non vérifié", controle_partiel: "Contrôle partiel",
 };
 export const fileSize = (n: number) => (n < 1024 * 1024 ? `${Math.round(n / 1024)} Ko` : `${(n / 1024 / 1024).toFixed(1)} Mo`);

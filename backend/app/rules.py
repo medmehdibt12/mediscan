@@ -9,6 +9,9 @@ from app.scheduler import qty_from_dose, times_per_day
 ROOT = Path(__file__).resolve().parents[2]
 DRUGS = ROOT / "data" / "drugs" / "drugs_v1.csv"
 INTER = ROOT / "data" / "interactions" / "interactions_v1.csv"
+# minéraux, millepertuis et vitamine A avec certains médicaments : niveaux de l'ANSM (Thésaurus de septembre 2023)
+INTER_COMPLEMENTS = ROOT / "data" / "interactions" / "interactions_complements_v1.csv"
+SUIVIS_COMPLEMENTS = ("millepertuis", "potassium", "fer", "calcium", "zinc", "vitamine a")
 
 NIVEAU = {"majeure": "danger", "modérée": "attention", "mineure": "info"}
 ORDRE = {"danger": 0, "attention": 1, "info": 2}
@@ -36,6 +39,35 @@ def load_data():
     return by_name, pairs, dci_with_data
 
 
+@lru_cache(maxsize=1)
+def load_complements():
+    """Paires complément / médicament. Séparées de `load_data` : une substance connue ICI seulement n'a pas été contrôlée avec
+    les autres médicaments, elle ne compte donc jamais comme « substance avec données »."""
+    if not INTER_COMPLEMENTS.is_file():
+        return {}
+    return {frozenset((_low(r.dci_a), _low(r.dci_b))): (_low(r.severity), r.message)
+            for r in pd.read_csv(INTER_COMPLEMENTS, encoding="utf-8").itertuples()}
+
+
+def _controle_partiel(nom, m, dci_with_data):
+    """Message d'un produit hors catalogue dont les substances sont connues : ce qui a été contrôlé, et ce qui ne l'a pas été."""
+    subs, sans = m["substances"], list(m.get("sans_donnees") or [])
+    if m.get("complement"):
+        vus = [s for s in subs if s in SUIVIS_COMPLEMENTS]
+        return alerte("attention", "controle_partiel", [nom],
+                      f"Complément alimentaire contenant : {', '.join(vus)}. MediScan a seulement contrôlé ces ingrédients avec vos médicaments. "
+                      "Les autres ingrédients et les doses n'ont PAS été vérifiés : montrez la boîte à un pharmacien.")
+    avec = [s for s in subs if s in dci_with_data]
+    sans += [s for s in subs if s not in dci_with_data]
+    if not avec:
+        return None
+    txt = f"Interactions contrôlées à partir de la substance : {', '.join(avec)} (source : {m.get('origine') or 'composition enregistrée'})."
+    if sans:
+        txt += f" Aucune donnée pour : {', '.join(sans)}."
+    return alerte("attention" if sans else "info", "controle_partiel", [nom],
+                  txt + " Les doses maximales de ce produit n'ont PAS été vérifiées : demandez à un pharmacien.")
+
+
 def strength_mg(strength):
     """'500mg' -> 500 ; '1g' -> 1000 ; '100µg' -> 0.1 ; illisible -> None."""
     m = re.search(r"(\d+(?:[.,]\d+)?)\s*(mg|µg|mcg|ug|g)\b", str(strength).lower())
@@ -55,6 +87,7 @@ def analyze(meds, patient=None):
     patient : dict optionnel, par exemple {"allergies": ["pénicilline"]}.
     Renvoie {"alertes": [...], "niveau_max": ...}."""
     by_name, pairs, dci_with_data = load_data()
+    pairs = {**load_complements(), **pairs}
     patient = patient or {}
     alertes, known = [], []
 
@@ -62,8 +95,11 @@ def analyze(meds, patient=None):
         nom = m.get("nom")
         if nom and nom not in by_name:
             # nom donné mais hors base (complément alimentaire, produit personnel...) : on ne dit PAS « non reconnu », on dit
-            # clairement que rien n'a été vérifié
-            alertes.append(alerte("attention", "non_verifie", [nom],
+            # clairement que rien n'a été vérifié. Si sa composition officielle est connue, ses SUBSTANCES sont contrôlées.
+            subs = m.get("substances") or []
+            partiel = _controle_partiel(nom, m, dci_with_data) if subs else None
+            known += [(nom, {"dci": _low(s), "strength": None, "max_daily_mg": None, "hors_base": True}, m) for s in subs]
+            alertes.append(partiel or alerte("attention", "non_verifie", [nom],
                                   "Produit absent de la base de MediScan (complément alimentaire, produit personnel...) : ses "
                                   "interactions et ses doses maximales n'ont PAS été vérifiées. Demandez conseil à un pharmacien."))
             continue
@@ -86,6 +122,10 @@ def analyze(meds, patient=None):
     for dci, items in by_dci.items():
         if len(items) > 1:
             noms = [i[0] for i in items]
+            if dci in SUIVIS_COMPLEMENTS:
+                alertes.append(alerte("attention", "doublon", noms, f"{' et '.join(noms)} contiennent le même ingrédient ({dci}) : les quantités s'ajoutent. "
+                                                                    "Demandez à un pharmacien si le total convient."))
+                continue
             alertes.append(alerte("danger", "doublon", noms,
                                   f"{' et '.join(noms)} contiennent la même substance active ({dci}) : "
                                   "risque de surdosage. Contactez un pharmacien."))
@@ -99,13 +139,15 @@ def analyze(meds, patient=None):
                 continue
             sev, msg = hit
             niveau = NIVEAU.get(sev, "attention")
-            noms = [n for n, _, _ in by_dci[a]] + [n for n, _, _ in by_dci[b]]
+            noms = list(dict.fromkeys([n for n, _, _ in by_dci[a]] + [n for n, _, _ in by_dci[b]]))
+            if len(noms) < 2:                 # deux substances d'un même produit : association voulue par le fabricant
+                continue
             txt = msg.rstrip(" .") + "." + (" Contactez un pharmacien avant la prise." if niveau == "danger" else "")
             alertes.append(alerte(niveau, "interaction", noms, txt))
 
     # 3. substances sans aucune donnée d'interaction dans la base
     for dci, items in by_dci.items():
-        if dci not in dci_with_data:
+        if dci not in dci_with_data and not all(r.get("hors_base") for _, r, _ in items):   # hors base : déjà dit dans son propre message
             alertes.append(alerte("info", "pas_de_donnees", [i[0] for i in items],
                                   f"Aucune interaction connue dans notre base pour {dci} : "
                                   "vérifiez avec un pharmacien (absence de données, pas absence de risque)."))
@@ -120,15 +162,15 @@ def analyze(meds, patient=None):
             q, t, s = qty_from_dose(m.get("dose")), times_per_day(m.get("frequence")), strength_mg(row["strength"])
             if None in (q, t, s):
                 complet = False
-                break
+                continue
             total += q * t * s
         noms = [i[0] for i in items]
-        if not complet:
+        if not complet and total <= float(max_mg):
             alertes.append(alerte("info", "dose_non_verifiable", noms,
-                                  f"Dose journalière de {dci} non vérifiable (dose ou fréquence illisible)."))
+                                  f"Dose journalière de {dci} non vérifiable (dose, fréquence ou dosage inconnu)."))
         elif total > float(max_mg):
             alertes.append(alerte("danger", "dose_max", noms,
-                                  f"Dose journalière estimée de {dci} : {total:g} mg, supérieure au maximum "
+                                  f"Dose journalière estimée de {dci} : {'au moins ' if not complet else ''}{total:g} mg, supérieure au maximum "
                                   f"de {float(max_mg):g} mg. Contactez un pharmacien ou un médecin."))
 
     # 5. allergies déclarées par le patient (substance active ou nom commercial, accents ignorés)

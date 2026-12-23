@@ -30,7 +30,8 @@ export default function Medications() {
       {list?.map((m, i) => (
         <motion.div key={m.id} className={`glass med ${m.active ? "" : "off"}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} layout>
           <div>
-            <div className="row"><strong style={{ fontSize: "1.1rem" }}>{m.drug_name}</strong>{!m.verifie && <span className="badge user">Non vérifié</span>}{!m.active && <span className="badge none">Arrêté</span>}</div>
+            <div className="row"><strong style={{ fontSize: "1.1rem" }}>{m.drug_name}</strong>{!m.verifie && (m.controle === "substance" ? <span className="badge info">Interactions contrôlées par substance</span> : m.controle === "partiel" ? <span className="badge user">Contrôle partiel</span> : <span className="badge user">Non vérifié</span>)}{!m.active && <span className="badge none">Arrêté</span>}</div>
+            {!m.verifie && (m.substances?.length ?? 0) > 0 && <div className="small muted">Substances contrôlées : {m.substances!.join(", ")}</div>}
             <div className="meta">{m.dose && <span className="badge info">{m.dose}</span>}{m.frequence && <span className="badge info">{m.frequence}</span>}{m.duree && <span className="badge info">{m.duree}</span>}
               {!m.dose && !m.frequence && !m.duree && <span className="small faint">Posologie non renseignée</span>}</div>
           </div>

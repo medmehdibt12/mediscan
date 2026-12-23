@@ -43,8 +43,8 @@ export function NameField({ item, apply, busy }: { item: ScanItem; apply: (p: Pa
     try { setBdpm((await api.get<{ results: BdpmHit[] }>(`/catalog/search?q=${encodeURIComponent(q.trim())}`)).results); }
     catch (e) { setBdpm([]); setBdpmMsg(e instanceof Error ? e.message : "Recherche impossible."); }
   }
-  async function useCustom(name: string, composition?: string | null) {
-    if (await apply({ custom_name: name, category: cat, composition: composition ?? null })) { setQ(""); setOpen(false); setBdpm(null); }
+  async function useCustom(name: string, composition?: string | null, category = cat) {
+    if (await apply({ custom_name: name, category, composition: composition ?? null })) { setQ(""); setOpen(false); setBdpm(null); }
   }
 
   const candidates = item.candidates.filter((c) => c.name);
@@ -117,7 +117,7 @@ export function NameField({ item, apply, busy }: { item: ScanItem; apply: (p: Pa
               <span><strong>{h.brand_name}</strong> <span className="muted">{h.dci}{h.strength ? ` · ${h.strength}` : ""}</span></span>
               {h.deja_au_catalogue
                 ? <button type="button" className="btn sm" onClick={() => void pick(h.deja_au_catalogue!)}>Choisir (dans le catalogue)</button>
-                : <button type="button" className="btn sm" onClick={() => void useCustom(h.brand_name, h.dci)}><Plus size={14} /> Utiliser (non vérifié)</button>}
+                : <button type="button" className="btn sm" onClick={() => void useCustom(h.brand_name, h.dci, "medicament")}><Plus size={14} /> Utiliser ce médicament</button>}
             </div>
           ))}
           <div className="row small">
@@ -127,7 +127,7 @@ export function NameField({ item, apply, busy }: { item: ScanItem; apply: (p: Pa
             </select>
             <button type="button" className="btn sm" onClick={() => void useCustom(q.trim())} disabled={busy}><Plus size={14} /> Utiliser « {q.trim()} » (non vérifié)</button>
           </div>
-          <div className="small faint">Un produit non vérifié est conservé chez vous uniquement : ses interactions et doses maximales ne sont pas contrôlées.</div>
+          <div className="small faint">Un produit non vérifié est conservé chez vous uniquement : ses doses maximales ne sont pas contrôlées. Ses interactions le sont seulement si sa composition est connue.</div>
         </div>
       )}
     </div>

@@ -8,6 +8,7 @@ export interface User {
 export interface Medication {
   id: number; drug_name: string; dci: string; dose: string | null; frequence: string | null; duree: string | null;
   start_date: string; active: boolean; scan_id: number | null; verifie: boolean;
+  controle?: "catalogue" | "substance" | "partiel" | "aucun"; substances?: string[];
 }
 
 export interface FieldInfo {
@@ -53,6 +54,7 @@ export interface ChatSource { id: string; kind: string; label: string; text: str
 export interface ChatMessage { id: number; role: "user" | "assistant"; content: string; sources: ChatSource[]; meta: Record<string, unknown>; created_at: string }
 export interface Conversation { id: number; title: string; updated_at: string }
 
-export interface Product { id: number; name: string; category: string; category_label: string; composition: string | null; verifie: false }
+export interface Product { id: number; name: string; category: string; category_label: string; composition: string | null; verifie: false; officiel?: boolean; avertissement?: string }
+export interface Supplement { ref: string; name: string; brand: string | null; form: string | null; actives: string[] | null; followed: string[]; warnings: string | null; risk_groups: string | null }
 export interface BdpmHit { brand_name: string; dci: string | null; strength: string | null; form: string | null; url: string | null; notes: string[]; deja_au_catalogue: string | null }
 export interface DrugRow { id: number; brand_name: string; dci: string; strength: string | null; form: string | null }

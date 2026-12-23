@@ -60,7 +60,7 @@ def build(db: Session, user: models.User, now: datetime | None = None) -> list[d
     # 3. Alertes de l'analyse (doublons, interactions, doses, allergies). Les simples informations restent dans la page Alertes.
     if meds:
         for a in interaction_service.analyze_user(user, meds)["alertes"]:
-            if a["niveau"] not in ("danger", "attention"):
+            if a["niveau"] not in ("danger", "attention") or a["type"] == "controle_partiel":      # état du contrôle, pas un danger : page Alertes
                 continue
             items.append(_item(_alert_key(a), "alerte", a["niveau"] == "danger",
                                "Alerte de sécurité" if a["niveau"] == "danger" else "Point d'attention",

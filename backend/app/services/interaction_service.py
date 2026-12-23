@@ -3,10 +3,10 @@
 Règle d'or : l'absence d'interaction documentée n'est JAMAIS une preuve d'absence de risque.
 La gravité vient de la base source (DDInter) ; MediScan n'en invente aucune."""
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from .. import models
-from ..rules import NIVEAU, analyze
+from ..rules import NIVEAU, analyze, load_complements
 from .catalog import fold
 
 SEVERITIES = ("majeure", "modérée", "mineure")
@@ -22,11 +22,24 @@ NO_DATA_NOTICE = (
 
 
 def analyze_user(user: models.User, meds: list[models.UserMedication]) -> dict:
+    from . import substances                                     # import tardif : `substances` dépend du catalogue
+    infos = {m.id: substances.du_medicament(object_session(m), m) for m in meds if m.catalog_status != "catalogue"}
     payload = [{"nom": m.drug_name, "dose": m.dose, "frequence": m.frequence, "duree": m.duree,
-                "a_confirmer": False} for m in meds]
+                "a_confirmer": False, **(infos.get(m.id) or {})} for m in meds]
     res = analyze(payload, {"allergies": user.allergies or []})
     return {**res, "medicaments_analyses": [m.drug_name for m in meds], "avis": NO_DATA_NOTICE,
-            "produits_non_verifies": [m.drug_name for m in meds if m.catalog_status != "catalogue"]}
+            "produits_non_verifies": [m.drug_name for m in meds if m.catalog_status != "catalogue" and substances.etat(infos[m.id]) == "aucun"],
+            "controles_par_substance": [m.drug_name for m in meds if m.id in infos and substances.etat(infos[m.id]) != "aucun"]}
+
+
+def my_substances(db: Session, meds: list[models.UserMedication]) -> set[str]:
+    """Substances à placer dans « mon » graphe : DCI du catalogue, ou substances retrouvées ; à défaut, le nom du produit."""
+    from . import substances
+    out = set()
+    for m in meds:
+        info = None if m.catalog_status == "catalogue" else substances.du_medicament(db, m)
+        out |= {m.dci.strip().lower()} if m.catalog_status == "catalogue" else set((info or {}).get("substances") or [m.drug_name.strip().lower()])
+    return out
 
 
 def build_graph(db: Session, only_dci: set[str] | None = None, severity: list[str] | None = None,
@@ -46,6 +59,11 @@ def build_graph(db: Session, only_dci: set[str] | None = None, severity: list[st
         edges.append({"id": rid, "source": a, "target": b, "severity": sev,
                       "level": NIVEAU.get(sev, "attention"), "message": msg})
 
+    if only_dci:                                       # compléments : paires de l'ANSM, tenues à part de la table DDInter
+        for n, (paire, (sev, msg)) in enumerate(load_complements().items(), 1):
+            if paire <= only_dci and (not wanted or fold(sev) in wanted):
+                a, b = sorted(paire)
+                edges.append({"id": -n, "source": a, "target": b, "severity": sev, "level": NIVEAU.get(sev, "attention"), "message": msg})
     ids = set(only_dci or ()) | {e["source"] for e in edges} | {e["target"] for e in edges}
     if q:
         needle = fold(q)
@@ -73,6 +91,7 @@ def build_graph(db: Session, only_dci: set[str] | None = None, severity: list[st
             by_dci.setdefault(d.dci.strip().lower(), []).append(d)
 
     with_data = {r[1].strip().lower() for r in rows} | {r[2].strip().lower() for r in rows}
+    with_data |= {x for e in edges for x in (e["source"], e["target"])}
     nodes = [{
         "id": i, "label": i,
         "drugs": sorted(d.brand_name for d in by_dci.get(i, [])),

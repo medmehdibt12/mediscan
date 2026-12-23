@@ -68,6 +68,7 @@ class ProductIn(BaseModel):
     category: str = "autre"
     composition: str | None = Field(None, max_length=255)
     form: str | None = Field(None, max_length=100)
+    complement_ref: str | None = Field(None, max_length=40)      # complément choisi dans la liste officielle : nom et composition viennent d'elle
 
 
 class ItemCorrection(BaseModel):

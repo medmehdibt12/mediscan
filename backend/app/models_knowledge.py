@@ -223,6 +223,25 @@ class SourceCache(Base):
     fetched_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 
+class Supplement(Base):
+    """Complément alimentaire déclaré en France (Compl'Alim, données ouvertes). Table à part des médicaments : la déclaration dit ce
+    que contient le produit, elle n'est ni une autorisation de médicament ni une preuve d'efficacité ou d'innocuité."""
+    __tablename__ = "supplements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref: Mapped[str] = mapped_column(String(40), unique=True)            # complalim:<identifiant officiel>
+    name: Mapped[str] = mapped_column(String(255))
+    brand: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    key: Mapped[str] = mapped_column(String(420), index=True)            # nom + marque, sans accents ni casse
+    form: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    actives: Mapped[list | None] = mapped_column(JSON, nullable=True)    # ingrédients actifs déclarés ; NULL = composition illisible
+    substances: Mapped[list | None] = mapped_column(JSON, nullable=True) # ceux dont une interaction officielle est connue
+    warnings: Mapped[str | None] = mapped_column(Text, nullable=True)    # mises en garde du fabricant
+    risk_groups: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decided_on: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
 class SyncRun(Base):
     """Journal des synchronisations (import ou enrichissement) : ce qui a été fait, ce qui a échoué."""
     __tablename__ = "sync_runs"
