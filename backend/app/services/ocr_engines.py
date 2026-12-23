@@ -6,6 +6,7 @@ import cv2
 
 from .. import ml
 from ..ai.vision import zones as zn
+from ..extraction import CONT_RE, is_duration_line, match_drug
 from ..ocr_eval import to_lines
 
 log = logging.getLogger(__name__)
@@ -119,6 +120,10 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
             if s["kind"] != "texte" and _inside(b, s["box"]) and not _cadre_englobant(s, shapes, img_bgr.shape):
                 kind = s["kind"]
         out.append({"box": b, "kind": kind, "trocr": None, "easyocr": None})
+    lignes = [z for z in out if z["kind"] == "texte"]
+    for z, b in zip(lignes, zn.etendre_zones(img_bgr, [z["box"] for z in lignes])):      # lettres laissées dehors par le détecteur
+        if b != z["box"]:
+            z["box_detectee"], z["box"] = z["box"], b
     for s in shapes:                                    # grandes formes non texte sans boîte de détection : à tracer
         if s["kind"] != "texte" and not any(_inside(z["box"], s["box"]) for z in out):
             out.append({"box": s["box"], "kind": s["kind"], "trocr": None, "easyocr": None})
@@ -140,11 +145,27 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
             n = len(easy["text"]) if easy else None
             parts.append((easy, _read_trocr(img_bgr, sb, n) if tr_ok else None))
         z["easyocr"], z["trocr"] = assemble(parts, 0), assemble(parts, 1)
+        if z.get("box_detectee"):
+            _relire_nom_perdu(z, reader, img_bgr, tr_ok)
         z["colonnes"] = len(segs)
         z["morceaux_trocr"] = sum(len(zn.split_wide(img_bgr, sb, chars=len(p[0]["text"]) if p[0] else None))
                                   for sb, p in zip(segs, parts))
         z["marge"] = [t for t in (_marge(parts, i) for i in range(1, len(parts))) if t]
     return out
+
+
+def _relire_nom_perdu(z, reader, img, tr_ok) -> None:
+    """Une zone prolongée se lit en général mieux, mais pas toujours : le TrOCR ramène chaque ligne à un carré, quelques lettres de
+    plus changent sa lecture. Si la ligne prolongée ne donne ni nom reconnu ni consigne, on relit la zone d'origine et on ne garde cette
+    lecture QUE si un nom de médicament y est reconnu."""
+    for eng in ("easyocr", "trocr"):
+        lu = (z[eng] or {}).get("text") or ""
+        if not lu or match_drug(lu) or CONT_RE.match(lu) or is_duration_line(lu):
+            continue
+        b = z["box_detectee"]
+        avant = (_read_easy_zone(reader, img, b) if reader is not None else None) if eng == "easyocr" else (_read_trocr(img, b) if tr_ok else None)
+        if avant and match_drug(avant["text"]):
+            z[eng] = avant
 
 
 def _read_trocr(img, box, chars=None):

@@ -57,3 +57,38 @@ def test_dosage_mal_lu_et_pendant_ampute():
     """Lectures réelles d'EasyOCR : « mq » pour « mg » (numéro de liste perdu), « endant » pour « pendant »."""
     out = ex.extract_all(["Xyzaline   500 mq", "1 cp 2 fois/jour", "endant 7 jours"])
     assert [(e["nom_lu"], e["dose"], e["frequence"], e["duree"]) for e in out] == [("Xyzaline", "1 comprimé", "2 fois/jour", "7 jours")]
+
+
+@pytest.mark.parametrize("mot", ["pendant", "pendont", "pendants", "endant", "Pendant"])
+def test_duree_rattachee_malgre_pendant_mal_lu(mot):
+    out = ex.extract_all(["Doliprane 1000 mg", "1 cp 3 fois/jour", f"{mot} 5 jours"])
+    assert len(out) == 1 and out[0]["duree"] == "5 jours"
+
+
+@pytest.mark.parametrize("ligne", ["bendant 5 jours", "sindant 14 jours", "Endant 7 jours AZ", "endant /4_jours", "Le Bhr pendant 3 jours"])
+def test_ligne_de_duree_mal_lue_reconnue(ligne):
+    assert ex.is_duration_line(ligne)
+
+
+@pytest.mark.parametrize("ligne", ["Xyzaline pendant 7 jours", "Spasfon 7 jours", "Smecta 3 jours", "Doliprane 500 mg pendant 5 jours", ""])
+def test_un_medicament_suivi_de_sa_duree_n_est_pas_une_ligne_de_duree(ligne):
+    assert not ex.is_duration_line(ligne)
+
+
+def test_les_deux_moteurs_lisent_mal_pendant_un_seul_element():
+    """Lectures réelles : « ~A cP » et « pendont » d'un côté, « bendant » de l'autre ; un deuxième élément sans nom apparaissait."""
+    items = ocr_fusion.fuse([_z("Spasfon 80 mg", "Spasfon 80 mg"), _z("~A cP   3 fois /jour", "1 cp 3 fois/jour"),
+                             _z("pendont   5 jours", "bendant 5 jours")])
+    assert len(items) == 1 and items[0]["nom"].startswith("Spasfon") and items[0]["fields"]["duree"]["value"] == "5 jours"
+
+
+def test_nom_hors_base_affiche_celui_qui_est_reconnu(monkeypatch):
+    """TrOCR lit « Xyzaline » (connu des produits importés), EasyOCR « Xyzaqine » : on affiche le nom reconnu, toujours à confirmer."""
+    avant = list(ex._PRODUCT_ALL)
+    ex.set_product_names([*avant, "Xyzaline"])
+    try:
+        it = ocr_fusion.fuse([_z("Xyqaqine 500 mq", "Xyzaline 500 mg"), _z("1 cp 2 fois/jour", "1 cp 2 fois/jour")])[0]
+    finally:
+        ex.set_product_names(avant)
+    assert it["nom_lu"] == "Xyzaline" and it["nom"] is None and it["a_confirmer"]
+    assert it["fields"]["nom"]["status"] == "hors_base"

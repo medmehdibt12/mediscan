@@ -250,7 +250,7 @@ DOSE_RE = re.compile(
 DUREE_RE = re.compile(r"(\d+)\s*(jo\w{2,3}s?|jc\w{2,3}|jrs?\b|j\b|sem(?:aines?\b|\.|\b)|mois)", re.I)
 DUREE_SEULE_RE = re.compile(r"(?<![/\w])(jours|joury|jcurs|semaines|mois)\b", re.I)
 CONT_RE = re.compile(
-    r"^\W*(\d|(?-i:[lI|])\s|ap{1,2}li\w{2,5}\s|c\w{0,2}pri|cp\b|g\w?lule|sachet|ampoule|cuill|matin|soir|p?endant|qsp|[(c]?max\b|toutes\b|chaque\b|si\s)",
+    r"^\W*(\d|(?-i:[lI|])\s|ap{1,2}li\w{2,5}\s|c\w{0,2}pri|cp\b|g\w?lule|sachet|ampoule|cuill|matin|soir|pendant|qsp|[(c]?max\b|toutes\b|chaque\b|si\s)",
     re.I,
 )
 
@@ -388,6 +388,16 @@ def strip_list_mark(line):
 
 
 # Dosage écrit juste après le nom (« Gaviscon 250 m9 », « Flagyl 500 mq ») : preuve que la ligne nomme un médicament, même inconnu.
+_AVANT_DUREE_RE = re.compile(r"^\W*((?:[A-Za-zÀ-ÿ\d]{1,3}\W+){0,3}?)([A-Za-zÀ-ÿ]{5,8})\W+[\dIl/]{1,3}[\s_]*(?:jo|j\b|sem|mois)", re.I)
+
+
+def is_duration_line(line):
+    """Ligne « pendant 7 jours », même mal lue (« bendant », « sindant », « endant », « Le 8h pendont ») : jamais un nom de
+    médicament, toujours la suite du précédent. Seuls des mots très courts peuvent la précéder : « Xyzal pendant 7 jours » n'en est pas une."""
+    m = _AVANT_DUREE_RE.match(line)
+    return bool(m) and fuzz.ratio(norm(m.group(2)), "pendant") >= 70
+
+
 FORCE_RE = re.compile(r"\d+(?:[.,]\d+)?\s*(?:m[g9q]|mcg|[µu]g|g|ml|%)(?![A-Za-zÀ-ÿ])", re.I)
 
 
@@ -470,6 +480,8 @@ def extract_line(line):
     head, rest = line.split(":", 1) if has_colon else (line, line)
     cand = strip_list_mark(head).lstrip("-•* ").strip()
     m = match_drug(head if has_colon else line)
+    if m and m[1] < 100 and is_duration_line(line):
+        m = None                                        # « sindant 14 jours » ressemble à une marque : c'est « pendant »
 
     dose, freq, duree = parse_dose(rest), parse_freq(rest), parse_duree(rest)
     has_info = any([dose, freq, duree])
@@ -529,7 +541,7 @@ def extract_all(lines):
             e["nom"] is None
             and not e.get("inconnu")
             and last is not None
-            and CONT_RE.match(line.lstrip("-•* "))
+            and (CONT_RE.match(line.lstrip("-•* ")) or is_duration_line(line))
             and (any(_missing(last[f]) for f in FIELDS) or _complete_plafond(last, e))
         )
         if can_merge:

@@ -245,6 +245,9 @@ def fuse(zones: list[dict]) -> list[dict]:
                 if not any(fuzz.ratio(norm(h), norm(x)) >= 80 for x in hints):
                     hints.append(h)
         name_f, cands, name_note = _fuse_name(readings, ran, nom_lu, suspect, conf)
+        if name_f["status"] == "hors_base":                      # nom reconnu par UN moteur (« Flagyl ») : c'est lui qu'on montre, pas la
+            hors = next(r["nom"] for r in (a, b) if tier(r) == "hors_base")      # lecture déformée de l'autre (« Flaqul »)
+            nom_lu = brand_key(hors)
         fields = {"nom": {**name_f, "original_ocr": text["trocr"] or text["easyocr"] or None}}
         notes = [name_note] if name_note else []
         for f in FIELDS:
