@@ -174,7 +174,9 @@ def main():
     best.generation_config.max_length = MAX_LEN
     best.save_pretrained(out)
     processor.save_pretrained(out)
-    ev = Seq2SeqTrainer(model=best, args=args, data_collator=default_data_collator, compute_metrics=metrics)
+    # eval_dataset exigé par eval_strategy="steps" (le Trainer le valide à la construction) ; evaluate() reçoit chaque jeu explicitement.
+    ev = Seq2SeqTrainer(model=best, args=args, eval_dataset=vals[noms_val[0]], data_collator=default_data_collator,
+                        compute_metrics=metrics)
     final = {nom: ev.evaluate(eval_dataset=ds, metric_key_prefix="final")["final_cer"] for nom, ds in vals.items()}
     print("CER du modèle retenu (rechargé) :", final)
     coherent = abs(final[noms_val[0]] - meilleur["primaire"]) < 0.005
