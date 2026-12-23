@@ -115,7 +115,7 @@ class BdpmSource:
         for r in rows:
             if len(r) < 8 or not r[0].strip().isdigit():
                 continue
-            head = r[1].split(",")[0].strip()
+            head = re.split(r",(?!\d)", r[1])[0].strip()          # virgule décimale conservée (« 0,33 mg/ml »)
             entries.append({"cis": r[0].strip(), "denomination": r[1].strip(), "head": head, "core": _core(head),
                             "form": r[2].strip(), "statut_amm": r[4].strip(), "commercialisation": r[6].strip(),
                             "titulaire": r[10].strip() if len(r) > 10 else ""})

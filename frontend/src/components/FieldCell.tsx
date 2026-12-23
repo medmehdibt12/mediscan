@@ -29,7 +29,7 @@ export function FieldCell({ item, field, apply, busy }: { item: ScanItem; field:
           <button className="btn sm primary" type="submit" disabled={busy}>OK</button>
         </form>
       )}
-      {state === "conflict" && options.length > 0 && (
+      {(state === "conflict" || state === "uncertain") && options.length > 0 && (
         <div className="reads" aria-label="Choisir une des lectures">
           {options.map(([engine, v]) => <button key={engine} type="button" className="chip" disabled={busy} onClick={() => void save(v)}>{v}</button>)}
         </div>
@@ -41,7 +41,7 @@ export function FieldCell({ item, field, apply, busy }: { item: ScanItem; field:
         </div>
       )}
       <div className="row">
-        {state === "uncertain" && shown && <button type="button" className="btn sm" disabled={busy} onClick={() => void save(shown)}><Check size={14} /> C’est exact</button>}
+        {state === "uncertain" && shown && options.length === 0 && <button type="button" className="btn sm" disabled={busy} onClick={() => void save(shown)}><Check size={14} /> C’est exact</button>}
         <button type="button" className="btn sm ghost" disabled={busy} onClick={() => { setText(shown ?? ""); setEdit(!edit); }}>Corriger</button>
         {state === "missing" && !corrected && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void save("")} title="Confirmer que ce champ reste vide"><Eraser size={14} /> Laisser vide</button>}
       </div>

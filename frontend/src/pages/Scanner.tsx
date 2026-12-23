@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, ArrowRight, Camera, Check, FileText, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Dropzone, useWindowDrop } from "../components/Dropzone";
 import { FieldCell } from "../components/FieldCell";
 import { NameField, type Patch } from "../components/NameField";
@@ -31,6 +31,7 @@ function unreadLines(scan: Scan | null): string[] {
 
 export default function Scanner() {
   const toast = useToast();
+  const [params, setParams] = useSearchParams();
   const [phase, setPhase] = useState<Phase>("idle");
   const [scan, setScan] = useState<Scan | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -48,6 +49,7 @@ export default function Scanner() {
     if (err) { toast(err, "err"); return; }
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     urlRef.current = f.type.startsWith("image/") ? URL.createObjectURL(f) : null;
+    setParams({}, { replace: true });
     setFile(f); setPreview(urlRef.current); setError(""); setScan(null); setResult(null); setPhase("analyzing");
     try {
       const s = await api.upload<Scan>("/scans", f);
@@ -56,7 +58,7 @@ export default function Scanner() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analyse impossible."); setPhase("idle");
     }
-  }, [toast]);
+  }, [toast, setParams]);
 
   useEffect(() => { const f = handoff.take(); if (f) void start(f); }, [start]);
   useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
@@ -83,7 +85,28 @@ export default function Scanner() {
     } catch (e) { toast(e instanceof Error ? e.message : "Confirmation impossible.", "err"); setPhase("review"); } finally { setBusy(false); }
   }
 
-  const reset = () => { setScan(null); setFile(null); setPreview(null); setResult(null); setPhase("idle"); };
+  // reprise d'une ordonnance en attente (notification, lien) : /app/scanner?scan=12
+  const demande = Number(params.get("scan")) || null;
+  useEffect(() => {
+    if (!demande) return;
+    let vivant = true;
+    setError("");
+    api.get<Scan>(`/scans/${demande}`).then((s) => {
+      if (!vivant) return;
+      if (s.status !== "needs_review") { toast("Cette ordonnance a déjà été traitée.", "info"); setParams({}, { replace: true }); return; }
+      if (urlRef.current) { URL.revokeObjectURL(urlRef.current); urlRef.current = null; }
+      setFile(null); setPreview(null); setResult(null); setScan(s); setPhase("review");
+    }).catch(() => { if (vivant) { setError("Cette ordonnance n’existe plus. Vous pouvez en scanner une nouvelle."); setParams({}, { replace: true }); } });
+    return () => { vivant = false; };
+  }, [demande, setParams, toast]);
+
+  async function supprimer() {
+    if (!scan || !window.confirm("Supprimer cette lecture ? Les médicaments déjà confirmés sont conservés.")) return;
+    try { await api.del(`/scans/${scan.id}`); toast("Lecture supprimée.", "info"); reset(); } catch (e) { toast(e instanceof Error ? e.message : "Suppression impossible.", "err"); }
+  }
+
+  const reprise = phase === "review" && !file;
+  const reset = () => { setParams({}, { replace: true }); setScan(null); setFile(null); setPreview(null); setResult(null); setPhase("idle"); };
   const sum = scan ? summarize(scan.items) : null;
 
   return (
@@ -127,7 +150,7 @@ export default function Scanner() {
               </div>
             )}
             <AnimatePresence initial={false}>
-              {scan.items.map((it, idx) => {
+              {scan.items.filter((it) => it.status !== "confirmed").map((it, idx) => {
                 const bl = blockers(it); const rej = it.status === "rejected";
                 return (
                   <motion.div key={it.id} layout initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }} className={`glass item ${rej ? "rejected" : bl.length ? "blocked" : "ready"}`}>
@@ -151,14 +174,15 @@ export default function Scanner() {
             {sum && scan.items.length > 0 && (
               <div className="glass sumbar" role="region" aria-label="Récapitulatif">
                 <div className="grow"><strong>{sum.ready}</strong> prêt{sum.ready > 1 ? "s" : ""} sur <strong>{sum.total}</strong>{sum.blocked > 0 && <span className="muted small"> · {sum.blocked} à valider avant confirmation</span>}</div>
-                <button className="btn" type="button" onClick={reset}><X size={16} /> Annuler</button>
+                {reprise && <button className="btn danger" type="button" onClick={() => void supprimer()}><Trash2 size={16} /> Supprimer</button>}
+                <button className="btn" type="button" onClick={reset}><X size={16} /> {reprise ? "Plus tard" : "Annuler"}</button>
                 <button className="btn primary" type="button" disabled={sum.ready === 0 || busy} onClick={() => void confirm()}>
                   {phase === "confirming" ? <span className="spinner" /> : <Check size={17} />} Confirmer {sum.ready > 0 ? `(${sum.ready})` : ""}
                 </button>
               </div>
             )}
                       </div>
-          <aside className="glass preview">{preview ? <img src={preview} alt="Ordonnance déposée" /> : <div className="empty"><FileText size={36} />PDF</div>}<p className="small muted" style={{ margin: ".6rem .3rem 0" }}>L’image reste sur votre appareil : elle n’est pas enregistrée par le serveur.</p></aside>
+          <aside className="glass preview">{preview ? <img src={preview} alt="Ordonnance déposée" /> : <div className="empty"><FileText size={36} />{reprise ? "Prenez votre feuille : la photo n’est jamais enregistrée." : "PDF"}</div>}{!reprise && <p className="small muted" style={{ margin: ".6rem .3rem 0" }}>L’image reste sur votre appareil : elle n’est pas enregistrée par le serveur.</p>}</aside>
         </div>
       )}
 

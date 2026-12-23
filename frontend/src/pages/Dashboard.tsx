@@ -84,7 +84,7 @@ export default function Dashboard() {
               ))}
             </div>
           )}
-          {sched && sched.non_planifies.length > 0 && <div className="callout warn" style={{ marginTop: ".8rem" }}><AlertTriangle size={16} /><span className="small">{sched.non_planifies.length} médicament(s) sans horaire calculable : fréquence à préciser dans « Médicaments ».</span></div>}
+          {sched && sched.non_planifies.length > 0 && <div className="callout warn" style={{ marginTop: ".8rem" }}><AlertTriangle size={16} /><span className="small">Sans horaire : {sched.non_planifies.map((m) => `${m.medicament} (${m.raison})`).join(" ; ")}.</span></div>}
         </section>
 
         <section className="glass card">

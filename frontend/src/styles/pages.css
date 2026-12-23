@@ -35,7 +35,7 @@
 .edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin-top: .8rem; grid-column: 1 / -1; }
 .day { padding: .9rem 1rem; margin-bottom: .7rem; } .day h4 { margin-bottom: .5rem; text-transform: capitalize; } .day.today { border-color: var(--teal); }
 .tl { display: grid; gap: .7rem; } .tl .bar { display: grid; grid-template-columns: 150px 1fr 140px; gap: .8rem; align-items: center; } @media (max-width: 600px) { .tl .bar { grid-template-columns: 1fr; gap: .3rem; } }
-.alert-item { display: flex; gap: .8rem; padding: .9rem 1rem; border-radius: 16px; border: 1px solid var(--border); background: var(--card); margin-bottom: .7rem; } .alert-item.danger { border-color: var(--bad); background: var(--bad-bg); } .alert-item.warn { border-color: var(--warn); background: var(--warn-bg); } .alert-item.info { border-color: var(--info); }
+.alert-item { display: flex; gap: .8rem; padding: .9rem 1rem; border-radius: 16px; border: 1px solid var(--border); background: var(--card); margin-bottom: .7rem; } .alert-item > svg { flex: none; margin-top: 3px; } .alert-item.danger { border-color: var(--bad); background: var(--bad-bg); } .alert-item.warn { border-color: var(--warn); background: var(--warn-bg); } .alert-item.info { border-color: var(--info); }
 .graph { width: 100%; height: auto; max-height: 460px; } .graph text { fill: var(--text); font-size: 11px; font-weight: 650; } .graph .node { cursor: grab; }
 
 /* Assistant */
@@ -78,4 +78,4 @@ table.cmp th, table.cmp td { text-align: left; padding: .5rem .65rem; border-bot
 table.cmp thead th { font-weight: 700; position: sticky; top: 0; background: var(--surface); }
 table.cmp tbody th { font-weight: 600; color: var(--muted); white-space: nowrap; }
 .mat { border-collapse: collapse; font-size: .8rem; } .mat th, .mat td { padding: .3rem .5rem; border: 1px solid var(--border); text-align: center; } .mat td.hi { background: var(--info-bg); font-weight: 700; }
-.bar { height: 10px; border-radius: 6px; background: var(--soft); overflow: hidden; } .bar > span { display: block; height: 100%; background: var(--primary); }
+.jauge { height: 10px; border-radius: 6px; background: var(--soft); overflow: hidden; } .jauge > span { display: block; height: 100%; background: var(--primary); }
