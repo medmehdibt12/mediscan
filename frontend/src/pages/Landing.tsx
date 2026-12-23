@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Bell, CalendarClock, Lock, MessageCircle, ScanLine, ShieldCheck, UserCheck } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Logo } from "../components/Art";
+import { Marque } from "../components/Art";
 import { ScanDemo } from "../components/ScanDemo";
 import { UserMenu } from "../components/UserMenu";
 import { useAuth } from "../lib/auth";
@@ -19,7 +19,7 @@ export function Landing() {
   return (
     <div className="land">
       <header className="land-nav">
-        <div className="brand"><Logo /><span>Medi<b className="grad-text">Scan</b></span></div>
+        <div className="brand"><Marque size={38} /></div>
         <div className="row"><Link className="btn primary" to={cta.to}>{user ? "Mon espace" : "Commencer"}</Link><UserMenu /></div>
       </header>
 

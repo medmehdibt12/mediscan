@@ -5,7 +5,6 @@ export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDat
 export const dayLabel = (s: string) => cap(parseISO(s).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 export const shortDay = (s: string) => cap(parseISO(s).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" }));
 export const monthLabel = (d: Date) => cap(d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }));
-export const greeting = (h = new Date().getHours()) => (h < 5 ? "Bonne nuit" : h < 18 ? "Bonjour" : "Bonsoir");
 export const minutesOf = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 
 export const LEVEL_LABEL: Record<string, string> = { danger: "Important", attention: "Attention", info: "Information" };

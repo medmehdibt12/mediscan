@@ -108,15 +108,27 @@ export function CalendarArt({ size = 120 }: P) {
   );
 }
 
-export function Logo({ size = 34 }: P) {
-  const id = useId();
+interface LogoProps extends P { fond?: string; coupe?: string; accent?: string }
+
+/** Symbole MediScan : la coupe et le serpent des pharmaciens dans un cadre de scan. Dessin original. */
+export function Logo({ size = 34, fond = "#0B1F3A", coupe = "#FFFFFF", accent = "#3FD0C6" }: LogoProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0b6bb5" /><stop offset="1" stopColor="#0e9aa7" /></linearGradient></defs>
-      <rect width="64" height="64" rx="16" fill={`url(#${id})`} />
-      <g fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14 26h36c0 11-8 18-18 18S14 37 14 26z" /><path d="M32 44v8M23 55h18" /><path d="M44 26c7-1 9-9 4-12-4-2-8 1-6 5" />
+    <svg width={size} height={size} viewBox="0 0 96 96" aria-hidden="true">
+      <rect width="96" height="96" rx="24" fill={fond} />
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 30v-6a8 8 0 018-8h6M66 16h6a8 8 0 018 8v6M80 66v6a8 8 0 01-8 8h-6M30 80h-6a8 8 0 01-8-8v-6" stroke={accent} strokeWidth="4.5" />
+      <path d="M28 40h40c-1 11-9 17-20 17s-19-6-20-17z" fill={coupe} stroke={coupe} strokeWidth="3" />
+      <path d="M48 57v15M38 74h20" stroke={coupe} strokeWidth="5" />
+      <path d="M39 70c-6-5 1-9 9-10s16-5 11-11" stroke={fond} strokeWidth="8.5" />
+      <path d="M39 70c-6-5 1-9 9-10s16-5 11-11c-4-5-16-2-19-9-3-8 5-14 13-12" stroke={accent} strokeWidth="4.5" />
+      <path d="M53 28c4-3 9-1 9 2s-5 4-9 2z" fill={accent} stroke={accent} strokeWidth="2.5" />
       </g>
+      <circle cx="57.5" cy="29.5" r="1.3" fill={fond} />
     </svg>
   );
+}
+
+/** Symbole et nom, à utiliser partout où la marque apparaît. `surSombre` : fond bleu nuit. */
+export function Marque({ size = 34, surSombre = false }: P & { surSombre?: boolean }) {
+  return <><Logo size={size} fond={surSombre ? "#14305A" : "#0B1F3A"} /><span>Medi<b>Scan</b></span></>;
 }

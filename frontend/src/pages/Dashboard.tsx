@@ -3,10 +3,12 @@ import { AlertTriangle, Bell, CalendarClock, Pill } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Dropzone, useWindowDrop } from "../components/Dropzone";
+import { MediSense } from "../components/MediSense";
 import { ErrorState, Loading } from "../components/States";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { greeting, iso } from "../lib/format";
+import { accueil } from "../lib/accueil";
+import { iso } from "../lib/format";
 import { handoff } from "../lib/handoff";
 import { useToast } from "../lib/toast";
 import type { Analysis, Medication, Schedule } from "../lib/types";
@@ -30,7 +32,7 @@ export default function Dashboard() {
 
   const go = (f: File) => { handoff.set(f); nav("/app/scanner"); };
   const over = useWindowDrop(go);
-  const today = iso(new Date());
+  const today = iso(new Date()), salut = accueil();
   const doses = (sched?.days[today] ?? []).slice().sort((a, b) => a.heure.localeCompare(b.heure));
   const nowHM = new Date().toTimeString().slice(0, 5);
   const nextIdx = doses.findIndex((d) => d.heure >= nowHM);
@@ -42,7 +44,14 @@ export default function Dashboard() {
   return (
     <div>
       {over && <div className="drop-veil"><div>Relâchez pour analyser l’ordonnance</div></div>}
-      <div className="page-head"><h2>{greeting()}{user?.full_name ? `, ${user.full_name.split(" ")[0]}` : ""} 👋</h2><p>Voici votre journée. Glissez une ordonnance n’importe où dans la page pour la scanner.</p></div>
+      <section className="hero-ms">
+        <MediSense size={176} accueil pose={failed.sched || failed.an ? "verifier" : "repos"} />
+        <div className="grow">
+          <h2>{salut.salut}{user?.full_name ? ` ${user.full_name.split(" ")[0]}` : ""}.<br />{salut.message}</h2>
+          <p>Je suis MediSense, l’assistante IA de MediScan. Je vous explique votre ordonnance avec des mots simples. Je ne suis pas médecin.</p>
+          <div className="row"><Link className="btn aqua" to="/app/scanner">Scanner une ordonnance</Link><Link className="btn nuit" to="/app/assistant">Commencer une conversation</Link></div>
+        </div>
+      </section>
 
       <div className="stat-grid">
         {[

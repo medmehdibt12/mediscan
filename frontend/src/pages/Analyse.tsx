@@ -200,7 +200,7 @@ export default function Analyse() {
   };
   return (
     <div>
-      <div className="page-head"><h2>Analyse intelligente</h2><p>Sélectionnez plusieurs médicaments : composition, allergies déclarées et interactions documentées, côte à côte. Chaque information indique sa source, son pays et sa date ; ce qui manque est signalé.</p></div>
+      <div className="page-head"><h2>Comparer des médicaments</h2><p>Sélectionnez plusieurs médicaments : composition, allergies déclarées et interactions documentées, côte à côte. Chaque information indique sa source, son pays et sa date ; ce qui manque est signalé.</p></div>
       <section className="glass card">
         <Picker picks={picks} setPicks={setPicks} />
         <label className="row small" style={{ marginTop: ".8rem" }}><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Inclure mes médicaments actifs</label>
