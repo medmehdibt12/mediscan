@@ -8,6 +8,7 @@ export interface User {
 export interface Medication {
   id: number; drug_name: string; dci: string; dose: string | null; frequence: string | null; duree: string | null;
   start_date: string; active: boolean; scan_id: number | null; verifie: boolean;
+  controle?: "catalogue" | "substance" | "partiel" | "aucun"; substances?: string[];
 }
 
 export interface FieldInfo {
@@ -30,9 +31,16 @@ export interface ScanItem {
   effective: { drug_name: string | null; perso: boolean; dose: string | null; frequence: string | null; duree: string | null };
 }
 
+/** Une ligne de l'historique des ordonnances. */
+export interface Resume {
+  id: number; status: string; created_at: string; confirmed_at: string | null; page_count: number;
+  items: number; confirmes: number; ecartes: number; a_verifier: number; medicaments: { nom: string; confirme: boolean }[];
+}
+
 export interface Scan {
   id: number; status: string; engine: string | null; page_count: number; items: ScanItem[]; avertissement: string;
-  quality: unknown;
+  quality: unknown; created_at: string;
+  traitement?: { id: number; drug_name: string; active: boolean }[];
 }
 
 export interface ScheduleEvent { date: string; heure: string; medicament: string; dose: string | null; medication_id: number }
@@ -49,10 +57,12 @@ export interface GraphNode { id: string; label: string; drugs: string[]; mine: b
 export interface GraphEdge { id: number; source: string; target: string; severity: string; level: string; message: string }
 export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; truncated?: boolean; total_edges?: number; avis: string; legend: { severity: string; level: string; label: string }[] }
 
-export interface ChatSource { id: string; kind: string; label: string; text: string }
-export interface ChatMessage { id: number; role: "user" | "assistant"; content: string; sources: ChatSource[]; meta: Record<string, unknown>; created_at: string }
+export interface ChatSource { id: string; kind: string; label: string; text: string; url?: string | null }
+export interface ChatMeta { mode?: string; category?: string; intention?: string; langue?: string; suggestions?: string[]; liens?: { to: string; label: string }[]; rappel?: string; [k: string]: unknown }
+export interface ChatMessage { id: number; role: "user" | "assistant"; content: string; sources: ChatSource[]; meta: ChatMeta; created_at: string }
 export interface Conversation { id: number; title: string; updated_at: string }
 
-export interface Product { id: number; name: string; category: string; category_label: string; composition: string | null; verifie: false }
+export interface Product { id: number; name: string; category: string; category_label: string; composition: string | null; verifie: false; officiel?: boolean; avertissement?: string }
+export interface Supplement { ref: string; name: string; brand: string | null; form: string | null; actives: string[] | null; followed: string[]; warnings: string | null; risk_groups: string | null }
 export interface BdpmHit { brand_name: string; dci: string | null; strength: string | null; form: string | null; url: string | null; notes: string[]; deja_au_catalogue: string | null }
 export interface DrugRow { id: number; brand_name: string; dci: string; strength: string | null; form: string | null }

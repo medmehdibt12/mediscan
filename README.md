@@ -12,11 +12,12 @@ Scanner d'ordonnances (OCR TrOCR + EasyOCR), vérification par l'utilisateur, s�
 | API (auth, scans, vérification, médicaments, interactions, planning, chatbot, vision) | ✅ implémentée, testée (voir plus bas) |
 | OCR TrOCR + EasyOCR + consensus | ✅ (poids TrOCR à fournir, voir *Modèles*) |
 | Démo web mono-page `/app/` | ✅ (ancienne, sans compte) |
-| Application web React/TypeScript | ⏳ à faire — `docs/ROADMAP.md` |
-| Application mobile Flutter | ⏳ à faire |
+| Application web React/TypeScript `/web/` | ✅ — `docs/FRONTEND.md` |
+| Modèle de langage local (facultatif, désactivé par défaut) | ✅ reformule les réponses générales, avec contrôle — `docs/LLM_LOCAL.md` |
+| Application Android (se connecte au PC par le Wi-Fi) et iPhone par le navigateur | ✅ à essayer sur chaque téléphone — `docs/MOBILE.md` |
 | VLM, LayoutLM, détection de pilules | ⏳ non commencé, pour de bonnes raisons — `docs/ROADMAP.md` |
 
-Audit initial : `docs/AUDIT.md` · Résultats OCR réels : `docs/EVALUATION.md`.
+Bilan : `docs/RAPPORT_FINAL.md` · Audit initial : `docs/AUDIT.md` · Résultats OCR réels : `docs/EVALUATION.md`.
 
 ## Démarrage rapide (sans Docker, SQLite)
 ```bash
@@ -57,9 +58,10 @@ Autres : `/vision/quality`, `/vision/classify`, `/vision/packaging`, `/vision/co
 - Les lectures en conflit entre moteurs sont **conservées** (`conflicts`), pas écrasées.
 - « Aucune interaction documentée » n'est jamais présenté comme « sans risque ».
 - Le chatbot : garde-fous déterministes avant **et** après le LLM (diagnostic, prescription, dose, arrêt, urgence) ; sources numérotées ; citations inventées supprimées ; scan non confirmé étiqueté « NON VÉRIFIÉ ». Sans clé LLM (`LLM_PROVIDER=none`) il répond de façon extractive, avec ses sources.
+- Identité visuelle : jetons de couleur dans `frontend/src/styles/base.css` (bleu nuit, turquoise ; orange réservé à ce qui est à vérifier), police Readex Pro auto-hébergée (latin et arabe, licence OFL), logo dans `components/Art.tsx`. MediSense (`components/MediSense.tsx`) et la lampe de connexion (`components/Lamp.tsx`) sont dessinées en SVG et animées en CSS ; tout s'arrête si l'appareil demande moins d'animations.
 - Garde-fous en français, arabe et darija tunisienne (lettres arabes ou latines) : urgence, détresse, effet indésirable ressenti, arrêt, dose, remplacement, diagnostic, prescription. Le refus est donné dans la langue de la question. **Limite mesurée** : les tournures à mots connus sont reconnues, les phrases très indirectes souvent pas (14 sur 37 dans `backend/tests/data/chat_securite_difficile.tsv`). Toute réponse sans modèle de langage se termine donc par un rappel : ne rien changer au traitement, et les numéros d'urgence.
 - Un utilisateur ne voit jamais les scans, médicaments ou conversations d'un autre (404).
-- Connexion limitée à 5 essais par compte et par adresse sur 15 minutes (compteur en mémoire : un seul processus serveur).
+- Connexion limitée à 5 essais par compte et par adresse sur 15 minutes, 20 créations de compte par heure et par adresse. Les essais sont gardés en base (empreintes, sans e-mail ni adresse, effacées après 24 h) : un redémarrage ne les remet pas à zéro.
 - Dimensions d'une image vérifiées avant décodage (60 millions de pixels au plus) ; en-têtes de sécurité (CSP, etc.) sur toutes les réponses.
 - `ENV=production` refuse de démarrer sans `JWT_SECRET` d'au moins 32 caractères. Derrière un proxy HTTPS, lancez uvicorn avec `--proxy-headers` et `--forwarded-allow-ips=<adresse du proxy>`, sinon toutes les connexions semblent venir de la même adresse.
 - Les journaux techniques (`model_processing_logs`) ne contiennent aucun texte d'ordonnance.
@@ -70,7 +72,9 @@ Autres : `/vision/quality`, `/vision/classify`, `/vision/packaging`, `/vision/co
 - OCR évalué uniquement sur données synthétiques (`docs/EVALUATION.md`).
 - Catalogue : 51 médicaments versionnés.
 - Le redressement de perspective (détection de la feuille) n'est validé que sur images synthétiques.
-- Pas de détection d'orientation à 90°/180° ni de limitation de débit (rate limiting) sur l'API.
+- Sens de la page : 90°, 180° et 270° sont corrigés quand le texte est lisible. Une écriture illisible dans les deux sens, ou une feuille à lignes couchée, reste telle quelle.
+- Limitation du nombre d'essais : connexion et création de compte seulement, pas les autres routes.
+- Sans e-mail de confirmation, un refus d'inscription laisse deviner qu'une adresse est déjà utilisée ; seul le nombre d'essais est limité.
 
 ## Tests
 ```bash
@@ -96,6 +100,9 @@ et limites : [docs/PIPELINE_OCR.md](docs/PIPELINE_OCR.md). Outils : `python -m t
 Compléments alimentaires, parapharmacie et médicaments non référencés : lus, retenus et reconnus aux scans suivants comme « produits personnels » non vérifiés. Voir `docs/PRODUITS_PERSONNELS.md`.
 
 
+## Modèle de langage local (facultatif)
+MediSense répond sans LLM. Un petit modèle local (Ollama) peut rendre ses réponses générales plus naturelles, en français. Désactivé par défaut : `docs/LLM_LOCAL.md`.
+
 ## Application web
 
 Une interface complète (React + Vite + TypeScript) est dans `frontend/` : accueil animé, scanner par glisser-déposer avec validation obligatoire, médicaments, planning, alertes, assistant. `cd frontend && npm install && npm run build`, puis le backend la sert sur `/web/`. Détails : [docs/FRONTEND.md](docs/FRONTEND.md).
@@ -105,3 +112,5 @@ Une interface complète (React + Vite + TypeScript) est dans `frontend/` : accue
 Voir `docs/CONNAISSANCES.md` et `docs/CONNECTEURS_ML_RAG.md` (imports `python -m app.connectors.sync ...`, entraînement `python -m medml.train_all`).
 
 **Audit et mesures** : `docs/AUDIT_ML_OCR_DONNEES.md` (constats vérifiés, plan par priorité) et `docs/MESURER_SUR_ORDONNANCES_REELLES.md` (procédure sur ordonnances réelles : `python -m tools.eval_real`, `python -m tools.eval_ner`, `ml/trocr/train_trocr.py`). Le contrôle de dosage lu contre le catalogue et l'ANMPS est dans `backend/app/dosage_check.py`.
+
+**Conversation de MediSense** (français, arabe, darija) : `docs/CONVERSATION_MEDISENSE.md`.

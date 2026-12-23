@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     login_max_attempts: int = 5                        # essais de connexion par compte et par adresse...
     login_max_attempts_ip: int = 50                    # ... et par adresse, tous comptes confondus (réseau partagé : école, cabinet)
     login_window_minutes: int = 15
+    register_max_attempts_ip: int = 20                 # créations de compte par adresse (large : une classe entière partage la même)
+    register_window_minutes: int = 60
 
     cors_origins: str = "http://localhost:5173,http://localhost:3000"   # séparés par des virgules ; vide = aucun
 
@@ -39,12 +41,15 @@ class Settings(BaseSettings):
     enrich_interval_hours: int = 0
     enrich_batch: int = 20                             # substances traitées à chaque passage
 
-    # Chatbot : "none" = réponse extractive sans LLM ; "anthropic" ou "openai" (API compatible)
+    # Chatbot : "none" = sans LLM ; "ollama" = modèle local (docs/LLM_LOCAL.md) ; "anthropic" ou "openai" (API compatible) = en ligne
     llm_provider: str = "none"
     llm_api_key: str = ""
     llm_model: str = ""
     llm_base_url: str = ""
     llm_timeout_s: float = 30.0
+    llm_context: int = 4096                            # modèle local : taille du contexte (tient dans 4 Go de mémoire graphique)
+    llm_keep_alive: str = "30m"                        # modèle local : libère la mémoire après 30 minutes sans question
+    llm_comprehension: bool = False                    # modèle local : réécrire les questions non comprises (peu fiable, docs/LLM_LOCAL.md)
 
     emergency_text: str = (
         "En cas d'urgence, appelez immédiatement les secours "

@@ -30,6 +30,15 @@ class User(Base):
     allergies: Mapped[list] = mapped_column(JSON, default=list)
 
 
+class LoginAttempt(Base):
+    """Essai de connexion ou d'inscription : empreinte de la clé (jamais l'e-mail ni l'adresse) et date. Effacé après 24 heures."""
+    __tablename__ = "login_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), index=True)
+    at: Mapped[float] = mapped_column(Float, index=True)            # secondes depuis 1970
+
+
 class Drug(Base):
     __tablename__ = "drugs"
 

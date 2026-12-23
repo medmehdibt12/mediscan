@@ -59,4 +59,4 @@ def send_message(cid: int, body: schemas.ChatIn, user: models.User = Depends(cur
     c = _own(db, user, cid)
     if body.scan_id is not None:
         scan_service.get_owned_scan(db, user, body.scan_id)    # 404 si ce n'est pas son scan
-    return _msg(chat_service.respond(db, user, c, body.content, get_settings(), body.scan_id))
+    return _msg(chat_service.respond(db, user, c, body.content, get_settings(), body.scan_id, langue=body.langue, maintenant=body.heure_locale))

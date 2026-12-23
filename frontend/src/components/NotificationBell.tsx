@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 
-interface Notif { key: string; kind: "prise" | "scan" | "alerte" | "allergie" | "traitement"; important: boolean; title: string; message: string; at: string; link: string; read: boolean }
+interface Notif { key: string; kind: "prise" | "scan" | "alerte" | "allergie" | "traitement"; important: boolean; title: string; message: string; at: string; link: string; scan_id: number | null; read: boolean }
 interface Feed { items: Notif[]; unread: number; unread_important: number }
 
 const ICONS = { prise: Pill, scan: FileSearch, alerte: AlertTriangle, allergie: ShieldAlert, traitement: TimerReset } as const;
@@ -66,7 +66,7 @@ export function NotificationBell() {
   function openItem(n: Notif) {
     if (!n.read) void markRead([n.key]);
     setOpen(false);
-    nav(n.link);
+    nav(n.scan_id ? `${n.link}?scan=${n.scan_id}` : n.link);
   }
 
   const unread = feed?.unread ?? 0;

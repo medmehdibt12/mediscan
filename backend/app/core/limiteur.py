@@ -1,5 +1,4 @@
-"""Limite du nombre d'essais (connexion). En mémoire du processus : suffisant pour un serveur unique, remis à zéro au redémarrage.
-Avec plusieurs processus ou serveurs, chacun compte de son côté : il faudra alors un compteur partagé (Redis, base)."""
+"""Limite du nombre d'essais, en mémoire du processus. La connexion utilise la version qui survit au redémarrage (limiteur_durable.py)."""
 import math
 import threading
 import time
@@ -49,5 +48,3 @@ class Limiteur:
         with self._verrou:
             self._essais.clear()
 
-
-connexions = Limiteur()

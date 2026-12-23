@@ -71,3 +71,68 @@ def test_lettres_lues_ponderees(monkeypatch):
             return [(None, "abc 12", 0.5), (None, "3", 0.9)]
     monkeypatch.setattr(ocr_engines, "get_reader", lambda: Lecteur())
     assert ocr_engines.lettres_lues(_page()) == 1.5
+
+
+# ---------------------------------------------------------------- page à l'envers (180°)
+@pytest.mark.parametrize("mesures,attendu", [
+    ([(2, 20), (1, 15), (3, 1), (0, 9)], True),          # nettement mieux lue une fois retournée
+    ([(20, 2), (15, 1)], False),                         # droite
+    ([(10, 14), (12, 15), (9, 13)], False),              # écart trop faible : on ne touche à rien
+    ([(0.1, 2), (0.2, 3), (0, 1)], False),               # écriture illisible dans les deux sens
+    ([(1, 60), (2, 1), (2, 1)], False),                  # une seule ligne fait tout l'écart
+    ([(0, 80)], False), ([], False),
+])
+def test_decision_page_a_l_envers(mesures, attendu):
+    assert orientation.a_l_envers(mesures) is attendu
+
+
+def _zones(conf, n=4):
+    return [{"box": [50, 50 + 100 * i, 650, 100 + 100 * i], "kind": "texte", "trocr": None,
+             "easyocr": {"text": "Doliprane matin", "conf": conf}} for i in range(n)]
+
+
+class _LecteurSens:
+    """Lit bien une ligne dont l'encre est à gauche (repère de la page droite), mal sinon."""
+    def recognize(self, img, horizontal_list, free_list):
+        g = 255 - cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        w = g.shape[1] // 2
+        bon = int(g[:, :w].sum()) > int(g[:, w:].sum())
+        return [(None, "Doliprane matin", 0.9 if bon else 0.05)]
+
+
+def _page_reperes():
+    img = np.full((500, 700, 3), 255, np.uint8)
+    for i in range(4):
+        img[60 + 100 * i:90 + 100 * i, 70:250] = 0
+    return img
+
+
+def test_page_bien_lue_aucune_verification(monkeypatch):
+    monkeypatch.setattr(ocr_engines, "get_reader", lambda: (_ for _ in ()).throw(AssertionError("inutile")))
+    assert ocr_engines.page_a_l_envers(_page_reperes(), _zones(0.9)) is False
+
+
+def test_page_a_l_envers_reconnue_et_page_droite_mal_lue_gardee(monkeypatch):
+    monkeypatch.setattr(ocr_engines, "get_reader", lambda: _LecteurSens())
+    droite = _page_reperes()
+    assert ocr_engines.page_a_l_envers(droite, _zones(0.2)) is False
+    envers = cv2.rotate(droite, cv2.ROTATE_180)
+    assert ocr_engines.page_a_l_envers(envers, [{**z, "box": [50, 500 - z["box"][3], 650, 500 - z["box"][1]]} for z in _zones(0.2)]) is True
+
+
+def test_sans_easyocr_la_page_n_est_pas_tournee(monkeypatch):
+    monkeypatch.setattr(ocr_engines, "get_reader", lambda: (_ for _ in ()).throw(ImportError("pas d'easyocr")))
+    assert ocr_engines.page_a_l_envers(_page_reperes(), _zones(0.2)) is False
+
+
+def test_le_pipeline_relit_la_page_retournee(monkeypatch):
+    lues = []
+
+    def zones(img, moteur="auto"):
+        lues.append(img.copy())
+        return [{"box": [10, 10, 700, 30], "kind": "texte", "trocr": None, "easyocr": {"text": "Doliprane 1000mg : 1 comprimé, le soir, 5 jours", "conf": 0.9}}]
+    monkeypatch.setattr(ocr_engines, "run_zones", zones)
+    monkeypatch.setattr(ocr_engines, "page_a_l_envers", lambda img, z: True)
+    r = scan_pipeline.analyze_page(_page())
+    assert len(lues) == 2 and np.array_equal(cv2.rotate(lues[0], cv2.ROTATE_180), lues[1])
+    assert r["quality"]["document"]["rotation"] == 180 and r["items"]

@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Bell, CalendarClock, Lock, MessageCircle, ScanLine, ShieldCheck, UserCheck } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Logo } from "../components/Art";
+import { Marque } from "../components/Art";
 import { ScanDemo } from "../components/ScanDemo";
 import { UserMenu } from "../components/UserMenu";
 import { useAuth } from "../lib/auth";
@@ -19,7 +19,7 @@ export function Landing() {
   return (
     <div className="land">
       <header className="land-nav">
-        <div className="brand"><Logo /><span>Medi<b className="grad-text">Scan</b></span></div>
+        <div className="brand"><Marque size={38} /></div>
         <div className="row"><Link className="btn primary" to={cta.to}>{user ? "Mon espace" : "Commencer"}</Link><UserMenu /></div>
       </header>
 
@@ -56,7 +56,7 @@ export function Landing() {
         <h2>Des principes de sécurité non négociables</h2>
         <p className="sub">Un outil de santé qui devine en silence est dangereux. MediScan préfère vous demander.</p>
         <div className="safety">
-          <div className="glass"><ShieldCheck size={26} /><h3>Rien d’automatique</h3><p className="muted small">Une lecture incertaine ou deux lectures en désaccord bloquent la confirmation jusqu’à ce que vous tranchiez.</p></div>
+          <div className="glass"><ShieldCheck size={26} /><h3>Rien d’automatique</h3><p className="muted small">Quand une ligne est difficile à lire, MediScan vous demande de choisir. Rien n’est confirmé à votre place.</p></div>
           <div className="glass"><MessageCircle size={26} /><h3>Un assistant sourcé</h3><p className="muted small">MediSense répond uniquement à partir des données de votre dossier et de la base documentée, avec les sources affichées.</p></div>
           <div className="glass"><Lock size={26} /><h3>Vos données restent à vous</h3><p className="muted small">Export complet et suppression du compte en un clic. Le contenu des ordonnances n’est jamais écrit dans les journaux.</p></div>
         </div>

@@ -1,0 +1,1094 @@
+{
+ "version": 1,
+ "source": "Assurance Maladie (ameli.fr), pages consultées le 23/12/2026 ; textes reformulés et traduits pour MediScan",
+ "familles": {
+  "antalgique": {
+   "nom": {
+    "fr": "antalgiques",
+    "ar": "مسكنات الألم",
+    "tn_ar": "مسكنات الألم",
+    "tn_lat": "antalgiques (dwa mta3 el wji3a)"
+   },
+   "role": {
+    "fr": "soulagent la douleur ; certains, comme le paracétamol, font aussi baisser la fièvre",
+    "ar": "تخفف الألم، وبعضها مثل الباراسيتامول يخفض الحرارة أيضا",
+    "tn_ar": "تخفف الألم، وبعضها مثل الباراسيتامول يخفض الحرارة أيضا",
+    "tn_lat": "yna99sou el wji3a, w fihom elli yna99es el skhana kima el paracétamol"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/rhinopharyngite-adulte/que-faire-quand-consulter"
+  },
+  "ains": {
+   "nom": {
+    "fr": "anti-inflammatoires (AINS)",
+    "ar": "مضادات الالتهاب",
+    "tn_ar": "مضادات الالتهاب",
+    "tn_lat": "anti-inflammatoires"
+   },
+   "role": {
+    "fr": "diminuent l'inflammation et la douleur ; ils ont de nombreuses contre-indications",
+    "ar": "تخفف الالتهاب والألم، ولها موانع استعمال كثيرة",
+    "tn_ar": "تخفف الالتهاب والألم، ولها موانع استعمال كثيرة",
+    "tn_lat": "yna99sou el inflammation w el wji3a, ama mouch lel nes lkol"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/douleur-thoracique/traitement"
+  },
+  "antibiotique": {
+   "nom": {
+    "fr": "antibiotiques",
+    "ar": "مضادات حيوية",
+    "tn_ar": "مضادات حيوية",
+    "tn_lat": "antibiotiques"
+   },
+   "role": {
+    "fr": "agissent contre les bactéries ; ils ne servent à rien contre les virus (rhume, grippe)",
+    "ar": "تقاوم البكتيريا، ولا تفيد ضد الفيروسات مثل الزكام والأنفلونزا",
+    "tn_ar": "تقاوم البكتيريا، ولا تفيد ضد الفيروسات مثل الزكام والأنفلونزا",
+    "tn_lat": "y7arbou el bactéries, ama ma yenf3ouch dhed el virus kima el gripp"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/grippe/traitement-grippe"
+  },
+  "antiagregant": {
+   "nom": {
+    "fr": "antiagrégants plaquettaires",
+    "ar": "مضادات تجمع الصفائح",
+    "tn_ar": "مضادات تجمع الصفائح",
+    "tn_lat": "antiagrégants"
+   },
+   "role": {
+    "fr": "limitent la formation de caillots dans le sang",
+    "ar": "تحد من تكون الجلطات في الدم",
+    "tn_ar": "تحد من تكون الجلطات في الدم",
+    "tn_lat": "yna99sou men tekwin el caillots fel dam"
+   },
+   "url": null
+  },
+  "anticoagulant": {
+   "nom": {
+    "fr": "anticoagulants",
+    "ar": "مضادات التخثر",
+    "tn_ar": "مضادات التخثر",
+    "tn_lat": "anticoagulants"
+   },
+   "role": {
+    "fr": "ralentissent la coagulation du sang pour éviter les caillots",
+    "ar": "تبطئ تخثر الدم لتجنب الجلطات",
+    "tn_ar": "تبطئ تخثر الدم لتجنب الجلطات",
+    "tn_lat": "yba6ou takhathor el dam bech ma ysirouch caillots"
+   },
+   "url": null
+  },
+  "antiacide": {
+   "nom": {
+    "fr": "antiacides et alginates",
+    "ar": "مضادات الحموضة",
+    "tn_ar": "مضادات الحموضة",
+    "tn_lat": "antiacides"
+   },
+   "role": {
+    "fr": "calment les brûlures en neutralisant l'acidité ou en empêchant les remontées",
+    "ar": "تهدئ الحرقة بتقليل حموضة المعدة",
+    "tn_ar": "تهدئ الحرقة بتقليل حموضة المعدة",
+    "tn_lat": "yhaddou el 7ri9a mta3 el ma3da"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/rgo-adulte/que-faire-quand-consulter"
+  },
+  "ipp": {
+   "nom": {
+    "fr": "inhibiteurs de la pompe à protons (IPP)",
+    "ar": "مثبطات مضخة البروتون",
+    "tn_ar": "مثبطات مضخة البروتون",
+    "tn_lat": "IPP"
+   },
+   "role": {
+    "fr": "réduisent l'acide fabriqué par l'estomac",
+    "ar": "تقلل الحمض الذي تفرزه المعدة",
+    "tn_ar": "تقلل الحمض الذي تفرزه المعدة",
+    "tn_lat": "yna99sou el acide mta3 el ma3da"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/douleurs-estomac-gastrite/maux-d-estomac-diagnostic-bilan-et-traitement-medical"
+  },
+  "statine": {
+   "nom": {
+    "fr": "statines",
+    "ar": "الستاتينات",
+    "tn_ar": "الستاتينات",
+    "tn_lat": "statines"
+   },
+   "role": {
+    "fr": "font baisser le « mauvais » cholestérol (LDL)",
+    "ar": "تخفض الكوليسترول الضار",
+    "tn_ar": "تخفض الكوليسترول الضار",
+    "tn_lat": "yna99sou el cholestérol el khayeb"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/trop-cholesterol-triglycerides-dans-sang-dyslipidemie/traitement"
+  },
+  "iec": {
+   "nom": {
+    "fr": "inhibiteurs de l'enzyme de conversion (IEC)",
+    "ar": "مثبطات الإنزيم المحول",
+    "tn_ar": "مثبطات الإنزيم المحول",
+    "tn_lat": "IEC"
+   },
+   "role": {
+    "fr": "diminuent la contraction des vaisseaux et font baisser la tension",
+    "ar": "ترخي الأوعية الدموية وتخفض ضغط الدم",
+    "tn_ar": "ترخي الأوعية الدموية وتخفض ضغط الدم",
+    "tn_lat": "yrakhfou el 3rou9 w yna99sou el tension"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/hypertension-arterielle-hta/traitement"
+  },
+  "sartan": {
+   "nom": {
+    "fr": "sartans (ARA 2)",
+    "ar": "السارتانات",
+    "tn_ar": "السارتانات",
+    "tn_lat": "sartans"
+   },
+   "role": {
+    "fr": "diminuent la contraction des vaisseaux et font baisser la tension",
+    "ar": "ترخي الأوعية الدموية وتخفض ضغط الدم",
+    "tn_ar": "ترخي الأوعية الدموية وتخفض ضغط الدم",
+    "tn_lat": "yrakhfou el 3rou9 w yna99sou el tension"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/hypertension-arterielle-hta/traitement"
+  },
+  "betabloquant": {
+   "nom": {
+    "fr": "bêtabloquants",
+    "ar": "حاصرات بيتا",
+    "tn_ar": "حاصرات بيتا",
+    "tn_lat": "bêtabloquants"
+   },
+   "role": {
+    "fr": "ralentissent le cœur et limitent la pression du sang",
+    "ar": "تبطئ دقات القلب وتحد من ضغط الدم",
+    "tn_ar": "تبطئ دقات القلب وتحد من ضغط الدم",
+    "tn_lat": "yba6ou da99et el 9alb w yna99sou el tension"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/hypertension-arterielle-hta/traitement"
+  },
+  "calcique": {
+   "nom": {
+    "fr": "inhibiteurs calciques",
+    "ar": "حاصرات الكالسيوم",
+    "tn_ar": "حاصرات الكالسيوم",
+    "tn_lat": "inhibiteurs calciques"
+   },
+   "role": {
+    "fr": "aident les artères à se relâcher",
+    "ar": "تساعد الشرايين على الارتخاء",
+    "tn_ar": "تساعد الشرايين على الارتخاء",
+    "tn_lat": "y3awnou el 3rou9 bech yertkhaw"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/hypertension-arterielle-hta/traitement"
+  },
+  "diuretique": {
+   "nom": {
+    "fr": "diurétiques",
+    "ar": "مدرات البول",
+    "tn_ar": "مدرات البول",
+    "tn_lat": "diurétiques"
+   },
+   "role": {
+    "fr": "aident les reins à éliminer l'eau et le sel dans les urines",
+    "ar": "تساعد الكلى على التخلص من الماء والملح",
+    "tn_ar": "تساعد الكلى على التخلص من الماء والملح",
+    "tn_lat": "y3awnou el klewi ykharrjou el me w el mel7"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/hypertension-arterielle-hta/traitement"
+  },
+  "antidiabetique": {
+   "nom": {
+    "fr": "antidiabétiques",
+    "ar": "أدوية السكري",
+    "tn_ar": "أدوية السكري",
+    "tn_lat": "dwet el soker"
+   },
+   "role": {
+    "fr": "font baisser le sucre dans le sang, chacun à sa manière",
+    "ar": "تخفض السكر في الدم بطرق مختلفة",
+    "tn_ar": "تخفض السكر في الدم بطرق مختلفة",
+    "tn_lat": "yna99sou el soker fel dam"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/diabete-adulte/diabete-traitement/traitements-medicamenteux"
+  },
+  "insuline": {
+   "nom": {
+    "fr": "insulines",
+    "ar": "الأنسولين",
+    "tn_ar": "الأنسولين",
+    "tn_lat": "insuline"
+   },
+   "role": {
+    "fr": "remplacent l'insuline quand le corps n'en fabrique pas assez",
+    "ar": "يعوض الأنسولين عندما لا ينتج الجسم ما يكفي منه",
+    "tn_ar": "يعوض الأنسولين عندما لا ينتج الجسم ما يكفي منه",
+    "tn_lat": "t3awedh el insuline ki el bden ma ya3melch barcha"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/diabete-adulte/diabete-traitement/traitements-medicamenteux"
+  },
+  "corticoide": {
+   "nom": {
+    "fr": "corticoïdes",
+    "ar": "الكورتيزون",
+    "tn_ar": "الكورتيزون",
+    "tn_lat": "corticoïdes"
+   },
+   "role": {
+    "fr": "diminuent fortement l'inflammation",
+    "ar": "يخفف الالتهاب بقوة",
+    "tn_ar": "يخفف الالتهاب بقوة",
+    "tn_lat": "yna99sou el inflammation b 9owa"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/asthme-adulte/asthme-traitement/traitement-fond"
+  },
+  "bronchodilatateur": {
+   "nom": {
+    "fr": "bronchodilatateurs",
+    "ar": "موسعات الشعب الهوائية",
+    "tn_ar": "موسعات الشعب الهوائية",
+    "tn_lat": "bronchodilatateurs"
+   },
+   "role": {
+    "fr": "ouvrent les bronches pour aider à respirer",
+    "ar": "توسع الشعب الهوائية لتسهيل التنفس",
+    "tn_ar": "توسع الشعب الهوائية لتسهيل التنفس",
+    "tn_lat": "y7ellou el bronches bech el we7ed yetnaffes"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/asthme-adulte/asthme-traitement/la-prise-en-charge-de-l-asthme"
+  },
+  "antiasthmatique": {
+   "nom": {
+    "fr": "antiasthmatiques",
+    "ar": "أدوية الربو",
+    "tn_ar": "أدوية الربو",
+    "tn_lat": "dwet el asthme"
+   },
+   "role": {
+    "fr": "aident à contrôler l'asthme",
+    "ar": "تساعد على التحكم في الربو",
+    "tn_ar": "تساعد على التحكم في الربو",
+    "tn_lat": "y3awnou bech el asthme yab9a contrôlé"
+   },
+   "url": null
+  },
+  "antihistaminique": {
+   "nom": {
+    "fr": "antihistaminiques",
+    "ar": "مضادات الهيستامين",
+    "tn_ar": "مضادات الهيستامين",
+    "tn_lat": "antihistaminiques"
+   },
+   "role": {
+    "fr": "bloquent l'histamine, responsable de démangeaisons et d'éternuements",
+    "ar": "توقف مفعول الهيستامين الذي يسبب الحكة والعطس",
+    "tn_ar": "توقف مفعول الهيستامين الذي يسبب الحكة والعطس",
+    "tn_lat": "ywa9fou el histamine elli ta3mel el 7akka w el 3tis"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/urticaire/diagnostic-traitement"
+  },
+  "antispasmodique": {
+   "nom": {
+    "fr": "antispasmodiques",
+    "ar": "مضادات التشنج",
+    "tn_ar": "مضادات التشنج",
+    "tn_lat": "antispasmodiques"
+   },
+   "role": {
+    "fr": "calment les spasmes, par exemple du ventre",
+    "ar": "تهدئ التقلصات، في البطن مثلا",
+    "tn_ar": "تهدئ التقلصات، في البطن مثلا",
+    "tn_lat": "yhaddou el spasmes, kima mta3 el kerch"
+   },
+   "url": null
+  },
+  "antiemetique": {
+   "nom": {
+    "fr": "antiémétiques",
+    "ar": "مضادات الغثيان",
+    "tn_ar": "مضادات الغثيان",
+    "tn_lat": "dwa mta3 el ghathayen"
+   },
+   "role": {
+    "fr": "agissent contre les nausées et les vomissements",
+    "ar": "تقاوم الغثيان والتقيؤ",
+    "tn_ar": "تقاوم الغثيان والتقيؤ",
+    "tn_lat": "yna99sou el ghathayen w el rdden"
+   },
+   "url": null
+  },
+  "antidiarrheique": {
+   "nom": {
+    "fr": "antidiarrhéiques",
+    "ar": "مضادات الإسهال",
+    "tn_ar": "مضادات الإسهال",
+    "tn_lat": "dwa mta3 el ishel"
+   },
+   "role": {
+    "fr": "ralentissent le transit en cas de diarrhée",
+    "ar": "تبطئ حركة الأمعاء عند الإسهال",
+    "tn_ar": "تبطئ حركة الأمعاء عند الإسهال",
+    "tn_lat": "yba6ou el msaren wa9t el ishel"
+   },
+   "url": null
+  },
+  "thyroide": {
+   "nom": {
+    "fr": "hormones thyroïdiennes",
+    "ar": "هرمونات الغدة الدرقية",
+    "tn_ar": "هرمونات الغدة الدرقية",
+    "tn_lat": "hormones mta3 el thyroïde"
+   },
+   "role": {
+    "fr": "remplacent l'hormone que la thyroïde ne produit pas assez",
+    "ar": "تعوض الهرمون الذي لا تنتجه الغدة الدرقية بشكل كاف",
+    "tn_ar": "تعوض الهرمون الذي لا تنتجه الغدة الدرقية بشكل كاف",
+    "tn_lat": "y3awdhou el hormone elli el thyroïde ma ta3melch menha barcha"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/hypothyroidie/traitement"
+  },
+  "immunosuppresseur": {
+   "nom": {
+    "fr": "immunosuppresseurs",
+    "ar": "مثبطات المناعة",
+    "tn_ar": "مثبطات المناعة",
+    "tn_lat": "immunosuppresseurs"
+   },
+   "role": {
+    "fr": "diminuent l'activité du système de défense du corps",
+    "ar": "تقلل نشاط جهاز المناعة",
+    "tn_ar": "تقلل نشاط جهاز المناعة",
+    "tn_lat": "yna99sou khedmet el mana3a"
+   },
+   "url": null
+  },
+  "fer": {
+   "nom": {
+    "fr": "médicaments à base de fer",
+    "ar": "أدوية الحديد",
+    "tn_ar": "أدوية الحديد",
+    "tn_lat": "dwet el 7did"
+   },
+   "role": {
+    "fr": "apportent le fer qui manque",
+    "ar": "تعوض نقص الحديد",
+    "tn_ar": "تعوض نقص الحديد",
+    "tn_lat": "ya3tiw lel bden el 7did elli na9es"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/anemie-par-carence-en-fer/soins-prescrits"
+  },
+  "triptan": {
+   "nom": {
+    "fr": "triptans",
+    "ar": "التريبتانات",
+    "tn_ar": "التريبتانات",
+    "tn_lat": "triptans"
+   },
+   "role": {
+    "fr": "soulagent les crises de migraine",
+    "ar": "تخفف نوبات الشقيقة",
+    "tn_ar": "تخفف نوبات الشقيقة",
+    "tn_lat": "yna99sou el crise mta3 el migraine"
+   },
+   "url": "https://www.ameli.fr/assure/sante/themes/migraine/diagnostic-traitement"
+  }
+ },
+ "classes_catalogue": {
+  "antalgique": "antalgique",
+  "AINS": "ains",
+  "antibiotique": "antibiotique",
+  "antiagrégant": "antiagregant",
+  "anticoagulant": "anticoagulant",
+  "inhibiteur de la pompe à protons": "ipp",
+  "statine": "statine",
+  "IEC": "iec",
+  "sartan": "sartan",
+  "bêtabloquant": "betabloquant",
+  "inhibiteur calcique": "calcique",
+  "diurétique": "diuretique",
+  "antidiabétique": "antidiabetique",
+  "corticoïde": "corticoide",
+  "bronchodilatateur": "bronchodilatateur",
+  "antiasthmatique": "antiasthmatique",
+  "antihistaminique": "antihistaminique",
+  "antispasmodique": "antispasmodique",
+  "antiémétique": "antiemetique",
+  "antidiarrhéique": "antidiarrheique",
+  "hormone thyroïdienne": "thyroide",
+  "immunosuppresseur": "immunosuppresseur"
+ },
+ "maladies": {
+  "hypertension": {
+   "motif": "hypertension|\\bhta\\b|\\btension\\b|ضغط(?: الدم)?|الضغط|\\bdhagh?t\\b",
+   "nom": {
+    "fr": "l'hypertension",
+    "ar": "ارتفاع ضغط الدم",
+    "tn_ar": "الضغط",
+    "tn_lat": "el tension"
+   },
+   "quoi": {
+    "fr": "L'hypertension, c'est une pression trop forte du sang sur les parois des artères, qui dure dans le temps. Souvent, on ne sent rien : on la découvre en mesurant la tension.",
+    "ar": "ارتفاع ضغط الدم يعني أن الدم يضغط بقوة زائدة على جدران الشرايين لمدة طويلة. في أغلب الأحيان لا يشعر الشخص بشيء، ويكتشف ذلك عند قياس الضغط.",
+    "tn_ar": "الضغط يعني الدم يضغط برشة على العروق، وهذا يدوم مع الوقت. في العادة الواحد ما يحسّ بشي، ويكتشفو كي يقيس الضغط.",
+    "tn_lat": "El tension ma3neha el dam yodhghot barcha 3al 3rou9, w hedha ydoum m3a el wa9t. Fel 3ada el we7ed ma y7es b chay, w yektachfou ki y9is el tension."
+   },
+   "consulter": {
+    "fr": "Parlez-en à un médecin si vos mesures sont souvent élevées. Ne modifiez et n'interrompez jamais un traitement de vous-même.",
+    "ar": "تحدث مع طبيب إذا كانت القياسات مرتفعة في كثير من الأحيان. ولا تغير علاجك من تلقاء نفسك.",
+    "tn_ar": "كلّم طبيب كان القياسات متاعك طالعة برشة مرّات. وما تبدّلش الدواء وحدك.",
+    "tn_lat": "Kallem tbib ken el 9is mta3ek tale3 barcha marrat. W ma tbaddelch el dwa wa7dek."
+   },
+   "familles": [
+    "diuretique",
+    "calcique",
+    "iec",
+    "sartan",
+    "betabloquant"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/hypertension-arterielle-hta/traitement"
+  },
+  "diabete": {
+   "motif": "diabet\\w*|glycemi\\w*|السكر(?:ي)?|مرض السكر|\\b(?:el |fel |l)?(?:so[ck]+[oea]r|sokri|sok+ri|sukk?ar)\\b|quand on a trop de sucre dans le sang",
+   "nom": {
+    "fr": "le diabète",
+    "ar": "مرض السكري",
+    "tn_ar": "مرض السكّر",
+    "tn_lat": "el soker"
+   },
+   "quoi": {
+    "fr": "Le diabète, c'est trop de sucre dans le sang, de façon durable. Dans le type 1, le corps ne fabrique plus d'insuline ; dans le type 2, le plus fréquent, il l'utilise mal. Les signes possibles : soif, envie fréquente d'uriner, fatigue, perte de poids. Souvent, le type 2 ne donne aucun signe pendant des années.",
+    "ar": "السكري هو ارتفاع دائم للسكر في الدم. في النوع الأول لا ينتج الجسم الأنسولين، وفي النوع الثاني، وهو الأكثر انتشارا، لا يستعمله جيدا. من العلامات الممكنة: العطش، كثرة التبول، التعب ونقص الوزن. وقد لا تظهر أي علامة لسنوات.",
+    "tn_ar": "مرض السكّر يعني السكّر طالع في الدم على طول. في النوع الأول البدن ما يعملش الأنسولين، وفي النوع الثاني، الأكثر، ما يستعملوش بالباهي. العلامات اللي تنجّم تكون: عطش، تمشي للتوالات برشة، تعب ونقص في الوزن. وساعات ما فمّا حتى علامة سنين.",
+    "tn_lat": "El soker ma3neha el soker tale3 fel dam 3la toul. Fel type 1 el bden ma ya3melch insuline, w fel type 2, el akther, ma yesta3melhech bel behi. El 3alemet elli tnajem tkoun : 3tach, tboul barcha, te3eb, no9s fel wazn. W se3at ma famma 7atta 3alema snin."
+   },
+   "consulter": {
+    "fr": "Une prise de sang permet de le savoir : seul un médecin peut le confirmer. Consultez vite en cas de grande soif, de vomissements ou de somnolence inhabituelle.",
+    "ar": "تحليل الدم يكشف ذلك، والطبيب وحده يؤكده. استشر الطبيب بسرعة عند عطش شديد أو تقيؤ أو نعاس غير عادي.",
+    "tn_ar": "تحليل الدم يبيّنو، والطبيب وحدو اللي يأكّدو. امشي للطبيب فيسع كان عندك عطش كبير، ترجّع، وإلّا نعاس موش عادي.",
+    "tn_lat": "Ta7lil el dam ybayno, w el tbib wa7dou elli y2akkdou. Emchi lel tbib fisa3 ken 3andek 3tach kbir, tetrajja3, walla n3as mouch 3adi."
+   },
+   "familles": [
+    "antidiabetique",
+    "insuline"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/diabete-adulte/diabete-traitement/traitements-medicamenteux"
+  },
+  "asthme": {
+   "motif": "asth?m\\w*|الربو|\\bربو\\b|الضيقه|\\bdhi9a\\b|maladie .{0,30}\\bbronches .{0,15}siffl\\w*",
+   "nom": {
+    "fr": "l'asthme",
+    "ar": "الربو",
+    "tn_ar": "الضيقة (الربو)",
+    "tn_lat": "el asthme"
+   },
+   "quoi": {
+    "fr": "L'asthme est une maladie durable des bronches, qui restent enflammées et très sensibles. Il se manifeste par des crises : gêne pour respirer, sifflements, toux sèche, poitrine serrée.",
+    "ar": "الربو مرض مزمن يصيب الشعب الهوائية فتبقى ملتهبة وحساسة. يظهر على شكل نوبات: صعوبة في التنفس، صفير، سعال جاف وضيق في الصدر.",
+    "tn_ar": "الربو مرض مزمن في القصبات، تبقى ملتهبة وحسّاسة. يجي على شكل أزمات: ضيق في النفس، صفير، كحّة شايحة وصدر مزيّر.",
+    "tn_lat": "El asthme maradh ydoum fel bronches, yab9aw melthebin w 7assesin. Yji b crises : dhi9 fel nafas, tsaffir, ka77a chay7a w sder mzayyer."
+   },
+   "consulter": {
+    "fr": "Une gêne respiratoire qui ne passe pas avec le traitement de secours prescrit est une urgence.",
+    "ar": "ضيق التنفس الذي لا يزول بعلاج الإسعاف الموصوف حالة طارئة.",
+    "tn_ar": "ضيق النفس اللي ما يتعدّاش بدواء الأزمة اللي كتبو الطبيب حالة مستعجلة.",
+    "tn_lat": "Dhi9 el nafas elli ma yet3addech b dwa el crise elli ktebou el tbib 7ala mosta3jla."
+   },
+   "familles": [
+    "corticoide",
+    "bronchodilatateur"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/asthme-adulte/asthme-symptomes-diagnostic/crises-asthme-exacerbation-asthme-aigu-grave"
+  },
+  "anemie": {
+   "motif": "anemi\\w*|فقر الدم|انيميا|fa9r (?:el |ed )?dam|na9s (?:el |fel )?(?:7did|hdid)",
+   "nom": {
+    "fr": "l'anémie par manque de fer",
+    "ar": "فقر الدم بسبب نقص الحديد",
+    "tn_ar": "فقر الدم (نقص الحديد)",
+    "tn_lat": "el anémie (no9s el 7did)"
+   },
+   "quoi": {
+    "fr": "L'anémie par manque de fer, c'est un sang qui transporte moins bien l'oxygène parce que le fer manque. Souvent on ne sent rien ; si elle s'accentue, elle peut donner fatigue, essoufflement et maux de tête.",
+    "ar": "فقر الدم بسبب نقص الحديد يعني أن الدم ينقل الأكسجين بشكل أقل لأن الحديد ناقص. غالبا لا توجد أعراض، وإذا زاد قد يسبب التعب وضيق النفس والصداع.",
+    "tn_ar": "نقص الحديد يعمل فقر دم: الدم ما عادش ينقل الأكسجين بالباهي. في العادة ما تحسّ بشي، وكان يزيد ينجّم يعمل تعب، لهثة ووجيعة راس.",
+    "tn_lat": "No9s el 7did ya3mel anémie : el dam ma 3adech yen9el el oxygène bel behi. Fel 3ada ma t7es b chay, w ken yzid ynajem ya3mel te3eb, lahtha w wji3et ras."
+   },
+   "consulter": {
+    "fr": "Un bilan sanguin est nécessaire, et le médecin cherche la cause du manque de fer. Ne prenez pas de fer sans avis.",
+    "ar": "يلزم تحليل للدم، والطبيب يبحث عن سبب نقص الحديد. لا تتناول الحديد دون استشارة.",
+    "tn_ar": "لازم تحليل دم، والطبيب يلوّج على سبب النقص. ما تاخذش حديد من غير ما تسأل.",
+    "tn_lat": "Lezem ta7lil dam, w el tbib ylawwej 3la sabab el no9s. Ma tekhouch 7did men ghir ma tes2el."
+   },
+   "familles": [
+    "fer"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/anemie-par-carence-en-fer/symptomes-diagnostic"
+  },
+  "migraine": {
+   "motif": "migraine\\w*|الشقيقه|شقيقه|\\bch9i9a\\b",
+   "nom": {
+    "fr": "la migraine",
+    "ar": "الشقيقة",
+    "tn_ar": "الشقيقة",
+    "tn_lat": "el migraine"
+   },
+   "quoi": {
+    "fr": "La migraine est un mal de tête qui revient par crises, souvent d'un seul côté et qui bat. Elle peut s'accompagner de nausées ou d'une gêne à la lumière et au bruit.",
+    "ar": "الشقيقة صداع يعود على شكل نوبات، غالبا في جهة واحدة من الرأس ومع نبض. قد يرافقها غثيان أو انزعاج من الضوء والضجيج.",
+    "tn_ar": "الشقيقة وجيعة راس تجي بالأزمات، في العادة من جيهة وحدة وتدقّ. تنجّم تجي معاها غثيان وإلّا الضو والحسّ يقلّقوك.",
+    "tn_lat": "El migraine wji3et ras tji b crises, fel 3ada men jiha wa7da w tdo99. Tnajem tji m3aha ghathayen walla el dhaw w el 7ess y9al9ouk."
+   },
+   "consulter": {
+    "fr": "Consultez si les crises sont fréquentes ou si un mal de tête est différent de d'habitude.",
+    "ar": "استشر طبيبا إذا كانت النوبات متكررة أو إذا كان الصداع مختلفا عن المعتاد.",
+    "tn_ar": "امشي للطبيب كان الأزمات تتعاود برشة، وإلّا الوجيعة موش كيما العادة.",
+    "tn_lat": "Emchi lel tbib ken el crises tet3awed barcha, walla el wji3a mouch kima el 3ada."
+   },
+   "familles": [
+    "antalgique",
+    "ains",
+    "triptan"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/migraine/symptomes-facteurs-declenchants-evolution"
+  },
+  "hypothyroidie": {
+   "motif": "hypothyroid\\w*|thyroid\\w*|الغده(?: الدرقيه)?|\\bghod+a\\b",
+   "nom": {
+    "fr": "l'hypothyroïdie",
+    "ar": "قصور الغدة الدرقية",
+    "tn_ar": "قصور الغدّة",
+    "tn_lat": "el hypothyroïdie (el ghodda)"
+   },
+   "quoi": {
+    "fr": "Dans l'hypothyroïdie, la glande thyroïde ne fabrique pas assez d'hormones : le corps tourne au ralenti. Signes possibles : fatigue, sensation de froid, prise de poids, constipation, cœur plus lent.",
+    "ar": "في قصور الغدة الدرقية لا تنتج الغدة ما يكفي من الهرمونات فيتباطأ الجسم. من العلامات الممكنة: التعب، الإحساس بالبرد، زيادة الوزن، الإمساك وبطء دقات القلب.",
+    "tn_ar": "في قصور الغدّة، الغدّة ما تعملش هرمونات بالقدر الكافي والبدن يبطى. العلامات اللي تنجّم تكون: تعب، تحسّ بالبرد، تزيد في الوزن، قبض، والقلب يدقّ بالشويّة.",
+    "tn_lat": "Fel hypothyroïdie, el ghodda ma ta3melch hormones bel kefi w el bden yebta. El 3alemet : te3eb, t7es bel bard, tzid fel wazn, 9abdh, w el 9alb ydo99 bechwaya."
+   },
+   "consulter": {
+    "fr": "Une prise de sang permet de le vérifier. Le traitement se prend en général toute la vie, sans interruption.",
+    "ar": "تحليل الدم يؤكد ذلك. ويؤخذ العلاج عادة مدى الحياة دون انقطاع.",
+    "tn_ar": "تحليل الدم يثبّتو. والدواء في العادة يتاخذ طول العمر من غير ما يتقصّ.",
+    "tn_lat": "Ta7lil el dam ythabtou. W el dwa fel 3ada yetkhadh toul el 3mor men ghir ma yet9ass."
+   },
+   "familles": [
+    "thyroide"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/hypothyroidie/symptomes-diagnostic-evolution"
+  },
+  "rgo": {
+   "motif": "reflux|\\brgo\\b|remontees? acides?|ارتجاع|الحموضه|حموضه|\\b7moudh?a\\b|\\b7moudhia\\b",
+   "nom": {
+    "fr": "le reflux gastrique",
+    "ar": "الارتجاع المعدي",
+    "tn_ar": "الحموضة والارتجاع",
+    "tn_lat": "el reflux (el 7moudha)"
+   },
+   "quoi": {
+    "fr": "Le reflux, c'est l'acide de l'estomac qui remonte vers la gorge. Il donne des brûlures derrière la poitrine et des remontées acides, surtout après les repas.",
+    "ar": "الارتجاع هو صعود حمض المعدة نحو الحلق. يسبب حرقة خلف الصدر وطعما حامضا، خاصة بعد الأكل.",
+    "tn_ar": "الارتجاع هو الحمض متاع المعدة يطلع للقرجومة. يعمل حريق وراء الصدر وطعم حامض، خاصّة بعد الماكلة.",
+    "tn_lat": "El reflux howa el acide mta3 el ma3da yetla3 lel gorjouma. Ya3mel 7ri9a wra el sder w ta3m 7amedh, khassatan ba3d el mekla."
+   },
+   "consulter": {
+    "fr": "Consultez si cela dure une semaine ou plus, ou si vous perdez du poids. Vomir du sang ou avoir des selles noires est une urgence.",
+    "ar": "استشر طبيبا إذا استمر ذلك أسبوعا أو أكثر أو إذا نقص وزنك. تقيؤ الدم أو البراز الأسود حالة طارئة.",
+    "tn_ar": "امشي للطبيب كان يدوم جمعة وإلّا أكثر، وإلّا تنقص في الوزن. كان ترجّع دم وإلّا الخروج أكحل، الحالة مستعجلة.",
+    "tn_lat": "Emchi lel tbib ken ydoum jom3a walla akther, walla ton9es fel wazn. Ken trajja3 dam walla el khrouj ak7el, el 7ala mosta3jla."
+   },
+   "familles": [
+    "antiacide",
+    "ipp"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/rgo-adulte/diagnostic-traitements"
+  },
+  "grippe": {
+   "motif": "\\bgrippe?s?\\b|\\bgripp?\\b|انفلونزا|الانفلونزا|\\bقريب\\b|القريب",
+   "nom": {
+    "fr": "la grippe",
+    "ar": "الأنفلونزا",
+    "tn_ar": "القريب",
+    "tn_lat": "el gripp"
+   },
+   "quoi": {
+    "fr": "La grippe est une infection due à un virus : fièvre, courbatures, grande fatigue, toux. Le repos et une bonne hydratation sont la base ; les antibiotiques ne servent à rien contre un virus.",
+    "ar": "الأنفلونزا عدوى يسببها فيروس: حمى، آلام في الجسم، تعب شديد وسعال. الراحة وشرب السوائل هما الأساس، والمضادات الحيوية لا تفيد ضد الفيروس.",
+    "tn_ar": "القريب عدوى من فيروس: سخانة، بدنك يوجع، تعب كبير وكحّة. الراحة وشرب الماء هوما الأساس، والأنتيبيوتيك ما ينفعش ضدّ الفيروس.",
+    "tn_lat": "El gripp 3adwa men virus : skhana, bdenek youja3, te3eb kbir w ka77a. El ra7a w chrob el me houma el ases, w el antibiotique ma yenfa3ch dhed el virus."
+   },
+   "consulter": {
+    "fr": "Consultez si vous êtes essoufflé, si la fièvre revient après une amélioration, si vous crachez du sang, ou si la personne est âgée, enceinte, très jeune ou atteinte d'une maladie chronique.",
+    "ar": "استشر الطبيب إذا ضاق نفسك، أو عادت الحمى بعد تحسن، أو خرج دم مع السعال، أو إذا كان المريض مسنا أو حاملا أو رضيعا أو لديه مرض مزمن.",
+    "tn_ar": "امشي للطبيب كان نفسك ضاق، وإلّا السخانة رجعت بعد ما تحسّنت، وإلّا تكحّ بالدم، وإلّا المريض كبير في العمر، حبلى، صغير برشة، وإلّا عندو مرض مزمن.",
+    "tn_lat": "Emchi lel tbib ken nafsek dha9, walla el skhana raj3et ba3d ma t7assent, walla tko77 bel dam, walla el mridh kbir fel 3mor, 7ebla, sghir barcha, walla 3andou maradh mozmen."
+   },
+   "familles": [
+    "antalgique"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/grippe/que-faire-quand-consulter"
+  },
+  "rhume": {
+   "motif": "\\brhume\\b|rhinopharyngite|زكام|\\brach?7\\b|\\brou7\\b|رشح",
+   "nom": {
+    "fr": "le rhume",
+    "ar": "الزكام",
+    "tn_ar": "الرشح",
+    "tn_lat": "el rach7"
+   },
+   "quoi": {
+    "fr": "Le rhume est une petite infection due à un virus : nez qui coule ou bouché, gorge irritée, toux. Il guérit presque toujours tout seul. Les antibiotiques sont inutiles.",
+    "ar": "الزكام عدوى خفيفة يسببها فيروس: سيلان أو انسداد الأنف، تهيج الحلق وسعال. يشفى غالبا وحده، ولا فائدة من المضادات الحيوية.",
+    "tn_ar": "الرشح عدوى خفيفة من فيروس: خشم يسيل وإلّا مسدود، قرجومة تقلّق وكحّة. يتعدّى وحدو في العادة، والأنتيبيوتيك ما عندو حتى فايدة.",
+    "tn_lat": "El rach7 3adwa khfifa men virus : khchem ysil walla masdoud, gorjouma t9alla9 w ka77a. Yet3adda wa7dou fel 3ada, w el antibiotique ma 3andou 7atta fayda."
+   },
+   "consulter": {
+    "fr": "Consultez en cas de maux de tête intenses, de vomissements ou de fièvre élevée.",
+    "ar": "استشر الطبيب عند صداع شديد أو تقيؤ أو حرارة مرتفعة.",
+    "tn_ar": "امشي للطبيب كان عندك وجيعة راس قويّة، ترجّع، وإلّا سخانة طالعة برشة.",
+    "tn_lat": "Emchi lel tbib ken 3andek wji3et ras 9wiya, trajja3, walla skhana tal3a barcha."
+   },
+   "familles": [
+    "antalgique"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/rhinopharyngite-adulte/que-faire-quand-consulter"
+  },
+  "angine": {
+   "motif": "\\bangines?\\b|اللوز|لوزتين|التهاب اللوز\\w*|\\bloz(?:tin|a)?\\b",
+   "nom": {
+    "fr": "l'angine",
+    "ar": "التهاب اللوزتين",
+    "tn_ar": "اللوزتين",
+    "tn_lat": "el angine (el loz)"
+   },
+   "quoi": {
+    "fr": "L'angine est une infection des amygdales, qui donne mal à la gorge et souvent de la fièvre. Elle est le plus souvent due à un virus : un antibiotique ne sert alors à rien. Un test rapide chez un professionnel permet de savoir.",
+    "ar": "التهاب اللوزتين عدوى تسبب ألما في الحلق وغالبا حمى. سببه في أغلب الأحيان فيروس، وعندها لا يفيد المضاد الحيوي. اختبار سريع لدى مختص يوضح ذلك.",
+    "tn_ar": "اللوزتين يلتهبو ويعملو وجيعة في القرجومة وبرشة مرّات سخانة. في الأغلب من فيروس، وقتها الأنتيبيوتيك ما ينفعش. فمّا تحليل سريع يبيّن.",
+    "tn_lat": "El loz yelthebou w ya3mlou wji3a fel gorjouma w barcha marrat skhana. Fel aghlab men virus, wa9tha el antibiotique ma yenfa3ch. Famma test sri3 ybayen."
+   },
+   "consulter": {
+    "fr": "Consultez si vous n'arrivez plus à boire, si la fièvre est forte ou si cela ne s'améliore pas.",
+    "ar": "استشر الطبيب إذا لم تعد تستطيع الشرب، أو كانت الحمى قوية، أو لم تتحسن.",
+    "tn_ar": "امشي للطبيب كان ما عادش تنجّم تشرب، وإلّا السخانة قويّة، وإلّا ما تحسّنتش.",
+    "tn_lat": "Emchi lel tbib ken ma 3adech tnajem tochreb, walla el skhana 9wiya, walla ma t7assentech."
+   },
+   "familles": [
+    "antalgique",
+    "antibiotique"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/angine/traitement"
+  },
+  "gastro": {
+   "motif": "gastro\\w*|التهاب (?:ال)?معده|التهاب (?:ال)?امعا\\w*|نزله معويه",
+   "nom": {
+    "fr": "la gastro-entérite",
+    "ar": "التهاب المعدة والأمعاء",
+    "tn_ar": "القاسترو",
+    "tn_lat": "el gastro"
+   },
+   "quoi": {
+    "fr": "La gastro-entérite est une infection du système digestif : diarrhée, parfois vomissements et mal au ventre. Le principal risque est de se déshydrater : il faut boire souvent, par petites quantités.",
+    "ar": "التهاب المعدة والأمعاء عدوى في الجهاز الهضمي: إسهال، وأحيانا تقيؤ وألم في البطن. الخطر الأساسي هو الجفاف، لذلك يجب الشرب كثيرا وبكميات صغيرة.",
+    "tn_ar": "القاسترو عدوى في الجهاز الهضمي: إسهال، وساعات ترجيع ووجيعة كرش. الخطر الكبير هو الجفاف: لازم تشرب بالشويّة وبرشة مرّات.",
+    "tn_lat": "El gastro 3adwa fel ma3da w el msaren : ishel, w se3at trajji3 w wji3et kerch. El khatar el kbir howa el jafaf : lezem tochreb bechwaya w barcha marrat."
+   },
+   "consulter": {
+    "fr": "Consultez si cela dure plus de deux jours, s'il y a du sang dans les selles, ou en cas de grande soif, bouche sèche et urines rares.",
+    "ar": "استشر الطبيب إذا استمر أكثر من يومين، أو وجد دم في البراز، أو عند عطش شديد وجفاف الفم وقلة البول.",
+    "tn_ar": "امشي للطبيب كان يدوم أكثر من يومين، وإلّا فمّا دم في الخروج، وإلّا عندك عطش كبير وفمّك شايح وما تبوّلش برشة.",
+    "tn_lat": "Emchi lel tbib ken ydoum akther men yowmin, walla famma dam fel khrouj, walla 3andek 3tach kbir w fommek chaye7 w ma tboulch barcha."
+   },
+   "familles": [],
+   "url": "https://www.ameli.fr/assure/sante/themes/gastro-enterite-adulte/bons-reflexes-que-faire"
+  },
+  "cystite": {
+   "motif": "cystite\\w*|infections? urinaires?|brulures? (?:en|quand je|lorsque je) urin\\w*|sang dans (?:les |mes )?urines?|dam (?:fel|fi) ?(?:el )?boul|7ri[9k]a .{0,12}\\bboul|\\b[tn]boul .{0,12}7ri|دم في (?:ال)?بول|حر(?:يق|قه) .{0,14}(?:بول|تبول|نبول)|التهاب (?:ال)?(?:بول\\w*|مثانه|مسالك\\w*)|عدوي بوليه",
+   "nom": {
+    "fr": "la cystite",
+    "ar": "التهاب المثانة",
+    "tn_ar": "التهاب البول",
+    "tn_lat": "el cystite"
+   },
+   "quoi": {
+    "fr": "La cystite est une infection de la vessie, fréquente chez la femme. Elle donne des brûlures en urinant et des envies pressantes et répétées.",
+    "ar": "التهاب المثانة عدوى شائعة عند النساء. يسبب حرقة عند التبول وحاجة ملحة ومتكررة للتبول.",
+    "tn_ar": "التهاب المثانة عدوى تجي برشة للنساء. تعمل حريق كي تبوّل، وتحبّ تمشي للتوالات كل شويّة.",
+    "tn_lat": "El cystite 3adwa fel ma3na mta3 el boul, tji barcha lel nse. Ta3mel 7ri9a ki tboul, w t7eb temchi lel toilette kol chwaya."
+   },
+   "consulter": {
+    "fr": "Il faut voir un médecin ou un pharmacien. S'il y a de la fièvre, des frissons, du sang dans les urines ou mal au dos, consultez sans attendre : le rein peut être touché.",
+    "ar": "يجب مراجعة طبيب أو صيدلي. إذا وجدت حمى أو قشعريرة أو دم في البول أو ألم في الظهر فراجع الطبيب بسرعة، فقد تكون الكلية مصابة.",
+    "tn_ar": "لازم تشوف طبيب وإلّا صيدلي. كان فمّا سخانة، ترعيش، دم في البول وإلّا ظهرك يوجع، امشي فيسع: تنجّم الكلوة تكون مضرورة.",
+    "tn_lat": "Lezem tchouf tbib walla pharmacien. Ken famma skhana, tar3ich, dam fel boul walla dhahrek youja3, emchi fisa3 : tnajem el kelwa tkoun madhroura."
+   },
+   "familles": [
+    "antibiotique"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/cystite/que-faire-cystite"
+  },
+  "cholesterol": {
+   "motif": "choles?terol\\w*|dyslipidemi\\w*|كولي?ستي?رول|الكولي?ستي?رول|kolest\\w*",
+   "nom": {
+    "fr": "l'excès de cholestérol",
+    "ar": "ارتفاع الكوليسترول",
+    "tn_ar": "الكوليستيرول الطالع",
+    "tn_lat": "el cholestérol el tale3"
+   },
+   "quoi": {
+    "fr": "Avoir trop de cholestérol, c'est avoir trop de graisses dans le sang. Cela ne se sent pas, mais avec le temps elles se déposent sur les artères et augmentent le risque pour le cœur.",
+    "ar": "ارتفاع الكوليسترول يعني وجود دهون كثيرة في الدم. لا يشعر به الشخص، لكنه يترسب مع الوقت على الشرايين ويزيد الخطر على القلب.",
+    "tn_ar": "الكوليستيرول الطالع يعني برشة شحم في الدم. ما تحسّش بيه، أما مع الوقت يلصق في العروق ويزيد الخطر على القلب.",
+    "tn_lat": "El cholestérol el tale3 ma3neha barcha ch7am fel dam. Ma t7esech bih, ama m3a el wa9t yelse9 fel 3rou9 w yzid el khatar 3al 9alb."
+   },
+   "consulter": {
+    "fr": "Seule une prise de sang permet de le savoir. L'alimentation et l'activité physique comptent autant que les médicaments.",
+    "ar": "تحليل الدم وحده يكشف ذلك. التغذية والنشاط البدني مهمان مثل الأدوية.",
+    "tn_ar": "تحليل الدم وحدو اللي يبيّن. الماكلة والحركة مهمّين كيما الدواء.",
+    "tn_lat": "Ta7lil el dam wa7dou elli ybayen. El mekla w el 7araka mohemmin kima el dwa."
+   },
+   "familles": [
+    "statine"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/trop-cholesterol-triglycerides-dans-sang-dyslipidemie/diagnostic-surveillance"
+  },
+  "allergie": {
+   "motif": "allergi\\w*|rhume des foins|urticaire|حساسيه|الحساسيه|شري\\b|7as+[ae]s?iy?a|7asesiya",
+   "nom": {
+    "fr": "l'allergie",
+    "ar": "الحساسية",
+    "tn_ar": "الحساسية",
+    "tn_lat": "el 7asasiya"
+   },
+   "quoi": {
+    "fr": "Une allergie, c'est le corps qui réagit trop fort à quelque chose d'habituellement sans danger (pollen, aliment, médicament…). Elle peut donner des éternuements, un nez qui coule, des plaques ou des démangeaisons.",
+    "ar": "الحساسية رد فعل قوي من الجسم على شيء غير خطير عادة (غبار الطلع، طعام، دواء…). قد تسبب العطس وسيلان الأنف والحكة أو بقعا على الجلد.",
+    "tn_ar": "الحساسية يعني البدن يعمل ردّة فعل قويّة على حاجة في العادة ما تضرّش (غبرة النوّار، ماكلة، دواء…). تنجّم تعمل عطيس، خشم يسيل، حكّة وإلّا بقع في الجلدة.",
+    "tn_lat": "El 7asasiya ma3neha el bden ya3mel réaction 9wiya 3la 7aja fel 3ada ma tdhorrch (pollen, mekla, dwa…). Tnajem ta3mel 3tis, khchem ysil, 7akka walla plaques fel jelda."
+   },
+   "consulter": {
+    "fr": "Gêne pour respirer ou avaler, ou visage qui gonfle : appelez les secours tout de suite.",
+    "ar": "صعوبة في التنفس أو البلع أو تورم الوجه: اتصل بالإسعاف فورا.",
+    "tn_ar": "كان النفس وإلّا البلع يصعاب، وإلّا الوجه يتنفخ: كلّم الإسعاف توّا.",
+    "tn_lat": "Ken el nafas walla el bal3 yas3ab, walla el wejh yetnafakh : kallem el SAMU tawa."
+   },
+   "familles": [
+    "antihistaminique",
+    "corticoide"
+   ],
+   "url": "https://www.ameli.fr/assure/sante/themes/allergie/symptomes-diagnostic"
+  }
+ },
+ "symptomes": {
+  "tete": {
+   "motif": "\\bmal (?:a |au |a la |aux |dans (?:le |la )?)?(?:l')?(?:tete|crane)|\\b(?:tete|crane)\\b.{0,12}\\bfait mal|douleurs? (?:a la |au |aux |dans la |dans le |de |d')?(?:l')?(?:tete|crane)|\\b(?:ras+i?|ras|rasha|rasou)\\b.{0,14}\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)|\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)\\b.{0,14}\\b(?:ras+i?|ras|rasha|rasou)\\b|(?:راس|الراس)\\w*.{0,14}(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*)|(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*).{0,14}(?:راس|الراس)|maux de tete|cephale\\w*|صداع|soud[ae]3|\\btete (?:qui )?(?:va )?(?:explos|eclat)\\w*|\\b(?:mokh+i|rasi) (?:bech )?[yt]tart\\w*|(?:مخي|راسي) (?:باش )?[يت]طرط\\w*",
+   "nom": {
+    "fr": "mal à la tête",
+    "ar": "صداع",
+    "tn_ar": "وجيعة راس",
+    "tn_lat": "wji3et ras"
+   },
+   "urgence": {
+    "fr": "la douleur est brutale et très forte, ou s'il y a une nuque raide avec de la fièvre, une confusion, une faiblesse d'un bras ou d'une jambe, ou une difficulté à parler",
+    "ar": "كان الألم مفاجئا وشديدا جدا، أو كانت الرقبة متصلبة مع حمى، أو وجد تشوش أو ضعف في ذراع أو ساق أو صعوبة في الكلام",
+    "tn_ar": "الوجيعة جات فجأة وقويّة برشة، وإلّا رقبتك يابسة ومعاها سخانة، وإلّا ما عادش مركّز، وإلّا يدك وإلّا ساقك ضعفت، وإلّا الكلام صعب عليك",
+    "tn_lat": "el wji3a jet fej2a w 9wiya barcha, walla ra9btek yabsa m3a skhana, walla ma 3adech mrakkez, walla yeddek walla sa9ek dho3fet, walla el klem s3ib 3lik"
+   },
+   "medecin": {
+    "fr": "ces maux de tête sont nouveaux ou intenses, ou s'accompagnent de vomissements ou d'une vue qui baisse",
+    "ar": "كان هذا الصداع جديدا أو شديدا، أو معه تقيؤ أو ضعف في النظر",
+    "tn_ar": "الوجيعة هاذي جديدة وإلّا قويّة، وإلّا معاها ترجيع وإلّا نظرك نقص",
+    "tn_lat": "el wji3a hedhi jdida walla 9wiya, walla m3aha trajji3 walla nadhrek n9os"
+   },
+   "jours": null,
+   "url": "https://www.ameli.fr/index.php/assure/sante/themes/mal-tete/calmer-cas-faut-consulter",
+   "maladies": [
+    "migraine"
+   ]
+  },
+  "fievre": {
+   "motif": "\\bfievre|\\bfebrile|fievreu\\w*|temperature (?:elevee|de 3)|\\b3[89](?:[.,]\\d)? ?(?:°|degres|c\\b)|s[ou]?(?:kh|5)[aou]?n+[ae]\\w*|س[اخ]?خان\\w*|سخون\\w*|حمي|الحمي|حراره|حرارتي",
+   "nom": {
+    "fr": "de la fièvre",
+    "ar": "حمى",
+    "tn_ar": "سخانة",
+    "tn_lat": "skhana"
+   },
+   "urgence": {
+    "fr": "il y a aussi une forte gêne pour respirer, une nuque raide, une peau bleutée ou un comportement anormal",
+    "ar": "وجد أيضا ضيق شديد في التنفس، أو تصلب في الرقبة، أو زرقة في الجلد، أو تصرف غير طبيعي",
+    "tn_ar": "معاها ضيق نفس كبير، وإلّا رقبة يابسة، وإلّا الجلدة تزراق، وإلّا المريض موش طبيعي",
+    "tn_lat": "m3aha dhi9 nafas kbir, walla ra9ba yabsa, walla el jelda tezra9, walla el mridh mouch tabi3i"
+   },
+   "medecin": {
+    "fr": "elle dure plus de trois jours, si elle revient après une amélioration, ou s'il s'agit d'un bébé, d'une femme enceinte ou d'une personne fragile",
+    "ar": "دامت أكثر من ثلاثة أيام، أو عادت بعد تحسن، أو كان المريض رضيعا أو امرأة حاملا أو شخصا ضعيفا",
+    "tn_ar": "تدوم أكثر من ثلاثة أيّام، وإلّا رجعت بعد ما تحسّنت، وإلّا المريض بيبي، حبلى وإلّا إنسان ضعيف",
+    "tn_lat": "tdoum akther men 3 ayyem, walla raj3et ba3d ma t7assent, walla el mridh bébé, 7ebla walla insen dh3if"
+   },
+   "jours": 3,
+   "url": "https://www.ameli.fr/assure/sante/themes/toux/calmer-toux-cas-faut-consulter",
+   "maladies": [
+    "grippe",
+    "rhume"
+   ]
+  },
+  "ventre": {
+   "motif": "\\bmal (?:a |au |a la |aux |dans (?:le |la )?)?(?:l')?(?:ventre|abdomen)|\\b(?:ventre|abdomen)\\b.{0,12}\\bfait mal|douleurs? (?:a la |au |aux |dans la |dans le |de |d')?(?:l')?(?:ventre|abdomen)|\\b(?:kerch\\w*|kir?chi|batni)\\b.{0,14}\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)|\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)\\b.{0,14}\\b(?:kerch\\w*|kir?chi|batni)\\b|(?:كرش|الكرش|بطن|البطن|بطني)\\w*.{0,14}(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*)|(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*).{0,14}(?:كرش|الكرش|بطن|البطن|بطني)|crampes? abdominales?|مغص",
+   "nom": {
+    "fr": "mal au ventre",
+    "ar": "ألم في البطن",
+    "tn_ar": "وجيعة كرش",
+    "tn_lat": "wji3et kerch"
+   },
+   "urgence": {
+    "fr": "la douleur est brutale et intense, s'étend vers la poitrine, le cou ou les épaules, ou si vous vomissez du sang ou faites un malaise",
+    "ar": "كان الألم مفاجئا وشديدا، أو امتد إلى الصدر أو الرقبة أو الكتفين، أو تقيأت دما أو أغمي عليك",
+    "tn_ar": "الوجيعة جات فجأة وقويّة، وإلّا طالعة للصدر، للرقبة وإلّا للكتاف، وإلّا ترجّع في الدم وإلّا دخت وطحت",
+    "tn_lat": "el wji3a jet fej2a w 9wiya, walla tal3a lel sder, lel ra9ba walla lel ktef, walla trajja3 fel dam walla dokht w ta7t"
+   },
+   "medecin": {
+    "fr": "il y a une forte fièvre, du sang ou des selles noires, ou un retard de règles inhabituel",
+    "ar": "وجدت حمى قوية، أو دم أو براز أسود، أو تأخر غير معتاد في الدورة الشهرية",
+    "tn_ar": "فمّا سخانة قويّة، وإلّا دم وإلّا خروج أكحل، وإلّا العادة الشهرية متأخّرة موش كيما العادة",
+    "tn_lat": "famma skhana 9wiya, walla dam walla khrouj ak7el, walla el règles met2akhrin mouch kima el 3ada"
+   },
+   "jours": null,
+   "url": "https://www.ameli.fr/assure/sante/themes/mal-ventre/bons-reflexes-cas-faut-consulter",
+   "maladies": [
+    "gastro"
+   ]
+  },
+  "digestion": {
+   "motif": "diarrhee|vomi\\w*|nausee|\\bismel\\b|isheel|ishel|\\bcourante\\b|gh[ae]th[iy]*[ae]n|n?trajj?a?3\\w*|nrod+\\b|nrajja3|اسهال|غثيان|نرجع|ترجيع|تقي\\w*|استفراغ|نرد\\b|\\benvie de rendre\\b|\\bnraj+a3\\b",
+   "nom": {
+    "fr": "des troubles digestifs (diarrhée, nausées ou vomissements)",
+    "ar": "اضطراب في الهضم (إسهال أو غثيان أو تقيؤ)",
+    "tn_ar": "تقلّب في المعدة (إسهال، غثيان وإلّا ترجيع)",
+    "tn_lat": "ta9allob fel ma3da (ishel, ghathayen walla trajji3)"
+   },
+   "urgence": {
+    "fr": "vous vomissez du sang, ou si la personne ne boit plus, est somnolente ou confuse",
+    "ar": "تقيأت دما، أو إذا لم يعد المريض يشرب أو كان ناعسا أو مشوشا",
+    "tn_ar": "ترجّع في الدم، وإلّا المريض ما عادش يشرب، راقد برشة وإلّا مخلّط",
+    "tn_lat": "trajja3 fel dam, walla el mridh ma 3adech yochreb, ra9ed barcha walla mkhallet"
+   },
+   "medecin": {
+    "fr": "cela dure plus de deux jours, s'il y a du sang dans les selles, une grande soif et des urines rares, ou si cela a commencé après un nouveau médicament",
+    "ar": "استمر ذلك أكثر من يومين، أو وجد دم في البراز، أو عطش شديد مع قلة البول، أو بدأ بعد دواء جديد",
+    "tn_ar": "يدوم أكثر من يومين، وإلّا فمّا دم في الخروج، وإلّا عطش كبير وما تبوّلش برشة، وإلّا بدا بعد دواء جديد",
+    "tn_lat": "ydoum akther men yowmin, walla famma dam fel khrouj, walla 3tach kbir w ma tboulch barcha, walla bda ba3d dwa jdid"
+   },
+   "jours": 2,
+   "url": "https://www.ameli.fr/assure/sante/themes/gastro-enterite-adulte/bons-reflexes-que-faire",
+   "maladies": [
+    "gastro"
+   ]
+  },
+  "estomac": {
+   "motif": "\\bmal (?:a |au |a la |aux |dans (?:le |la )?)?(?:l')?(?:estomac)|\\b(?:estomac)\\b.{0,12}\\bfait mal|douleurs? (?:a la |au |aux |dans la |dans le |de |d')?(?:l')?(?:estomac)|\\b(?:ma3d\\w*|m3ed\\w*)\\b.{0,14}\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)|\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)\\b.{0,14}\\b(?:ma3d\\w*|m3ed\\w*)\\b|(?:معد|المعد)\\w*.{0,14}(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*)|(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*).{0,14}(?:معد|المعد)|brulures? (?:d'|de l')?estomac|حرقه (?:في )?(?:ال)?معده|7ri[9k]a (?:fi|fel|f)? ?(?:el )?ma3d\\w*",
+   "nom": {
+    "fr": "mal à l'estomac",
+    "ar": "ألم في المعدة",
+    "tn_ar": "وجيعة معدة",
+    "tn_lat": "wji3et ma3da"
+   },
+   "urgence": {
+    "fr": "la douleur est très forte, brutale et s'étend à la poitrine, ou si vous vomissez du sang ou avez des selles noires",
+    "ar": "كان الألم شديدا جدا ومفاجئا ويمتد إلى الصدر، أو تقيأت دما أو كان البراز أسود",
+    "tn_ar": "الوجيعة قويّة برشة، فجأة وطالعة للصدر، وإلّا ترجّع في الدم وإلّا الخروج أكحل",
+    "tn_lat": "el wji3a 9wiya barcha, fej2a w tal3a lel sder, walla trajja3 fel dam walla el khrouj ak7el"
+   },
+   "medecin": {
+    "fr": "cela dure une semaine ou plus, si vous perdez du poids, ou si cela semble lié à un médicament (par exemple un anti-inflammatoire)",
+    "ar": "استمر أسبوعا أو أكثر، أو نقص وزنك، أو بدا مرتبطا بدواء (مثل مضاد الالتهاب)",
+    "tn_ar": "يدوم جمعة وإلّا أكثر، وإلّا تنقص في الوزن، وإلّا يظهر من دواء (كيما الأنتي-أنفلاماتوار)",
+    "tn_lat": "ydoum jom3a walla akther, walla ton9es fel wazn, walla yodhher men dwa (kima el anti-inflammatoire)"
+   },
+   "jours": 7,
+   "url": "https://www.ameli.fr/assure/sante/themes/douleurs-estomac-gastrite/mal-l-estomac-et-brulures-d-estomac-que-faire",
+   "maladies": [
+    "rgo"
+   ]
+  },
+  "toux": {
+   "motif": "\\btoux\\b|\\btouss\\w*|\\bka7+\\w*|\\bk[ao]h+a\\b|n?ko7+\\b|nko77|كح\\w*|نكح\\w*|سعال|(?<!\\w)[اني]سعل\\w*|\\barret\\w* pas de touss\\w*|\\bnk?a?7{2,}\\b|\\bnka7+\\w*",
+   "nom": {
+    "fr": "de la toux",
+    "ar": "سعال",
+    "tn_ar": "كحّة",
+    "tn_lat": "ka77a"
+   },
+   "urgence": {
+    "fr": "vous respirez mal, si vous avez mal dans la poitrine, ou si vous crachez du sang ou une mousse",
+    "ar": "ضاق نفسك، أو أحسست بألم في الصدر، أو خرج دم أو رغوة مع السعال",
+    "tn_ar": "نفسك ضايق، وإلّا صدرك يوجع، وإلّا تكحّ بالدم وإلّا بالرغوة",
+    "tn_lat": "nafsek dhaye9, walla sadrek youja3, walla tko77 bel dam walla bel raghwa"
+   },
+   "medecin": {
+    "fr": "elle dure plus de trois semaines, si elle s'aggrave, ou s'il y a une fièvre au-dessus de 38 °C avec d'autres signes",
+    "ar": "دام أكثر من ثلاثة أسابيع، أو ازداد سوءا، أو وجدت حرارة فوق 38 مع أعراض أخرى",
+    "tn_ar": "تدوم أكثر من ثلاثة جمعات، وإلّا تزيد، وإلّا فمّا سخانة فوق 38 ومعاها حوايج أخرى",
+    "tn_lat": "tdoum akther men 3 jom3at, walla tzid, walla famma skhana fou9 38 w m3aha 7wayej okhra"
+   },
+   "jours": 21,
+   "url": "https://www.ameli.fr/assure/sante/themes/toux/calmer-toux-cas-faut-consulter",
+   "maladies": [
+    "rhume",
+    "grippe",
+    "asthme"
+   ]
+  },
+  "gorge": {
+   "motif": "\\bmal (?:a |au |a la |aux |dans (?:le |la )?)?(?:l')?(?:gorge)|\\b(?:gorge)\\b.{0,12}\\bfait mal|douleurs? (?:a la |au |aux |dans la |dans le |de |d')?(?:l')?(?:gorge)|\\b(?:gorj\\w*|gorge|7al9\\w*|hal9\\w*|zlouma\\w*)\\b.{0,14}\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)|\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)\\b.{0,14}\\b(?:gorj\\w*|gorge|7al9\\w*|hal9\\w*|zlouma\\w*)\\b|(?:قرجوم|القرجوم|حلق|الحلق|زلوم)\\w*.{0,14}(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*)|(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*).{0,14}(?:قرجوم|القرجوم|حلق|الحلق|زلوم)",
+   "nom": {
+    "fr": "mal à la gorge",
+    "ar": "ألم في الحلق",
+    "tn_ar": "وجيعة قرجومة",
+    "tn_lat": "wji3et gorjouma"
+   },
+   "urgence": {
+    "fr": "vous respirez mal ou n'arrivez plus à avaler votre salive",
+    "ar": "ضاق نفسك أو لم تعد تستطيع بلع ريقك",
+    "tn_ar": "نفسك ضايق وإلّا ما عادش تنجّم تبلع ريقك",
+    "tn_lat": "nafsek dhaye9 walla ma 3adech tnajem tebla3 ri9ek"
+   },
+   "medecin": {
+    "fr": "vous n'arrivez plus à boire, si vous urinez peu, si la fièvre est forte ou si cela ne s'améliore pas",
+    "ar": "لم تعد تستطيع الشرب، أو قل بولك، أو كانت الحمى قوية، أو لم تتحسن",
+    "tn_ar": "ما عادش تنجّم تشرب، وإلّا ما تبوّلش برشة، وإلّا السخانة قويّة، وإلّا ما تحسّنتش",
+    "tn_lat": "ma 3adech tnajem tochreb, walla ma tboulch barcha, walla el skhana 9wiya, walla ma t7assentech"
+   },
+   "jours": null,
+   "url": "https://www.ameli.fr/assure/sante/themes/mal-gorge/que-faire-consultation-medicale",
+   "maladies": [
+    "angine",
+    "rhume"
+   ]
+  },
+  "dos": {
+   "motif": "\\bmal (?:a |au |a la |aux |dans (?:le |la )?)?(?:l')?(?:dos|reins?|lombaires?)|\\b(?:dos|reins?|lombaires?)\\b.{0,12}\\bfait mal|douleurs? (?:a la |au |aux |dans la |dans le |de |d')?(?:l')?(?:dos|reins?|lombaires?)|\\b(?:dhah?r\\w*|dhhar\\w*|thahr\\w*|dahr\\w*)\\b.{0,14}\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)|\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)\\b.{0,14}\\b(?:dhah?r\\w*|dhhar\\w*|thahr\\w*|dahr\\w*)\\b|(?:ظهر|الظهر)\\w*.{0,14}(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*)|(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*).{0,14}(?:ظهر|الظهر)|lombalgie|lumbago|sciatique",
+   "nom": {
+    "fr": "mal au dos",
+    "ar": "ألم في الظهر",
+    "tn_ar": "وجيعة ظهر",
+    "tn_lat": "wji3et dhhar"
+   },
+   "urgence": {
+    "fr": "vous perdez de la force dans une jambe, ne sentez plus la zone entre les jambes, ou avez du mal à uriner",
+    "ar": "فقدت القوة في ساق، أو لم تعد تحس بالمنطقة بين الساقين، أو صعب عليك التبول",
+    "tn_ar": "ساقك ضعفت، وإلّا ما عادش تحسّ بين ساقيك، وإلّا البول يصعاب عليك",
+    "tn_lat": "sa9ek dho3fet, walla ma 3adech t7es bin sa9ik, walla el boul yas3ab 3lik"
+   },
+   "medecin": {
+    "fr": "il y a de la fièvre, si la douleur n'est pas calmée ou si elle dure. En général, continuer à bouger doucement aide plus que rester au lit",
+    "ar": "وجدت حمى، أو لم يهدأ الألم، أو استمر. عموما الحركة الخفيفة أفضل من البقاء في السرير",
+    "tn_ar": "فمّا سخانة، وإلّا الوجيعة ما تهداش، وإلّا طوّلت. في العادة الحركة بالشويّة خير من الرقاد",
+    "tn_lat": "famma skhana, walla el wji3a ma tehdech, walla tawwlet. Fel 3ada el 7araka bechwaya khir men el r9ad"
+   },
+   "jours": null,
+   "url": "https://www.ameli.fr/assure/sante/themes/sciatique/que-faire-quand-consulter",
+   "maladies": []
+  },
+  "vertige": {
+   "motif": "vertige|tete (?:me |qui )?tourne|etourdissement|\\bdoukh\\w*|\\bdokht?\\b|\\bday[ae]kh\\w*|\\bnoudou?kh\\b|دوخ\\w*|دخت|دايخ\\w*|دوار|راسي يدور|rassi y?dour",
+   "nom": {
+    "fr": "des vertiges",
+    "ar": "دوار",
+    "tn_ar": "دوخة",
+    "tn_lat": "doukha"
+   },
+   "urgence": {
+    "fr": "vous ne tenez plus debout, voyez double, avez un mal de tête inhabituel, une faiblesse d'un côté ou perdez connaissance",
+    "ar": "لم تعد تستطيع الوقوف، أو رأيت الأشياء مزدوجة، أو كان لديك صداع غير معتاد أو ضعف في جهة من الجسم أو فقدت الوعي",
+    "tn_ar": "ما عادش تنجّم توقف، وإلّا تشوف مزدوج، وإلّا وجيعة راس موش عادية، وإلّا جيهة من بدنك ضعفت، وإلّا غاب عليك الوعي",
+    "tn_lat": "ma 3adech tnajem tou9ef, walla tchouf mezdwej, walla wji3et ras mouch 3adiya, walla jiha men bdenek dho3fet, walla ghab 3lik el wa3y"
+   },
+   "medecin": {
+    "fr": "cela revient ou vous gêne. Asseyez-vous ou allongez-vous tout de suite pour ne pas tomber, et ne conduisez pas",
+    "ar": "تكرر ذلك أو أزعجك. اجلس أو استلق فورا حتى لا تسقط، ولا تقد السيارة",
+    "tn_ar": "تتعاود وإلّا تقلّقك. اقعد وإلّا اتّكّى توّا باش ما تطيحش، وما تسوقش",
+    "tn_lat": "tet3awed walla t9all9ek. O93od walla ettakka tawa bech ma ttihech, w ma tsou9ech"
+   },
+   "jours": null,
+   "url": "https://www.ameli.fr/assure/sante/themes/vertiges/bons-reflexes-que-faire",
+   "maladies": []
+  },
+  "fatigue": {
+   "motif": "\\bfatigue\\w*|\\bepuise\\w*|asthenie|\\bt[ae]?3b[ae]?n\\w*|\\bte3eb\\b|\\bta3eb\\b|\\bfech(?:el|la)\\w*|تعبان\\w*|تعب\\b|ارهاق|فاشل\\w*|مرهق",
+   "nom": {
+    "fr": "de la fatigue",
+    "ar": "تعب",
+    "tn_ar": "تعب",
+    "tn_lat": "te3eb"
+   },
+   "urgence": {
+    "fr": "elle s'accompagne d'une douleur dans la poitrine, d'une gêne pour respirer ou d'un malaise",
+    "ar": "كان معه ألم في الصدر أو ضيق في التنفس أو إغماء",
+    "tn_ar": "معاه وجيعة في الصدر، ضيق في النفس وإلّا دوخة وطيحان",
+    "tn_lat": "m3ah wji3a fel sder, dhi9 fel nafas walla doukha w tay7an"
+   },
+   "medecin": {
+    "fr": "elle ne passe pas après plusieurs jours de repos, ou s'il y a d'autres signes (fièvre, perte de poids, tristesse)",
+    "ar": "لم يزل بعد عدة أيام من الراحة، أو وجدت علامات أخرى (حمى، نقص الوزن، حزن)",
+    "tn_ar": "ما تعدّاش بعد برشة أيّام راحة، وإلّا فمّا حوايج أخرى (سخانة، نقص في الوزن، قلق)",
+    "tn_lat": "ma t3addech ba3d barcha ayyem ra7a, walla famma 7wayej okhra (skhana, no9s fel wazn, 9al9)"
+   },
+   "jours": 14,
+   "url": "https://www.ameli.fr/assure/sante/themes/asthenie-fatigue/bons-reflexes-cas-faut-consulter",
+   "maladies": [
+    "anemie",
+    "hypothyroidie"
+   ]
+  },
+  "peau": {
+   "motif": "\\bboutons?\\b|demange\\w*|\\bgratt\\w*|\\bplaques?\\b|eruption|rougeurs?|\\bhak+a\\b|\\b7ak+\\w*|n7ok+|\\b7boub fi|(?<!\\w)(?:ال|ب|بال)?حك(?:ه|ات|تني)?(?!\\w)|نحك\\w*|طفح\\w*|بقع|حبوب في (?:وجهي|جلد\\w*|بدني)",
+   "nom": {
+    "fr": "un problème de peau (démangeaisons, boutons ou plaques)",
+    "ar": "مشكلة في الجلد (حكة أو بثور أو بقع)",
+    "tn_ar": "مشكل في الجلدة (حكّة، حبوب وإلّا بقع)",
+    "tn_lat": "mochkel fel jelda (7akka, 7boub walla plaques)"
+   },
+   "urgence": {
+    "fr": "vous avez du mal à respirer ou à avaler, ou si votre visage gonfle",
+    "ar": "صعب عليك التنفس أو البلع أو تورم وجهك",
+    "tn_ar": "النفس وإلّا البلع يصعابو عليك، وإلّا وجهك يتنفخ",
+    "tn_lat": "el nafas walla el bal3 yes3abou 3lik, walla wejhek yetnafakh"
+   },
+   "medecin": {
+    "fr": "cela s'étend à tout le corps, s'accompagne de fièvre, dure plus d'une semaine, ou a commencé après un médicament",
+    "ar": "امتد إلى كامل الجسم، أو كان معه حمى، أو دام أكثر من أسبوع، أو بدأ بعد دواء",
+    "tn_ar": "ينتشر في البدن الكل، وإلّا معاه سخانة، وإلّا يدوم أكثر من جمعة، وإلّا بدا بعد دواء",
+    "tn_lat": "yentcher fel bden el kol, walla m3ah skhana, walla ydoum akther men jom3a, walla bda ba3d dwa"
+   },
+   "jours": 7,
+   "url": "https://www.ameli.fr/assure/sante/themes/urticaire/que-faire-cas-faut-consulter",
+   "maladies": [
+    "allergie"
+   ]
+  },
+  "sommeil": {
+   "motif": "insomni\\w*|(?:dors|dormir|dort) (?:mal|pas|plus)|mal a dormir|n'arrive (?:pas|plus) a dormir|troubles? du sommeil|ma n?(?:e|o|ou)?r[9q]odch|ma nor9odch|ma ?n[ae]?j+[ae]?mc?h n[oe]?r[9k][eo]?d|(?:n?om|noum) (?:mta3i|tayer)|ارق|ما نرقدش|ما ?نجمش نرقد|لا (?:استطيع|اقدر) النوم|لا انام|النوم طاير",
+   "nom": {
+    "fr": "du mal à dormir",
+    "ar": "صعوبة في النوم",
+    "tn_ar": "قلّة نوم",
+    "tn_lat": "9ellet noum"
+   },
+   "urgence": {
+    "fr": "vous vous sentez très mal ou en danger : parlez tout de suite à une personne de confiance",
+    "ar": "شعرت بأنك في حالة سيئة جدا أو في خطر، وتحدث فورا مع شخص تثق به",
+    "tn_ar": "تحسّ روحك موش لاباس بالكل وإلّا في خطر، واحكي توّا مع شكون تثق فيه",
+    "tn_lat": "t7es rou7ek mouch labes bel kol walla fi khatar, w a7ki tawa m3a chkoun tthi9 fih"
+   },
+   "medecin": {
+    "fr": "cela dure et gêne vos journées (fatigue dès le matin, somnolence). Des horaires réguliers et moins d'écran le soir peuvent aider",
+    "ar": "استمر ذلك وأثر على نهارك (تعب منذ الصباح أو نعاس). قد يساعدك النوم في وقت ثابت وتقليل الشاشات ليلا",
+    "tn_ar": "يطوّل ويقلّقلك نهارك (تعب من الصباح، نعاس). ينجّم يعاونك كي ترقد في نفس الوقت وتنقّص من التليفون في الليل",
+    "tn_lat": "ytawwel w y9alla9lek nharek (te3eb mel sbe7, n3as). Ynajem y3awnek ki tor9od fi nafs el wa9t w tna99es mel téléphone fel lil"
+   },
+   "jours": 14,
+   "url": "https://www.ameli.fr/assure/sante/themes/insomnie-adulte/diagnostic-evolution",
+   "maladies": []
+  }
+ }
+}

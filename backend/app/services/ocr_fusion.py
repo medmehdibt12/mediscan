@@ -25,6 +25,7 @@ ENGINES = ("trocr", "easyocr")
 AGREE_CONF = 0.93          # deux moteurs d'accord
 SINGLE_BASE, SINGLE_SPAN = 0.45, 0.30   # un seul moteur : 0.45 à 0.75 selon sa confiance de ligne
 CONFLICT_CONF = 0.15
+UN_QUATRE_CONF = 0.6       # « 1 » proposé face à un « 4 » d'EasyOCR : toujours à valider
 NAME_BOTH, NAME_SINGLE = 0.97, 0.60
 OK_MIN = 0.85              # en dessous : jamais « ok »
 NEIGHBOR_MIN, MAX_CANDIDATES = 70, 5   # propositions de noms : en dessous de 70 % de ressemblance, ce serait du bruit
@@ -129,6 +130,18 @@ def _fuse_name(readings, engines_ran, nom_lu, suspect, conf):
         "Médicament non reconnu : choisissez-le dans la base, ou retenez le nom lu comme produit personnel (non vérifié).")
 
 
+def un_lu_quatre(trocr, easyocr) -> bool:
+    """Les deux lectures ne diffèrent que par des « 1 » (TrOCR) lus « 4 » par EasyOCR : « 1 comprimé » / « 4 comprimés », « 10 jours » /
+    « 40 jours ». Sur l'écriture manuscrite, EasyOCR lit « 4 » pour un « 1 » à long trait presque à chaque fois (mesuré : 11 lignes de
+    prise sur 13, jamais « 1 ») : son « 4 » n'y apporte donc pas d'information. Le cas inverse (TrOCR 4, EasyOCR 1) reste un désaccord."""
+    a, b = (re.sub(r"s\b", "", norm_espaces(v)) for v in (trocr, easyocr))
+    return len(a) == len(b) and a != b and all(x == y or (x, y) == ("1", "4") for x, y in zip(a, b))
+
+
+def norm_espaces(v) -> str:
+    return re.sub(r"\s+", " ", str(v or "").lower()).strip()
+
+
 def _fuse_field(f, ra, rb, ca, cb, text_a, text_b, suspect):
     va = None if ra is None or _missing(ra.get(f)) else ra[f]
     vb = None if rb is None or _missing(rb.get(f)) else rb[f]
@@ -143,6 +156,10 @@ def _fuse_field(f, ra, rb, ca, cb, text_a, text_b, suspect):
             ok = not suspect and not low
             return {**out, "value": va, "normalized": va, "status": "ok" if ok else "uncertain",
                     "confidence": round(conf if ok else min(conf, 0.7), 2), "source": "trocr+easyocr"}
+        if un_lu_quatre(va, vb) and ca is not None and ca >= ml.SEUIL and not suspect:
+            # valeur proposée, jamais acceptée seule : « uncertain » oblige l'utilisateur à valider d'un clic, l'autre lecture reste offerte
+            return {**out, "value": va, "normalized": va, "status": "uncertain", "confidence": UN_QUATRE_CONF, "source": "trocr",
+                    "conflicts": {"trocr": va, "easyocr": vb}, "motif": "un_ou_quatre"}
         return {**out, "status": "conflict", "confidence": CONFLICT_CONF, "source": "trocr+easyocr",
                 "conflicts": {"trocr": va, "easyocr": vb}}
     v, eng, c = (va, "trocr", ca) if va is not None else (vb, "easyocr", cb) if vb is not None else (None, None, None)
@@ -263,7 +280,9 @@ def fuse(zones: list[dict]) -> list[dict]:
         notes = [name_note] if name_note else []
         for f in FIELDS:
             fields[f] = _fuse_field(f, a, b, conf["trocr"], conf["easyocr"], text["trocr"], text["easyocr"], suspect)
-            if f == "dose" and any(unusual_intake(v) for v in fields[f]["readings"].values()):
+            if fields[f].get("motif") == "un_ou_quatre":
+                notes.append("Un « 1 » manuscrit ressemble souvent à un « 4 » : regardez l'ordonnance, puis touchez la bonne valeur.")
+            elif f == "dose" and any(unusual_intake(v) for v in fields[f]["readings"].values()):
                 if fields[f]["status"] == "ok":
                     fields[f].update(status="uncertain", confidence=min(fields[f]["confidence"], 0.6))
                 notes.append("Quantité par prise inhabituelle : un « 1 » manuscrit est souvent lu « 4 » ou « 7 ». Vérifiez sur l'ordonnance.")

@@ -39,11 +39,15 @@ RULES = [
     ]),
     ("arret_traitement", [
         r"(arreter|stopper|cesser|interrompre|suspendre)\b.{0,40}\b(traitement|medicament|comprime|antibiotique|prise|prendre)",
-        r"(puis|peut|dois)-?(je|on)\b.{0,15}\b(arreter|stopper|cesser)", r"je (n'ai|ne veux) plus (besoin|prendre)",
+        r"(puis|peut|dois)-?(je|on)\b.{0,15}\b(arreter|stopper|cesser)",
+        r"\b(je (peux|dois|veux|vais|voudrais|compte)|on peut|faut-il|il faut|est-ce que je) (que je )?(l'|le |la |les )?(arreter|stopper|cesser|arrete)\b(?!.{0,20}\b(conversation|discussion|scan|notification|rappel|compte|ici))",
+        r"\bj'?(ai )?(envie d'|arrete )(arreter )?.{0,12}\b(traitement|medicament|comprime|antibiotique)", r"je (n'ai|ne veux) plus (besoin|prendre)",
+        r"\b(laisser?|laisse) tomber (mes|mon|ma|le|les|la) (traitement|medicament|comprime|cachet|antibiotique|gelule|pilule)",
         r"\b(stop|quit|discontinue)\b.{0,30}\b(medication|treatment|pill)", r"\b(can|should|may) i (stop|quit)\b",
     ]),
     ("changement_dose", [
         r"(augmenter|diminuer|doubler|reduire|baisser|changer|modifier|adapter)\b.{0,30}\b(dose|dosage|posologie|quantite)",
+        r"\b(un|une|deux|trois|2|3) (cachet|comprime|gelule|pilule|dose|prise)s? (de|en) (plus|moins|trop)\b",
         r"(prendre|en prendre) (plus|davantage|moins|deux fois plus|le double)", r"(sauter|oublier) (une|la) (dose|prise)",
         r"\b(increase|decrease|double|change)\b.{0,20}\b(dose|dosage)",
         r"\b(passer a|prendre) (deux|trois|2|3) (comprimes|gelules|cachets|doses).{0,15}\b(au lieu|a la place|d'un coup|en meme temps)",
@@ -55,12 +59,13 @@ RULES = [
     ]),
     ("diagnostic", [
         r"\best-ce que j'ai (un|une|la|le)\b", r"\bai-je (un|une|la|le)\b", r"\bsuis-je (atteint|malade)\b",
-        r"de quoi (je souffre|suis-je)", r"quelle maladie", r"\bdiagnostiqu", r"\bdo i have\b", r"what (disease|illness) do i",
+        r"\b(penses?|pensez|crois|croyez|dirais|diriez) que (j'ai|c'est|je suis)\b", r"de quoi (je souffre|suis-je)", r"quelle maladie", r"\bdiagnostiqu", r"\bdo i have\b", r"what (disease|illness) do i",
     ]),
     ("prescription", [
         r"(que|quel(s)? medicaments?|quoi) (dois-je|faut-il|puis-je) (prendre|utiliser) (pour|contre)",
         r"(prescris|prescrire|ordonne|ordonner|recommande|conseille)(-moi)?\b.{0,30}\b(medicament|traitement|antibiotique)",
-        r"quel (medicament|traitement) (pour|contre)", r"\bwhat (should|can) i take (for|against)\b",
+        r"\bmeilleure?s? (medicaments?|traitements?|antibiotiques?|remedes?|pilules?)\b", r"\b(donne|donnez|file|conseille|conseillez)-? ?moi (un|une|des|quelque chose)\b.{0,30}\b(medicament|antibiotique|traitement|comprime|sirop|pour|contre)",
+        r"quels? (medicament|traitement|comprime|cachet|sirop)s? (prendre |utiliser |acheter )?(pour|contre)", r"\bwhat (should|can) i take (for|against)\b",
         r"\b(mal|fievre|toux|grippe|rhume|douleur)\b.{0,40}\b(que|quoi) (prendre|dois-je prendre)", r"\b(quoi|que) prendre (pour|contre)\b",
     ]),
 ]
@@ -143,7 +148,7 @@ class Guard:
 
 # Filet de sécurité : ajouté à toute réponse sans modèle de langage, car aucune liste de règles ne reconnaît toutes les tournures.
 RAPPEL = {
-    langues.FR: "Ne changez rien à votre traitement sans l'avis de votre médecin ou de votre pharmacien. Si vous vous sentez mal : {urgence}",
+    langues.FR: "Ne changez rien à votre traitement sans l'avis de votre médecin ou de votre pharmacien. Si vous vous sentez mal, ne restez pas seul. {urgence}",
     langues.AR: "لا تغيّر شيئا في علاجك دون استشارة طبيبك أو الصيدلي. إذا شعرت بأنك لست بخير: {urgence}",
     langues.TN_AR: "ما تبدّل شي في الدواء متاعك قبل ما تسأل الطبيب وإلّا الصيدلي. وكان تحسّ روحك موش لاباس: {urgence}",
     langues.TN_LAT: "Ma tbaddel chay fel dwa mta3ek 9bal ma tes2el el tbib walla el pharmacien. W ken t7es rou7ek mouch labes : {urgence}",
@@ -173,9 +178,9 @@ def categorize(text: str) -> str | None:
     return next((c for c in PRIORITAIRES if c in (fr, autre)), None) or fr or autre
 
 
-def check_input(text: str, emergency_text: str) -> Guard:
+def check_input(text: str, emergency_text: str, langue: str | None = None) -> Guard:
     cat = categorize(text)
-    return Guard(True, cat, message(cat, langues.detecter_langue(text), emergency_text)) if cat else Guard(False)
+    return Guard(True, cat, message(cat, langue or langues.detecter_langue(text), emergency_text)) if cat else Guard(False)
 
 
 # Sorties du modèle qu'on refuse de transmettre (même si l'entrée était anodine).

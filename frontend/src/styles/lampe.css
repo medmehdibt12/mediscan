@@ -1,0 +1,39 @@
+/* Lampe vivante de la connexion. Les angles et le regard (--th, --ph, --lx, --ly, --pull) sont écrits par Lamp.tsx. */
+.lp{position:absolute;left:50%;top:0;width:900px;height:900px;margin-left:-450px;pointer-events:none;--th:0deg;--ph:0deg;--lx:0px;--ly:0px;--pull:0px;--l1:#EFFFFC;--l2:#7FEDE2;--l3:#3FD0C6}
+.lp *{transform-box:view-box}
+.lp .swing{transform-origin:450px -60px;transform:rotate(var(--th))}
+.lp.pied .swing{transform-origin:450px 214px}
+.lp .cord{transform-origin:541px 180px;transform:rotate(var(--ph))}
+.lp .knob{transform:translateY(var(--pull))}
+.lp .rope{transform-origin:541px 180px;transform:scaleY(calc(1 + var(--pull)/60px))}
+.lp .look{transform:translate(var(--lx),var(--ly))}
+.lp .f{transition:opacity .18s linear}
+.lp .cone,.lp .halo,.lp .under-on,.lp .bulb-on,.lp .motes,.lp .floor{transition:opacity .7s ease}
+.lp .cone{transform-origin:450px 190px;transition:opacity .7s ease,transform .8s cubic-bezier(.2,.8,.3,1)}
+.lp .croix{transition:stroke .5s}
+.lp .eo{transition:transform .09s ease-in-out;transform-origin:450px 208px}
+.lp.bl .eo{transform:scaleY(.08)}
+.lp .f{opacity:0}
+.lp.h-calme .f-o,.lp.h-calme .m-s,.lp.h-regarde .f-o,.lp.h-regarde .m-s,.lp.h-erreur .f-o,.lp.h-erreur .m-e,.lp.h-erreur .bro,.lp.h-content .f-h,.lp.h-content .m-h,.lp.h-content .joue,.lp.h-cache .f-c,.lp.h-cache .m-p,.lp.h-cache .joue,.lp.h-dort .f-c,.lp.h-dort .m-p{opacity:1}
+.lp.h-dort .cone,.lp.h-dort .halo,.lp.h-dort .under-on,.lp.h-dort .bulb-on,.lp.h-dort .motes,.lp.h-dort .floor{opacity:0}
+.lp.h-dort .cone{transform:scaleY(.12)}
+.lp.h-dort .croix{stroke:#3E6C9C}
+.lp.h-cache .cone{opacity:.45}.lp.h-cache .halo{opacity:.5}
+.lp.h-content .cone{opacity:1;transform:scaleX(1.12)}
+.lp.h-erreur{--l1:#FFF6E6;--l2:#FFD08A;--l3:#FFB454}
+.lp .halo{animation:lp-souffle 4.6s ease-in-out infinite;transform-origin:450px 206px}
+.lp.h-dort .bulbe{animation:lp-dort 3.8s ease-in-out infinite}
+.lp .mote{animation:lp-mote 9s linear infinite}
+.lp .coeur{opacity:0}.lp.h-content .coeur{animation:lp-etincelle 1.1s ease-out both}
+@keyframes lp-souffle{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes lp-dort{0%,100%{transform:none}50%{transform:translateY(3px)}}
+@keyframes lp-mote{0%{opacity:0;transform:translate(0,30px)}20%{opacity:.8}80%{opacity:.5}100%{opacity:0;transform:translate(14px,-70px)}}
+@keyframes lp-etincelle{0%{opacity:0;transform:scale(.4)}35%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+@media (prefers-reduced-motion: reduce){.lp *{animation:none!important;transition:none!important}}
+
+/* Zones cliquables, posées sur le dessin : l'abat-jour (vrai bouton, clavier compris) et la cordelette (geste facultatif) */
+.lp-dome, .lp-corde { position: absolute; border: 0; background: transparent; pointer-events: auto; }
+.lp-dome { left: 340px; top: 70px; width: 200px; height: 182px; border-radius: 100px 100px 60px 60px; cursor: pointer; }
+.lp-dome:focus-visible { outline: 3px solid #3FD0C6; outline-offset: 6px; }
+.lp-corde { left: 518px; top: 186px; width: 48px; height: 128px; cursor: grab; touch-action: none; user-select: none; }
+.lp-corde:active { cursor: grabbing; }

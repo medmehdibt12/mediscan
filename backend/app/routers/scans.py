@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, File, UploadFile
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from .. import models, schemas
+from ..core.config import get_settings
 from ..database import get_db
-from ..services import scan_pipeline, scan_service, upload
+from ..services import llm_local, scan_pipeline, scan_service, upload
 from .deps import current_user
 
 router = APIRouter(prefix="/scans", tags=["scans"])
@@ -14,19 +15,25 @@ def create_scan(file: UploadFile = File(...), moteur: str = "auto",
                 user: models.User = Depends(current_user), db: Session = Depends(get_db)):
     """Analyse une ordonnance (JPG, PNG ou PDF). L'image n'est jamais enregistrée ; rien n'est confirmé."""
     pages = upload.read_upload(file)
-    result = scan_pipeline.analyze_pages(pages, moteur)
+    llm_local.liberer(get_settings())                 # mémoire rendue à l'OCR ; le modèle est rechargé ensuite
+    try:
+        result = scan_pipeline.analyze_pages(pages, moteur)
+    finally:
+        llm_local.precharger(get_settings())
     return scan_service.serialize_scan(scan_service.create_scan(db, user, result))
 
 
 @router.get("")
 def list_scans(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.query(models.ScanSession).filter_by(user_id=user.id).order_by(models.ScanSession.id.desc()).all()
-    return [{"id": s.id, "status": s.status, "created_at": s.created_at.isoformat(), "items": len(s.items)} for s in rows]
+    rows = (db.query(models.ScanSession).options(selectinload(models.ScanSession.items))
+            .filter_by(user_id=user.id).order_by(models.ScanSession.id.desc()).all())
+    return [scan_service.resume_scan(s) for s in rows]
 
 
 @router.get("/{scan_id}")
 def get_scan(scan_id: int, with_ocr: bool = False, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
-    return scan_service.serialize_scan(scan_service.get_owned_scan(db, user, scan_id), with_ocr)
+    scan = scan_service.get_owned_scan(db, user, scan_id)
+    return {**scan_service.serialize_scan(scan, with_ocr), "traitement": scan_service.traitement_issu(db, user, scan)}
 
 
 @router.get("/{scan_id}/report")

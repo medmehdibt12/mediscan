@@ -38,12 +38,13 @@ _TN_LATIN = re.compile(
     r"n[ae]j+[ae]m\w*|ma ?n[ae]j+[ae]mch\w*|n(?:7|h)eb\w*|t(?:7|h)eb\w*|n[ae]?kh(?:ou|o|ah?dh?|dh?)\w*|khdh?i?t\w*|bdit|mta3\w*|mt[ae]?3\w*|e?lli|eli|houni|hn[ae]|hedh[aei]\w*|hedh?a|"
     r"kif[ae]ch|3?l[ae]ch|wa9t[ae]ch|wa[9q]t\w*|win|wi?nou|9add?[ae]ch|kadd?[ae]ch|fama|famma|mouch|mech|moch|tawa|taw|ghodwa|lbere7|lyoum|zaama|za3ma|dw[ae]\w*|edw[ae]\w*|"
     r"fass?arl[iy]|fasserli|n(?:w|ou)a?[9kq]+[ei]?f\w*|nzid\w*|nbadd?[ae]l\w*|nsit\w*|weldi|benti|bouya|ommi|rou7i|3ay?chek\w*|y3ay?chek|bel|fel|mel|wja3|wji3a|3andi|andi|ma3neha|maaneha|wl[ei]di|nafasi|kemla|wejhi|marti|rajli|ma nejemch|manajamch|ghalta|n(?:remplac|doubl|arret|augment)\w*|ch(?:fey|nay)ef\w*|chfeyfi|gorjti|sadri|sedri|9albi|m[ae]?nfoukh\w*|tnafkh\w*|ne?khtn\w*|[a-z]+oukh(?:a|in)|w[ea]lla|okhra|ekher|sbe7)\b"
+    r"|\b(?:b[ei]slema|ahla|sbe?a?7|yalla|aslema|hamdoul+ah?|hamdoulilah|behi\w*|bahi|chokran|kif[ae][cs]h|chni?a|chma\w*|n[ae]fas+[ae]kh\w*|nsaw[ae]?r\w*|mafhemt\w*|ma ?fhemt\w*|rou7ek|y3a?y+[ei]?[cs]h\w*|yaatik|ey|wasfa|taswira|skhana|kerch\w*|rass?i|doukha|nal[9k]a|nemchi|ghathayen|ka77a|gorjouma|ta3b[ae]na?|dhhar\w*)\b"
     r"|\b[a-z]*[a-z][379][a-z]+\b|\b[379][a-z]{3,}\b")
 _FR_COURANT = re.compile(r"\b(?:je|j'|tu|vous|nous|est|suis|ai|les|des|une|un|mon|ma|mes|dans|pour|avec|quel(?:le)?s?|comment|puis|dois|le|la|du|que|qui|et|sont|ce|cette)\b")
 _TN_ARABE = re.compile(
     r"(?<!\w)(?:[وفبل])?(?:ال)?(?:شنو\w*|شنيه?|شني\w*|شكون|شبي\w*|شنعمل|وقتاش|وين|كيفاش|علاش|قداش|فما|فمه|متاع\w*|متع\w*|برشه|ياسر|توا|توه|تو|هوني|هاذي|هاذا|هاذوم|اللي|نجم\w*|ما ?نجم\w*|نحب\w*|تحب|نحبش|موش|مش|"
     r"ناخ[وذ]\w*|خذيت\w*|خديت|كليت|زوز|عسلامه|لاباس|يعيشك|زعم[اه]|باهي\w*|بلاصه|ملي|ماعادش|معادش|عادش|غدوه|البارح|دخت|دايخ|روحي|نبدل\w*|نزيد\w*|ننقص\w*|نوقف\w*|نبطل\w*|نحبس\w*|نعاود\w*|نصور\w*|نلقي\w*|نفسخ\w*|"
-    r"فسرلي\w*|اعطيني|اكتبلي|بابا|ولدي|بنتي|امي|يوجع\w*|توجع\w*|وجيعه|تنفخ\w*|سخف\w*|راجلي|مرتي|دبوزه|سيرو|طاح\w*|يجاوبش|دخت|شفايف\w*|منفوخ\w*|سيف|مغمي|شويه|كيما|كان|عملي|فيا|هكا\w*)(?!\w)")
+    r"فسرلي\w*|اعطيني|اكتبلي|بابا|ولدي|بنتي|امي|يوجع\w*|توجع\w*|وجيعه|تنفخ\w*|سخف\w*|راجلي|مرتي|دبوزه|سيرو|طاح\w*|يجاوبش|دخت|شفايف\w*|منفوخ\w*|سيف|مغمي|شويه|كيما|نلوج\w*|بالسلامه|كحه|سخانه|كرشي|توجعني|قرجومت\w*|قرجومه|وريني|شبيه|كان|عملي|فيا|هكا\w*)(?!\w)")
 # « ولدي », « بنتي », « امي », « كان » et « يوجع » existent aussi en arabe littéral : ils ne suffisent pas à eux seuls.
 _TN_AMBIGU = re.compile(r"(?:[وفبل])?(?:ولدي|بنتي|امي|بابا|كان|يوجع\w*|توجع\w*|ملي|روحي|تو|تحب|متع\w*|مش)")
 

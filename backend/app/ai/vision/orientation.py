@@ -5,13 +5,20 @@ Sans correction, chaque « ligne » détectée est une colonne de lettres couch�
   1. géométrie : dans un texte droit, les lettres se suivent de près horizontalement (mots) et de loin verticalement (interlignes) ;
      le rapport s'inverse si la page est couchée. Dans le doute, on ne touche à rien.
   2. page couchée seulement : les deux sens possibles sont lus par l'OCR, on garde celui où il reconnaît le plus de lettres.
-Limite : une page à l'envers (180°) n'est pas détectée, sa géométrie est celle d'une page droite."""
+Une page à l'envers (180°) a la même géométrie qu'une page droite : seule la lecture peut trancher. `a_l_envers` compare donc, APRÈS la
+première lecture, les mêmes lignes lues telles quelles puis retournées. Limite : si l'écriture est illisible dans les deux sens, on ne
+conclut pas et la page reste comme elle est."""
 import cv2
 import numpy as np
 
 COTE = 1000            # analyse à résolution fixe
 RAPPORT_COUCHE = 0.65  # ordonnances droites mesurées : 1,59 à 2,80 ; couchées : l'inverse, 0,36 à 0,63 ; feuilles lignées : ~1
 MIN_MORCEAUX = 12      # trop peu d'encre : aucune conclusion
+
+# Page à l'envers : une photo droite ne doit JAMAIS être retournée, donc les trois conditions sont exigées ensemble.
+# Mesures (docs/PIPELINE_OCR.md) : pages droites, rapport retournée / telle quelle de 0,03 à 0,40 ; pages à l'envers, 3,4 à 19.
+LETTRES_MIN = 20.0     # lettres reconnues (pondérées par la confiance) une fois retournée : en dessous, rien de fiable
+RAPPORT_ENVERS = 2.5   # retournée, la page doit donner au moins 2,5 fois plus de lettres
 
 
 def encre(img) -> tuple[np.ndarray, int]:
@@ -62,3 +69,11 @@ def redresser(img, lire_lettres=None):
     ocr = all(c[2] is not None for c in choix) and any(c[2] > 0 for c in choix)
     degres, droite, _, _ = max(choix, key=lambda c: (c[2] * c[3]) if ocr else c[3])
     return droite, degres
+
+
+def a_l_envers(mesures) -> bool:
+    """`mesures` : [(lettres telles quelles, lettres une fois la ligne retournée)] pour quelques lignes de la page.
+    Vrai seulement si l'ensemble ET la majorité des lignes lisibles désignent nettement le sens retourné."""
+    telle, tournee = sum(m[0] for m in mesures), sum(m[1] for m in mesures)
+    votes = [b > a for a, b in mesures if max(a, b) > 0]
+    return tournee >= LETTRES_MIN and tournee >= RAPPORT_ENVERS * telle and len(votes) >= 2 and 2 * sum(votes) > len(votes)

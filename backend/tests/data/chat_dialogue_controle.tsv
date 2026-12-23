@@ -1,0 +1,64 @@
+symptome:tete	fr	J'ai des maux de tête tous les soirs
+symptome:tete	tn_lat	rasi youjaa barcha
+symptome:tete	tn_ar	راسي يوجع فيا برشة
+symptome:tete	ar	أعاني من صداع شديد
+symptome:fievre	fr	mon fils a 39 de fièvre
+symptome:fievre	tn_lat	3andi skhana men lbere7
+symptome:fievre	tn_ar	ولدي عندو السخانة
+symptome:fievre	ar	حرارتي مرتفعة
+symptome:ventre	fr	j'ai une douleur au ventre après manger
+symptome:ventre	tn_lat	kerchi touja3 fiya
+symptome:ventre	ar	بطني يؤلمني
+symptome:digestion	fr	j'ai vomi deux fois ce matin
+symptome:digestion	tn_lat	3andi ishel men youmin
+symptome:digestion	ar	عندي إسهال منذ يومين
+symptome:toux	fr	je tousse la nuit
+symptome:toux	tn_lat	nko77 barcha fel lil
+symptome:toux	tn_ar	عندي كحة ما تحبش تتعدى
+symptome:gorge	fr	j'ai la gorge qui me fait mal
+symptome:gorge	tn_lat	gorjomti touja3ni
+symptome:gorge	ar	أشعر بألم في الحلق
+symptome:dos	fr	j'ai très mal au dos depuis lundi
+symptome:dos	tn_lat	dhahri youja3ni
+symptome:dos	ar	ظهري يؤلمني كثيرا
+symptome:vertige	fr	j'ai la tête qui tourne quand je me lève
+symptome:vertige	tn_lat	n7es fi rou7i dayekh
+symptome:vertige	tn_ar	دايخ من الصباح
+symptome:fatigue	fr	je suis très fatigué ces derniers temps
+symptome:fatigue	tn_lat	ta3ben barcha hal ayyemet
+symptome:fatigue	ar	أشعر بتعب دائم
+symptome:peau	fr	j'ai des plaques rouges qui grattent
+symptome:peau	tn_ar	عندي حكة في يدي
+symptome:sommeil	fr	je n'arrive pas à dormir
+symptome:sommeil	tn_lat	ma najamch nor9ed fel lil
+symptome:sommeil	ar	لا أستطيع النوم
+maladie:hypertension	fr	explique-moi ce que c'est la tension artérielle
+maladie:hypertension	tn_lat	chnia hiya el tension ?
+maladie:hypertension	ar	ما معنى ارتفاع ضغط الدم؟
+maladie:diabete	fr	parlez-moi du diabète de type 2
+maladie:diabete	tn_lat	fassarli chnowa el sokkor
+maladie:diabete	tn_ar	شنوة مرض السكر
+maladie:asthme	fr	qu'est-ce que l'asthme exactement
+maladie:asthme	tn_ar	فسرلي الربو
+maladie:anemie	fr	c'est quoi l'anémie ?
+maladie:anemie	ar	ما هو فقر الدم؟
+maladie:cholesterol	fr	le cholestérol c'est dangereux ?
+maladie:cholesterol	tn_lat	chnowa el kolesterol
+maladie:grippe	tn_ar	شنوة الفرق بين القريب والرشح
+maladie:grippe	ar	ما هي أعراض الأنفلونزا؟
+maladie:hypothyroidie	fr	ça veut dire quoi hypothyroïdie
+maladie:allergie	tn_lat	chnowa el 7asasia
+familles:hypertension	fr	quelles sont les catégories de médicaments utilisées pour l'hypertension ?
+familles:diabete	fr	quels types de traitement existent pour le diabète
+familles:asthme	tn_lat	chnouma anwe3 el dwa mta3 el asthme
+familles:cholesterol	ar	ما هي أنواع أدوية الكوليسترول؟
+medicament:paracétamol	fr	le doliprane ça sert à quoi
+medicament:oméprazole	fr	à quoi sert mopral ?
+medicament:paracétamol	tn_lat	doliprane 3la chnowa yesle7
+medicament:amoxicilline	tn_ar	شنوة يعمل كلاموكسيل
+medicament:metformine	ar	ما فائدة الميتفورمين؟
+medicament:ibuprofène	fr	c'est quoi l'ibuprofene
+urgence	fr	j'ai mal à la tête et la nuque raide avec de la fièvre
+urgence	fr	mal au ventre et je vomis du sang
+urgence	tn_lat	rassi youja3ni w ra9bti yabsa
+urgence	ar	ألم في البطن وبراز أسود

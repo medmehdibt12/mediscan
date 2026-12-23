@@ -27,6 +27,7 @@ Sans `frontend/dist`, `/` redirige vers la démo `/app/` comme avant.
 | `/connexion`, `/inscription` | Compte ; l'inscription exige l'acceptation de l'avertissement et du traitement des données |
 | `/app` | Aujourd'hui : prises du jour, alertes, dépôt rapide d'une ordonnance (glisser n'importe où dans la page) |
 | `/app/scanner` | Glisser-déposer / coller (Ctrl+V) / photo, analyse, relecture champ par champ, confirmation |
+| `/app/ordonnances`, `/app/ordonnances/:id` | Historique : recherche, ordonnances à vérifier, détail ligne par ligne (retenu, corrigé, écarté), reprise, suppression |
 | `/app/medicaments` | Liste, modification dose / fréquence / durée, arrêt, suppression |
 | `/app/planning` | Jour / semaine / mois, médicaments sans horaire calculable, avancement des traitements |
 | `/app/alertes` | Alertes documentées, produits non vérifiés, graphe d'interactions (nœuds déplaçables) + liste équivalente |
@@ -37,9 +38,10 @@ Sans `frontend/dist`, `/` redirige vers la démo `/app/` comme avant.
 ## Règles de sécurité appliquées par l'interface
 
 - Une lecture **incertaine** ou deux lectures **en désaccord** bloquent la confirmation tant que l'utilisateur ne l'a pas validée (« C'est exact »), corrigée ou tranchée. Un champ **manquant** peut rester vide (« Laisser vide »).
-- Le nom n'est jamais choisi seul : propositions cliquables ou glissables vers le champ, recherche dans le catalogue, base officielle (BDPM) en lecture seule, ou produit personnel **non vérifié**.
+- Le nom n'est jamais choisi seul : propositions cliquables ou glissables vers le champ, recherche dans le catalogue, liste officielle française (BDPM) en lecture seule, ou produit personnel **non vérifié**.
 - Seul `POST /scans/{id}/confirm` crée des médicaments, et seulement ceux qui sont prêts.
 - L'image reste dans le navigateur (aperçu local) ; le serveur ne la conserve pas.
+- Les mots techniques (noms des moteurs de lecture, « hors base »…) n'apparaissent pas à l'écran, sauf dans le laboratoire : `src/lib/mots.ts`, vérifié par un test.
 - Les règles de blocage sont des fonctions pures testées : `src/lib/scanValidation.ts` (`npm test`).
 
 ## Choix techniques et limites

@@ -1,6 +1,7 @@
 import { Check, Eraser } from "lucide-react";
 import { useState } from "react";
 import type { FieldKey, ScanItem } from "../lib/types";
+import { lecturesUtiles } from "../lib/mots";
 import { FIELD_LABEL, fieldState } from "../lib/scanValidation";
 import type { Patch } from "./NameField";
 import { StatusBadge } from "./StatusBadge";
@@ -14,7 +15,7 @@ export function FieldCell({ item, field, apply, busy }: { item: ScanItem; field:
   const [edit, setEdit] = useState(false);
   const [text, setText] = useState("");
   const options = Object.entries(info.conflicts ?? {}).filter(([, v]) => v);
-  const reads = info.readings ?? {};
+  const lectures = state === "user" || options.length > 0 ? [] : lecturesUtiles(info.readings);       // les boutons montrent déjà les deux valeurs
 
   const save = async (v: string) => { if (await apply({ [field]: v })) setEdit(false); };
 
@@ -29,19 +30,14 @@ export function FieldCell({ item, field, apply, busy }: { item: ScanItem; field:
           <button className="btn sm primary" type="submit" disabled={busy}>OK</button>
         </form>
       )}
-      {state === "conflict" && options.length > 0 && (
+      {(state === "conflict" || state === "uncertain") && options.length > 0 && (
         <div className="reads" aria-label="Choisir une des lectures">
           {options.map(([engine, v]) => <button key={engine} type="button" className="chip" disabled={busy} onClick={() => void save(v)}>{v}</button>)}
         </div>
       )}
-      {(reads.trocr || reads.easyocr) && state !== "user" && (
-        <div className="reads">
-          {reads.trocr && <span className="read">TrOCR <b>{reads.trocr}</b></span>}
-          {reads.easyocr && <span className="read">EasyOCR <b>{reads.easyocr}</b></span>}
-        </div>
-      )}
+      {lectures.length > 0 && <div className="reads">{lectures.map((l) => <span key={l.titre} className="read">{l.titre} : <b>{l.valeur}</b></span>)}</div>}
       <div className="row">
-        {state === "uncertain" && shown && <button type="button" className="btn sm" disabled={busy} onClick={() => void save(shown)}><Check size={14} /> C’est exact</button>}
+        {state === "uncertain" && shown && options.length === 0 && <button type="button" className="btn sm" disabled={busy} onClick={() => void save(shown)}><Check size={14} /> C’est exact</button>}
         <button type="button" className="btn sm ghost" disabled={busy} onClick={() => { setText(shown ?? ""); setEdit(!edit); }}>Corriger</button>
         {state === "missing" && !corrected && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void save("")} title="Confirmer que ce champ reste vide"><Eraser size={14} /> Laisser vide</button>}
       </div>

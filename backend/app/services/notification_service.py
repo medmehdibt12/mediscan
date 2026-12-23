@@ -22,9 +22,9 @@ def _alert_key(a: dict) -> str:
     return "alerte:" + hashlib.sha1(raw.encode()).hexdigest()[:16]
 
 
-def _item(key, kind, importance, title, message, at, link):
+def _item(key, kind, importance, title, message, at, link, scan_id=None):
     return {"key": key, "kind": kind, "important": importance, "title": title, "message": message,
-            "at": at.isoformat(timespec="minutes"), "link": link}
+            "at": at.isoformat(timespec="minutes"), "link": link, "scan_id": scan_id}
 
 
 def build(db: Session, user: models.User, now: datetime | None = None) -> list[dict]:
@@ -43,9 +43,12 @@ def build(db: Session, user: models.User, now: datetime | None = None) -> list[d
     for s in db.query(models.ScanSession).filter_by(user_id=user.id).order_by(models.ScanSession.id.desc()).limit(10).all():
         n = len(s.items)
         if s.status == "needs_review":
+            n = sum(1 for i in s.items if i.status not in ("confirmed", "rejected"))
+            if s.items and n == 0:            # tout a été confirmé ou écarté : plus rien à vérifier
+                continue
             items.append(_item(f"scan:{s.id}:review", "scan", True, "Ordonnance à vérifier",
                                f"{n} médicament{'s' if n > 1 else ''} lu{'s' if n > 1 else ''}, en attente de votre confirmation.",
-                               s.created_at, "/app/scanner"))
+                               s.created_at, "/app/scanner", s.id))
         elif s.status == "failed":
             items.append(_item(f"scan:{s.id}:failed", "scan", True, "Scan non lisible",
                                "La lecture n'a rien donné d'exploitable. Essayez une photo plus nette.", s.created_at, "/app/scanner"))
@@ -57,7 +60,7 @@ def build(db: Session, user: models.User, now: datetime | None = None) -> list[d
     # 3. Alertes de l'analyse (doublons, interactions, doses, allergies). Les simples informations restent dans la page Alertes.
     if meds:
         for a in interaction_service.analyze_user(user, meds)["alertes"]:
-            if a["niveau"] not in ("danger", "attention"):
+            if a["niveau"] not in ("danger", "attention") or a["type"] == "controle_partiel":      # état du contrôle, pas un danger : page Alertes
                 continue
             items.append(_item(_alert_key(a), "alerte", a["niveau"] == "danger",
                                "Alerte de sécurité" if a["niveau"] == "danger" else "Point d'attention",

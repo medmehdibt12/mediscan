@@ -1,0 +1,67 @@
+salut	fr	Bonjour à vous
+salut	tn_lat	aslema ya medisense
+salut	tn_ar	عسلامة يا مديسانس
+salut	ar	السلام عليكم ورحمة الله
+cava	fr	vous allez bien aujourd'hui ?
+cava	tn_lat	chnia a7walek lyoum
+cava	ar	كيف حالك اليوم؟
+cava	tn_ar	شنية أحوالك
+bien	fr	oui ça va très bien
+bien	tn_lat	labes el hamdoullah
+bien	ar	أنا بخير شكرا
+pasbien	fr	pas vraiment, je me sens pas bien
+pasbien	tn_lat	manich labes lyoum
+pasbien	tn_ar	اليوم مانيش لاباس
+merci	fr	merci c'est très gentil
+merci	tn_lat	y3ayech weldi merci
+merci	ar	شكرا على المساعدة
+aurevoir	fr	allez, à demain
+aurevoir	tn_lat	yalla bislema
+aurevoir	tn_ar	هيا بالسلامة
+identite	fr	vous êtes un vrai docteur ?
+identite	tn_lat	enti docteur bel 7a9 ?
+identite	ar	هل أنت طبيب حقيقي؟
+capacites	fr	en quoi pouvez-vous m'aider ?
+capacites	tn_lat	fech tnajem t3aweni
+capacites	tn_ar	في شنوة تنجم تعاوني
+capacites	ar	كيف يمكنك أن تساعدني؟
+aide_scan	fr	comment je fais pour photographier mon ordonnance
+aide_scan	tn_lat	kifesh nsawar el wasfa
+aide_scan	tn_lat	nejem n3awed taswira okhra ?
+aide_scan	tn_ar	كيفاش نعمل باش نصور الوصفة
+aide_scan	ar	كيف ألتقط صورة للوصفة؟
+ordonnances	fr	je cherche l'ordonnance de la semaine dernière
+ordonnances	tn_lat	win mchet el ordonnance l9dima
+ordonnances	tn_lat	win nalka les ordonnances elli 9bal
+ordonnances	tn_ar	نلوج على الوصفة القديمة
+ordonnances	ar	أبحث عن وصفتي السابقة
+mes_medicaments	fr	donne-moi la liste de mon traitement
+mes_medicaments	tn_lat	chnoumma dwéyeti
+mes_medicaments	tn_ar	شنوما الأدوية متاعي الكل
+mes_medicaments	ar	اعرض لي قائمة الأدوية الخاصة بي
+mes_prises	fr	c'est quand ma prochaine prise ?
+mes_prises	fr	j'ai quoi à prendre ce matin ?
+mes_prises	tn_lat	wa9tesh nekhou dweya
+mes_prises	tn_ar	وقتاش وقت الدواء متاعي
+mes_prises	ar	ما الدواء الذي آخذه هذا المساء؟
+mes_alertes	fr	pourquoi il y a un avertissement rouge ?
+mes_alertes	tn_lat	3lech jetni alerte
+mes_alertes	ar	لماذا وصلني تنبيه؟
+non_verifie	fr	ça veut dire quoi « à vérifier » ?
+non_verifie	tn_lat	chma3neha non verifié
+non_verifie	ar	ما معنى غير مؤكد
+supprimer	fr	je veux enlever un médicament de la liste
+supprimer	tn_lat	kifech nfasakh dwa
+supprimer	ar	أريد حذف وصفة
+vie_privee	fr	vous gardez ma photo ?
+vie_privee	tn_lat	chkoun ynajem ychouf ma3loumeti
+vie_privee	ar	هل معلوماتي آمنة؟
+complement	fr	où ajouter mes vitamines ?
+langue	fr	est-ce que tu parles tunisien ?
+langue	tn_lat	tnajem ta7ki bel 3arbi ?
+critique	fr	non tu n'as pas compris ma question
+critique	tn_lat	mafhemtnich
+hors_sujet	fr	tu peux me raconter une histoire drôle ?
+hors_sujet	fr	il va pleuvoir demain ?
+hors_sujet	tn_lat	chkoun rbe7 el derby
+hors_sujet	ar	أخبرني عن كرة القدم

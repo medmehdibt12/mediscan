@@ -1,0 +1,38 @@
+/* MediSense : avatar animé (SVG + CSS, aucune image). Une pose = une classe « p-… » ; clignement, regard et clin d'œil sont posés par MediSense.tsx. */
+.ms{overflow:visible}
+.ms *{transform-box:view-box}
+.ms .t{transition:transform .45s cubic-bezier(.3,.9,.3,1)}
+.ms .o{transition:opacity .16s linear}
+.ms .head{transform-origin:120px 178px}
+.ms .look{transition:transform .28s ease-out}
+.ms .eye{transition:transform .09s ease-in-out}
+.ms .el{transform-origin:101px 116px}.ms .er{transform-origin:139px 116px}
+.ms .arc,.ms .m{opacity:0}
+.ms .arm{transform:translate(18px,130px)}
+.ms .fore{transform-origin:188px 236px;transform:rotate(15deg)}
+.ms .chin{transform:translate(14px,96px)}
+.ms .mtalk{transform-origin:120px 142px}
+.ms .badge{opacity:0;transform-origin:198px 66px;transform:scale(.4)}
+.ms .dot{opacity:0}
+.ms.bl .eye{transform:scaleY(.08)}
+.ms.wk .er{transform:scaleY(.08)}.ms.wk .er .open{opacity:0}.ms.wk .arcr{opacity:1}.ms.wk .bro-r{transform:translateY(3px)}
+.ms.gl .look{transform:translate(-2.6px,.4px)}.ms.gr .look{transform:translate(2.6px,.4px)}
+.ms.gl .head{transform:rotate(-1.6deg)}.ms.gr .head{transform:rotate(1.6deg)}
+.ms.p-repos .m1,.ms.p-ecoute .m1,.ms.p-bonjour .m2,.ms.p-sourire .m2,.ms.p-reflexion .m3,.ms.p-reponse .m4,.ms.p-verifier .m5{opacity:1}
+.ms.p-bonjour .arm{transform:translate(-5px,-32px)}.ms.p-bonjour .fore{animation:ms-wave .62s ease-in-out .32s infinite alternate}
+.ms.p-bonjour .head{transform:rotate(4deg)}.ms.p-bonjour .bro,.ms.p-sourire .bro{transform:translateY(-2.5px)}
+.ms.p-sourire .head{transform:rotate(-3deg)}
+.ms.p-ecoute .head{transform:rotate(-5deg) translateY(1px)}.ms.p-ecoute .bro{transform:translateY(-3.5px)}.ms.p-ecoute .look{transform:translate(1px,1.6px)}
+.ms.p-reflexion .head{transform:rotate(5deg)}.ms.p-reflexion .look{transform:translate(2.6px,-4px)}.ms.p-reflexion .bro-l{transform:translateY(-4px)}.ms.p-reflexion .bro-r{transform:translateY(1px)}
+.ms.p-reflexion .chin{transform:none}.ms.p-reflexion .ring{animation:ms-turn 2.8s linear infinite}
+.ms.p-reflexion .dot{animation:ms-dot 1.2s ease-in-out infinite}
+.ms.p-reponse .mtalk{animation:ms-talk 1.15s ease-in-out infinite}.ms.p-reponse .head{animation:ms-nod 2.6s ease-in-out infinite}
+.ms.p-verifier .head{transform:rotate(-3deg)}.ms.p-verifier .bro-l{transform-origin:101px 94px;transform:translateY(-2px) rotate(-9deg)}.ms.p-verifier .bro-r{transform-origin:139px 94px;transform:translateY(-2px) rotate(9deg)}
+.ms.p-verifier .badge{opacity:1;transform:none}
+.ms .ring{transform-origin:120px 120px}
+@keyframes ms-wave{from{transform:rotate(10deg)}to{transform:rotate(29deg)}}
+@keyframes ms-turn{to{transform:rotate(360deg)}}
+@keyframes ms-dot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-5px)}}
+@keyframes ms-talk{0%,100%{transform:scale(1,.35)}12%{transform:scale(1.05,1)}24%{transform:scale(.8,.55)}38%{transform:scale(1.1,.9)}50%{transform:scale(.9,.25)}64%{transform:scale(.75,1.05)}80%{transform:scale(1.08,.5)}}
+@keyframes ms-nod{0%,100%{transform:rotate(-1.5deg)}35%{transform:rotate(1.8deg) translateY(1px)}70%{transform:rotate(-.4deg)}}
+@media (prefers-reduced-motion: reduce){.ms *{animation:none!important;transition:none!important}.ms .dot{opacity:1}.ms:not(.p-reflexion) .dot{opacity:0}}

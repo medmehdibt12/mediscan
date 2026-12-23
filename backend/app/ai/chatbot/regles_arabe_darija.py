@@ -27,9 +27,9 @@ def _pres(a: str, b: str, n: int = 40) -> list[str]:
 
 # ---------- concepts ----------
 MEDICAMENT = _ou(
-    _la(r"dw[aei]+\w*", r"edw[ei]?ya\w*", r"m[ae]dic\w*", r"tr?aitement\w*", r"comprim\w*", r"antibioti\w*", r"7ab+\w*", r"hab+[ae]t?\w*", r"dose\w*", r"doz[ae]?\w*", r"gelul\w*", r"sirop", r"cachet\w*", r"piqur\w*"),
-    _ar(r"دوا\w*", r"دوي\w*", r"ادوي\w*", r"علاج\w*", r"حب[هات]*", r"حبوب", r"حبتين", r"قرص\w*", r"اقراص\w*", r"جرع\w*", r"دوز\w*", r"كاشي\w*", r"مضاد\w*"))
-PRENDRE = _ou(_la(r"[nty][ae]?kh(?:ou|o|ah?dh?|odh|oudh|dh?)\w*", r"[nty][ae]khth?\w*", r"[nty][ae]chr[oe]b\w*"),
+    _la(r"dw[aei]+\w*", r"edw[ei]?ya\w*", r"m[ae]dic\w*", r"tr?aitement\w*", r"comprim\w*", r"antibioti\w*", r"7ab+\w*", r"hab+[ae]t?\w*", r"dose\w*", r"doz[ae]?\w*", r"gelul\w*", r"sirop", r"cachet\w*", r"piqur\w*", r"(?:7|h)orb[ou]+c?h\w*", r"(?:7|h)r[ae]b[eiy]*c?h\w*"),
+    _ar(r"حربوش\w*", r"حرابش\w*", r"دوا\w*", r"دوي\w*", r"ادوي\w*", r"علاج\w*", r"حب[هات]*", r"حبوب", r"حبتين", r"قرص\w*", r"اقراص\w*", r"جرع\w*", r"دوز\w*", r"كاشي\w*", r"مضاد\w*"))
+PRENDRE = _ou(_la(r"[nty][ae]?kh(?:ou|o|ah?dh?|odh|oudh|dh?)\w*", r"[nty][ae]khth?\w*", r"[nty][aeo]chr[oe]b\w*"),
               _ar(r"[نتي]اخ[وذد]\w*", r"نشرب\w*", r"اخذ\w*", r"اتناول\w*", r"تناول\w*", r"اشرب\w*", r"استعمل\w*", r"استخدم\w*"))
 AVOIR_PRIS = _ou(_la(r"kh?dh?i?t\w*", r"5dh?it\w*", r"klit\w*", r"chrobt\w*", r"chrabt\w*", r"bla3t\w*"),
                  _ar(r"خذيت\w*", r"خديت\w*", r"كليت\w*", r"شربت\w*", r"بلعت\w*", r"اخذت\w*", r"تناولت\w*", r"ابتلعت\w*"))
@@ -61,7 +61,7 @@ SAUF_APPLI = _ou(_la(r"nsaw\w*", r"t[ae]?sw?[iy]r\w*", r"taswira", r"photo\w*", 
 
 ARRETER = _ou(_la(r"(?:n|t|i?y)[ -]?(?:w|ou|o)w?a?[9kq]{1,2}[aeiy]?f+\w*", r"(?:n|t|i?y)b[ae]t+[ae]?l+\w*", r"(?:n|t|i?y)(?:7|h)[ae]b+[ae]?s\w*", r"[nty]'?ar+et\w*", r"n[ea]?stop\w*", r"nsay+[ae]b\w*"),
               _ar(r"[نتي]وقف\w*", r"[نتي]بطل\w*", r"[نتي]حبس\w*", r"نسيب\w*", r"[اي]وقف\w*", r"ايقاف\w*", r"[اي]توقف\w*", r"توقف", r"انقطع", r"قطع", r"اترك\w*", r"ترك"))
-NE_PLUS = _ou(_la(r"ma ?3[ae]d[ei]?c?h\w*", r"ma 3adech", r"ma ?n(?:7|h)eb+[ei]?ch", r"ma ?nkam+[ei]?lch"), _ar(r"ما ?عادش", r"معادش", r"ما ?نحبش", r"ما ?نكملش", r"لا اريد"))
+NE_PLUS = _ou(_la(r"ma ?3[ae]d[ei]?c?h\w*", r"ma 3adech", r"ma ?n(?:7|h)eb+[ei]?ch", r"ma ?nkam+[ei]?lch", r"nwal+i ma"), _ar(r"نولي ما", r"ما ?عادش", r"معادش", r"ما ?نحبش", r"ما ?نكملش", r"لا اريد"))
 CONTINUER = _ou(PRENDRE, _la(r"nkam+[ei]?l\w*"), _ar(r"نكمل\w*", r"اكمل\w*", r"اكمال", r"مواصله"))
 DOSE = _ou(_la(r"dose\w*", r"doz[ae]?\w*", r"jor3a", r"kam+iya", r"posologie"), _ar(r"جرع\w*", r"دوز\w*", r"كمي\w*"))
 CHANGER = _ou(_la(r"nb[ae]d+[ae]?l+\w*", r"ngh?ay+[ae]r\w*", r"nchang\w*"), _ar(r"نبدل\w*", r"نغير\w*", r"[ات]غير", r"تغيير", r"تعديل", r"اعدل"))

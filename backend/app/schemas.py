@@ -68,6 +68,7 @@ class ProductIn(BaseModel):
     category: str = "autre"
     composition: str | None = Field(None, max_length=255)
     form: str | None = Field(None, max_length=100)
+    complement_ref: str | None = Field(None, max_length=40)      # complément choisi dans la liste officielle : nom et composition viennent d'elle
 
 
 class ItemCorrection(BaseModel):
@@ -99,6 +100,8 @@ class MedicationPatch(BaseModel):
 class ChatIn(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
     scan_id: int | None = None      # scan déjà analysé (POST /scans) dont le résultat sert de contexte
+    langue: str | None = Field(None, pattern="^(fr|ar|tn_ar|tn_lat)$")          # langue choisie à la main ; absente = détection automatique
+    heure_locale: datetime | None = None                                        # heure de l'appareil, pour saluer et trouver la prochaine prise
 
 
 class ConversationOut(BaseModel):

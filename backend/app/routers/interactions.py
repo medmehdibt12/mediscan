@@ -23,6 +23,6 @@ def analysis(user: models.User = Depends(current_user), db: Session = Depends(ge
 def graph(scope: str = Query("mine", pattern="^(mine|all)$"), severity: list[str] | None = Query(None),
           q: str | None = None, limit: int = Query(300, ge=10, le=5000),
           user: models.User = Depends(current_user), db: Session = Depends(get_db)):
-    only = {m.dci.strip().lower() for m in _mine(db, user)} if scope == "mine" else None
+    only = svc.my_substances(db, _mine(db, user)) if scope == "mine" else None
     # « toute la base » est plafonnée (interactions majeures d'abord) ; « mes médicaments » n'est jamais tronqué
     return svc.build_graph(db, only, severity, q, max_edges=limit if scope == "all" else None)

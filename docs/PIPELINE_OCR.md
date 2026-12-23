@@ -109,7 +109,8 @@ original_ocr, source`. Le rapport `/scans/{id}/report` liste `champs_incertains`
 ## 6. Interface de validation (`static/index.html`)
 
 Une carte par médicament et quatre cases (médicament, dose, fréquence, durée), chacune avec son badge (Reconnu / Incertain /
-Désaccord / Manquant / À choisir / Hors base / Validé par vous) et sa confiance. En cas de désaccord, les deux lectures sont
+Désaccord / Manquant / À choisir / Hors base / Validé par vous) et sa confiance. L'application React dit la même chose avec des mots
+simples : Bien lu / À vérifier / Deux lectures différentes / Non trouvé / À choisir / Pas dans notre liste / Validé par vous. En cas de désaccord, les deux lectures sont
 des boutons ; pour un nom approximatif, les propositions sont des boutons (aucune n'est choisie d'office). Un bandeau résume les
 champs reconnus, incertains, manquants. L'analyse est refusée tant qu'un médicament n'a pas de nom. Testé dans Chrome avec
 des lectures OCR simulées (captures non versionnées).
@@ -227,3 +228,22 @@ Limites à connaître :
 - Un médicament absent du catalogue (Timoférol, Uvédose…) ou un complément alimentaire (Lactibiane) se retient désormais comme **produit personnel non vérifié** (voir `PRODUITS_PERSONNELS.md`) ; il n'entre dans le catalogue commun que par `/catalog/lookup` + relecteur.
 - Les compléments alimentaires et produits de parapharmacie (Lactibiane) ne sont pas dans la BDPM : la recherche automatique répond « aucun résultat » ; on les retient comme produits personnels.
 - Le motif d'en-tête est une liste de mots français : une ligne d'en-tête sans aucun de ces mots reste une carte (à supprimer avec ✕).
+
+## Page à l'envers (180°)
+
+`ocr_engines.page_a_l_envers` est appelée après la première lecture, et seulement si elle est mauvaise (confiance moyenne sous 0,6) :
+une page bien lue ne coûte rien. Les 8 lignes les plus larges sont relues par EasyOCR telles quelles puis retournées. La page n'est
+retournée que si les trois conditions sont réunies : au moins 20 lettres reconnues (pondérées par la confiance) une fois retournée,
+2,5 fois plus que dans l'autre sens, et la majorité des lignes d'accord. Puis toute la page est relue.
+
+Mesure du 23/12/2026 sur 10 photos différentes, chacune à l'endroit puis retournée (EasyOCR réel) :
+
+| Photos | Telles quelles | Retournées à 180° |
+|---|---|---|
+| 4 lisibles (dont 1 image de test fabriquée) | gardées | 4 sur 4 remises à l'endroit |
+| 4 couchées | redressées par l'étape des 90° | redressées de même, sans besoin de cette vérification |
+| 2 illisibles dans les deux sens pour EasyOCR | gardées | non reconnues : laissées telles quelles |
+
+Aucune photo à l'endroit n'a été retournée à tort. Sur les photos lisibles, rapport « retournée / telle quelle » : 0,03 à 0,40 à l'endroit, 3,4 à 19 à l'envers. L'échantillon est petit : le seuil de 2,5 est
+volontairement prudent, une page droite ne doit jamais être retournée. Une page à l'envers prend environ deux fois plus de temps.
+Les seuils d'acceptation des valeurs lues ne changent pas.

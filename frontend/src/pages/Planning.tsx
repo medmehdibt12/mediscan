@@ -27,7 +27,7 @@ export default function Planning() {
 
   return (
     <div>
-      <div className="page-head"><h2>Planning des prises</h2><p>Calculé à partir de la fréquence de chaque médicament et de vos heures de lever et de coucher (réglables dans les paramètres).</p></div>
+      <div className="page-head"><h2>Mes prises</h2><p>Calculé à partir de la fréquence de chaque médicament et de vos heures de lever et de coucher (réglables dans les paramètres).</p></div>
       <div className="row spread" style={{ marginBottom: "1rem" }}>
         <div className="tabs" role="tablist">{(["day", "week", "month"] as View[]).map((v) => <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>{v === "day" ? "Jour" : v === "week" ? "Semaine" : "Mois"}</button>)}</div>
         <div className="row"><button className="btn sm" aria-label="Précédent" onClick={() => step(-1)}><ChevronLeft size={16} /></button><strong style={{ minWidth: 160, textAlign: "center" }}>{title}</strong><button className="btn sm" aria-label="Suivant" onClick={() => step(1)}><ChevronRight size={16} /></button><button className="btn sm ghost" onClick={() => setAnchor(new Date())}>Aujourd’hui</button></div>

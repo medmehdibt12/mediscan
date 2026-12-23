@@ -4,18 +4,20 @@ import { useNavigate } from "react-router-dom";
 import { DownloadButton } from "../components/DownloadButton";
 import { api, token } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useConfirmer } from "../lib/confirmer";
+import { dansAppAndroid } from "../lib/mobile";
 import { useToast } from "../lib/toast";
 
 export default function SettingsPage() {
   const { user, refresh, logout } = useAuth();
   const toast = useToast();
+  const confirmer = useConfirmer();
   const nav = useNavigate();
   const [f, setF] = useState(() => ({
     full_name: user?.full_name ?? "", wake: user?.wake ?? "07:00", bed: user?.bed ?? "22:00", notify_enabled: user?.notify_enabled ?? true,
     notify_lead_min: user?.notify_lead_min ?? 10, allergies: (user?.allergies ?? []).join(", "),
   }));
   const [busy, setBusy] = useState(false);
-  const [confirmDel, setConfirmDel] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault(); setBusy(true);
@@ -25,6 +27,7 @@ export default function SettingsPage() {
     } catch (x) { toast(x instanceof Error ? x.message : "Erreur", "err"); } finally { setBusy(false); }
   }
   async function exportData(): Promise<boolean> {
+    if (dansAppAndroid()) { toast("L’export se fait depuis le site, sur votre PC.", "info"); return false; }
     try {
       const res = await fetch("/auth/me/export", { headers: { Authorization: `Bearer ${token.get() ?? ""}` } });
       if (!res.ok) throw new Error("Export impossible.");
@@ -33,9 +36,11 @@ export default function SettingsPage() {
       return true;
     } catch (x) { toast(x instanceof Error ? x.message : "Erreur", "err"); return false; }
   }
-  async function deleteAccount() {
-    try { await api.del("/auth/me"); logout(); nav("/"); } catch (x) { toast(x instanceof Error ? x.message : "Erreur", "err"); }
-  }
+  const deleteAccount = () => confirmer({
+    titre: "Supprimer définitivement votre compte ?", cible: user?.email, recopier: "SUPPRIMER", confirmer: "Confirmer la suppression",
+    detail: "Vos médicaments, lectures d’ordonnances, conversations, produits et allergies seront effacés. Cette action est définitive.",
+    action: async () => { await api.del("/auth/me"); logout(); nav("/"); }, succes: "Votre compte a été supprimé.",
+  });
 
   return (
     <div>
@@ -53,12 +58,18 @@ export default function SettingsPage() {
         </div>
         <button className="btn primary" disabled={busy}>{busy ? <span className="spinner" /> : "Enregistrer"}</button>
       </form>
+      {dansAppAndroid() && (
+        <section className="glass card">
+          <h3>Application Android</h3>
+          <p className="small muted">Si l’adresse de votre PC a changé, indiquez la nouvelle.</p>
+          <a className="btn" href="mediscan://serveur">Changer l’adresse du PC</a>
+        </section>
+      )}
       <section className="glass card">
         <h3>Vos données</h3>
         <p className="small muted">Exportez tout ce que MediScan conserve à votre sujet, ou supprimez définitivement votre compte.</p>
         <div className="row"><DownloadButton label="Exporter mes données" onDownload={exportData} />
-          {!confirmDel ? <button className="btn danger" type="button" onClick={() => setConfirmDel(true)}><Trash2 size={16} /> Supprimer mon compte</button>
-            : <><span className="small">Action définitive : médicaments, scans, conversations et produits seront effacés.</span><button className="btn danger" type="button" onClick={() => void deleteAccount()}>Oui, tout supprimer</button><button className="btn ghost" type="button" onClick={() => setConfirmDel(false)}>Annuler</button></>}
+          <button className="btn danger" type="button" onClick={() => void deleteAccount()}><Trash2 size={16} /> Supprimer mon compte</button>
         </div>
       </section>
     </div>

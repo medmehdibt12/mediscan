@@ -16,6 +16,10 @@ NOT_VERIFIED = ("Produit personnel : absent de la base de MediScan, ses interact
                 "Demandez conseil à un pharmacien.")
 
 
+NOT_VERIFIED_OFFICIAL = ("Composition reprise de la déclaration officielle. Seuls quelques ingrédients sont contrôlés avec vos médicaments ; "
+                         "les doses n'ont PAS été vérifiées. Demandez conseil à un pharmacien.")
+
+
 def make_key(name: str) -> str:
     s = unicodedata.normalize("NFD", (name or "").lower())
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
@@ -66,9 +70,10 @@ def create_product(db: Session, user: models.User, name: str, category: str = "a
 
 
 def serialize(p: models.UserProduct) -> dict:
-    return {"id": p.id, "name": p.name, "category": p.category, "category_label": CATEGORIES.get(p.category, "Autre"),
+    officiel = p.source.startswith("complalim:")
+    return {"id": p.id, "officiel": officiel, "name": p.name, "category": p.category, "category_label": CATEGORIES.get(p.category, "Autre"),
             "composition": p.composition, "form": p.form, "source": p.source, "verifie": False,
-            "avertissement": NOT_VERIFIED}
+            "avertissement": NOT_VERIFIED_OFFICIAL if officiel else NOT_VERIFIED}
 
 
 def annotate_items(db: Session, user: models.User, items: list[dict]) -> None:
