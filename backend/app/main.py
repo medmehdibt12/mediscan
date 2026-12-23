@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, text
@@ -19,6 +19,7 @@ from .routers import auth, catalog, chatbot, interactions, knowledge, lab, medic
 from .rules import analyze as analyze_rules
 from .scheduler import build_schedule, prises_du_jour
 from .services import scan_pipeline, upload
+from .services.ocr_engines import OcrIndisponible
 from .services.scan_service import DISCLAIMER
 
 settings = get_settings()
@@ -58,6 +59,13 @@ if settings.cors_origins.strip():
 
 for r in (auth, scans, medications, interactions, schedule, notifications, knowledge, lab, chatbot, vision, catalog, products):
     app.include_router(r.router)
+
+
+@app.exception_handler(OcrIndisponible)
+def ocr_indisponible(_request, _exc):
+    """Sans moteur OCR, le scan répondait « 201, aucun médicament » : on croyait l'ordonnance lue. On le dit, et rien n'est enregistré."""
+    return JSONResponse(status_code=503, headers={"Retry-After": "60"}, content={
+        "detail": "La lecture automatique est momentanément indisponible. Votre ordonnance n'a pas été lue : réessayez dans quelques minutes."})
 
 
 # ---------- Routes de base (historiques, conservées telles quelles) ----------

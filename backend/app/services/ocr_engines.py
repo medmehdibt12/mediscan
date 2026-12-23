@@ -13,6 +13,10 @@ log = logging.getLogger(__name__)
 _reader = None
 
 
+class OcrIndisponible(RuntimeError):
+    """Aucun moteur OCR utilisable : à ne pas confondre avec une page lue où rien n'est trouvé."""
+
+
 def get_reader():
     """Charge EasyOCR une seule fois, au premier scan (10 à 30 secondes)."""
     global _reader
@@ -46,7 +50,10 @@ def warm_up() -> None:
 
 def run_engines(img_bgr, moteur: str = "auto"):
     """Renvoie (lignes EasyOCR, détails TrOCR ou None). Le TrOCR est facultatif : poids absents = EasyOCR seul."""
-    reader = get_reader()
+    try:
+        reader = get_reader()
+    except Exception as e:
+        raise OcrIndisponible("EasyOCR indisponible") from e
     lines_easy = to_lines(reader.readtext(img_bgr))
     details = None
     if moteur != "easyocr":
@@ -135,6 +142,8 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
             tr_ok = ml.has_ocr()
         except Exception as e:
             log.warning("TrOCR indisponible : %s", type(e).__name__)
+    if reader is None and not tr_ok:
+        raise OcrIndisponible("EasyOCR et TrOCR indisponibles" if use_tr else "EasyOCR indisponible")
     for z in out:
         if z["kind"] != "texte":
             continue
