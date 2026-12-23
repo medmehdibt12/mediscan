@@ -48,7 +48,8 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_timeout_s: float = 30.0
     llm_context: int = 4096                            # modèle local : taille du contexte (tient dans 4 Go de mémoire graphique)
-    llm_keep_alive: str = "10m"                        # modèle local : libère la mémoire après 10 minutes sans question
+    llm_keep_alive: str = "30m"                        # modèle local : libère la mémoire après 30 minutes sans question
+    llm_comprehension: bool = False                    # modèle local : réécrire les questions non comprises (peu fiable, docs/LLM_LOCAL.md)
 
     emergency_text: str = (
         "En cas d'urgence, appelez immédiatement les secours "

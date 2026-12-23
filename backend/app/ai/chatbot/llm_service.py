@@ -34,6 +34,15 @@ def ollama(s: Settings, systeme: str, messages: list[dict], client: httpx.Client
             client.close()
 
 
+def decharger(s: Settings) -> None:
+    """Demande à Ollama de libérer la mémoire du modèle. Sans effet s'il est éteint."""
+    try:
+        with httpx.Client(timeout=httpx.Timeout(5.0, connect=2.0), trust_env=False) as c:
+            c.post((s.llm_base_url or OLLAMA_URL).rstrip("/") + "/api/generate", json={"model": s.llm_model, "keep_alive": 0})
+    except (httpx.HTTPError, httpx.InvalidURL):
+        pass
+
+
 def generate(settings: Settings, system: str, history: list[dict], client: httpx.Client | None = None) -> str:
     """history = [{"role": "user"|"assistant", "content": str}, ...] (le dernier est la question)."""
     provider = settings.llm_provider.lower()

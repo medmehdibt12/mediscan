@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from sqlalchemy.orm import Session, selectinload
 
 from .. import models, schemas
+from ..core.config import get_settings
 from ..database import get_db
-from ..services import scan_pipeline, scan_service, upload
+from ..services import llm_local, scan_pipeline, scan_service, upload
 from .deps import current_user
 
 router = APIRouter(prefix="/scans", tags=["scans"])
@@ -14,7 +15,11 @@ def create_scan(file: UploadFile = File(...), moteur: str = "auto",
                 user: models.User = Depends(current_user), db: Session = Depends(get_db)):
     """Analyse une ordonnance (JPG, PNG ou PDF). L'image n'est jamais enregistrée ; rien n'est confirmé."""
     pages = upload.read_upload(file)
-    result = scan_pipeline.analyze_pages(pages, moteur)
+    llm_local.liberer(get_settings())                 # mémoire rendue à l'OCR ; le modèle est rechargé ensuite
+    try:
+        result = scan_pipeline.analyze_pages(pages, moteur)
+    finally:
+        llm_local.precharger(get_settings())
     return scan_service.serialize_scan(scan_service.create_scan(db, user, result))
 
 

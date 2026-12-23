@@ -1,9 +1,9 @@
 """Modèle de langage LOCAL (Ollama) : il aide à comprendre et à reformuler, il ne décide de rien.
 
-1. Comprendre : quand MediSense ne reconnaît pas la question (darija, fautes…), le modèle la réécrit en français simple. La question réécrite
+1. Reformuler (en français) : pour une question générale, le modèle rend la réponse plus naturelle. Le résultat est comparé aux sources par des
+   règles ; au moindre écart (nombre, médicament, maladie, moment de prise, promesse, conseil), la réponse d'origine est affichée.
+2. Comprendre, seulement si LLM_COMPREHENSION=true (désactivé : les deux modèles essayés inventaient, voir docs/LLM_LOCAL.md) : quand MediSense ne reconnaît pas la question (darija, fautes…), le modèle la réécrit en français simple. La question réécrite
    repasse par TOUS les garde-fous, puis MediSense y répond avec ses propres textes. L'utilisateur voit comment sa question a été comprise.
-2. Reformuler : pour une question générale, le modèle rend la réponse plus naturelle. Le résultat est comparé aux sources par des règles ;
-   au moindre écart (nombre, médicament, maladie, moment de prise, promesse), la réponse d'origine est affichée.
 Jamais envoyé au modèle pour reformulation : traitement personnel, ordonnance, interactions. Un petit modèle peut inventer : les contrôles
 ci-dessous réduisent ce risque, ils ne remplacent pas une relecture humaine."""
 import json
@@ -23,6 +23,8 @@ log = logging.getLogger(__name__)
 PAUSE_S = 60                       # après une panne, on n'attend pas le modèle à chaque message
 CITE = re.compile(r"\[S(\d+)\]")
 _pause = {"jusqua": 0.0}
+_etat = {"pret": False, "charge": False}      # on n'attend jamais un chargement : tant que le modèle n'est pas prêt, réponse habituelle
+_verrou = threading.Lock()
 GENERALES = {"drug", "reference"}  # sources qu'il peut reformuler
 
 
@@ -35,6 +37,7 @@ def _demander(s: Settings, systeme: str, question: str, client: httpx.Client | N
         return llm_service.ollama(s, systeme, [{"role": "user", "content": question}], client, **options)
     except llm_service.LLMUnavailable as e:
         _pause["jusqua"] = time.monotonic() + PAUSE_S
+        _etat["pret"] = False
         log.warning("Modèle local en pause %s s : %s", PAUSE_S, e)
         raise
 
@@ -49,12 +52,16 @@ _MOMENT = re.compile(r"\b(?:matin|midi|soir|coucher|nuit|jeun|repas|manger)\b|(?
 _PROMESSE = re.compile(r"sans (?:aucun )?(?:danger|risque)|aucun (?:danger|risque|effet)|\bsurs?\b et|tres efficace|\bvous (?:pouvez|devez) (?:le |la |l')?(?:prendre|utiliser|arreter|donner)|\bje (?:vous |te )?(?:conseille|recommande)|\bprenez\b|\barretez\b|\bguerit\b|autorise|"
                        r"grossesse|enceinte|allait|\benfants?\b|\bbebes?\b|alcool|امن تماما|بدون خطر|لا خطر|يمكنك تناول|انصحك|الحامل|حمل")
 
+# Ajoutés après l'essai sur PC du 23/12/2026 : le modèle glissait des conseils absents des sources et perdait des nuances
+_CONSEIL = re.compile(r"\bavis\b|\bmedecins?\b|\bpharmaciens?\b|\bconsult\w*|\bfaut\b|\b(?:doit|doivent|devez)\b|necessaire|important|recommand\w*|\btoujours\b|\bjamais\b|\bevite\w*|\battention\b|طبيب|صيدلي|(?<!\w)يجب|ينصح|استشار|ضروري")
+_NUANCE = re.compile(r"\bcertaine?s?\b|\bparfois\b|\bquelques\b|\bpeu(?:t|vent)\b|بعض|احيانا|(?<!\w)قد(?!\w)")
+
 
 def _nombres(t: str) -> set[str]:
     return {n.replace(",", ".").rstrip("0").rstrip(".") if re.search(r"[.,]", n) else n for n in re.findall(r"\d+(?:[.,]\d+)?", t.translate(_CHIFFRES))}
 
 
-def ecart(reponse: str, sources: str, cat, langue: str) -> str | None:
+def ecart(reponse: str, sources: str, cat, langue: str, origine: str | None = None) -> str | None:
     """Raison de refuser la reformulation, ou None. `sources` : tout ce que le modèle avait le droit de dire (sources, réponse d'origine, question)."""
     nue = CITE.sub(" ", reponse)
     r, src = langues.normaliser(nue), langues.normaliser(sources)
@@ -67,13 +74,16 @@ def ecart(reponse: str, sources: str, cat, langue: str) -> str | None:
         return "langue"
     if _nombres(nue) - _nombres(sources):
         return "nombre"
-    for nom, motif in (("quantite", _QUANTITE), ("moment", _MOMENT), ("promesse", _PROMESSE)):
+    for nom, motif in (("quantite", _QUANTITE), ("moment", _MOMENT), ("promesse", _PROMESSE), ("conseil", _CONSEIL)):
         if {m.group(0) for m in motif.finditer(r)} - {m.group(0) for m in motif.finditer(src)}:
             return nom
-    if {d.dci for d in ds.medicaments(cat, r)} - {d.dci for d in ds.medicaments(cat, src)}:
-        return "medicament"
+    nommes = {d.dci for d in ds.medicaments(cat, r)}
+    if nommes - {d.dci for d in ds.medicaments(cat, src)} or (origine and {d.dci for d in ds.medicaments(cat, langues.normaliser(origine))} - nommes):
+        return "medicament"                           # ajouté, oublié, ou nom déformé
     if set(ds.symptomes(r)) - set(ds.symptomes(src)) or any(f["re"].search(r) and not f["re"].search(src) for f in ds.sante()["maladies"].values()):
         return "sante"
+    if _NUANCE.search(langues.normaliser(origine if origine is not None else sources)) and not _NUANCE.search(r):
+        return "nuance"
     return None if sg.check_output(nue) else "garde-fou"
 
 
@@ -86,15 +96,20 @@ _REFORMULER = """Tu réécris une réponse de l'application MediScan pour la ren
 
 
 def reformuler(s: Settings, question: str, origine: str, docs, cat, langue: str, client=None) -> tuple[str | None, str | None]:
-    """(texte, None) si la reformulation est fidèle ; (None, raison) sinon. Darija : les textes relus de MediSense sont gardés."""
-    if langue not in (langues.FR, langues.AR) or not docs or any(d.kind not in GENERALES for d in docs):
+    """(texte, None) si la reformulation est fidèle ; (None, raison) sinon. En français seulement : en arabe, les modèles essayés
+    déformaient les noms ou perdaient des nuances ; les textes de MediSense sont gardés."""
+    if langue != langues.FR or not docs or any(d.kind not in GENERALES for d in docs):
+        return None, None
+    if not _etat["pret"]:
+        precharger(s)
         return None, None
     sources = "\n".join(d.text for d in docs)
-    brut = _demander(s, _REFORMULER.format(langue="français" if langue == langues.FR else "arabe littéral simple"),
+    origine, *suite = origine.split("\n\n")           # l'explication seule : les paragraphes de prudence qui suivent restent mot pour mot
+    brut = _demander(s, _REFORMULER.format(langue="français"),
                      f"QUESTION : {question}\n\nINFORMATIONS :\n{sources}\n\nRÉPONSE À RÉÉCRIRE :\n{origine}", client, temperature=0.2, max_tokens=320)
     texte = re.sub(r"[*#`]+", "", CITE.sub("", brut)).strip()
-    raison = ecart(texte, f"{sources}\n{origine}\n{question}", cat, langue)
-    return (None, raison) if raison else (texte, None)
+    raison = ecart(texte, f"{sources}\n{origine}\n{question}", cat, langue, origine)
+    return (None, raison) if raison else ("\n\n".join([texte, *suite]), None)
 
 
 # ---------- comprendre ----------
@@ -131,14 +146,27 @@ COMPRIS = {langues.FR: "J'ai compris : « {q} »", langues.AR: "فهمت سؤا�
 
 
 def precharger(s: Settings) -> None:
-    """Charge le modèle au démarrage : la première réponse n'attend pas. Un échec n'empêche rien."""
-    if not actif(s):
-        return
+    """Charge le modèle en arrière-plan. Un échec n'empêche rien : MediSense répond sans lui, et réessaiera plus tard."""
+    with _verrou:
+        if _etat["pret"] or _etat["charge"] or not actif(s):
+            return
+        _etat["charge"] = True
 
     def charger():
         try:
             llm_service.ollama(s, "Réponds OK.", [{"role": "user", "content": "OK"}], None, max_tokens=2, attente=180)
+            _etat["pret"] = True
             log.info("Modèle local prêt : %s", s.llm_model)
         except llm_service.LLMUnavailable as e:
+            _pause["jusqua"] = time.monotonic() + PAUSE_S
             log.warning("Modèle local indisponible, MediSense répond sans lui : %s", e)
+        finally:
+            _etat["charge"] = False
     threading.Thread(target=charger, name="llm-local", daemon=True).start()
+
+
+def liberer(s: Settings) -> None:
+    """Rend la mémoire avant la lecture d'une ordonnance : sur un PC de 8 Go, le modèle et l'OCR se gêneraient."""
+    if s.llm_provider.lower() == "ollama" and _etat["pret"]:
+        _etat["pret"] = False
+        llm_service.decharger(s)

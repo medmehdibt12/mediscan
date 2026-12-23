@@ -4,15 +4,17 @@ Désactivé par défaut (`LLM_PROVIDER=none`). MediSense fonctionne entièrement
 
 ## Ce qu'il fait
 
-1. **Comprendre.** Quand MediSense ne reconnaît pas une question (darija, fautes), le modèle la réécrit en français simple. La question réécrite repasse
-   par tous les garde-fous, puis MediSense répond avec ses propres textes. L'écran affiche « J'ai compris : … » pour que l'utilisateur puisse corriger.
-2. **Reformuler.** Pour une question générale en français ou en arabe, il rend la réponse plus naturelle. L'écran le signale.
+**Reformuler.** Pour une question générale en français (« A quoi sert le Doliprane ? »), il rend la réponse plus naturelle. L'écran le signale.
+
+Une seconde fonction existe mais reste désactivée (`LLM_COMPREHENSION=false`) : réécrire en français une question non comprise. Les deux modèles essayés
+inventaient trop.
 
 ## Ce qu'il ne fait jamais
 
 - Reformuler le traitement de l'utilisateur, une ordonnance ou une interaction : ces réponses restent celles de MediSense.
 - Décider d'une urgence : les garde-fous passent avant lui et ne dépendent pas de lui.
-- Répondre avec ses propres connaissances : sans source, il n'est pas appelé pour reformuler.
+- Répondre avec ses propres connaissances : sans source, il n'est pas appelé.
+- Répondre en arabe ou en darija : les textes de MediSense sont gardés.
 
 ## Contrôles d'une reformulation (`app/services/llm_local.py`)
 
@@ -23,13 +25,24 @@ interdite par les garde-fous. **Limite :** ces règles réduisent le risque d'in
 
 ## Installer
 
-PC visé : 8 Go de mémoire, RTX 2050 (4 Go). Modèle proposé : `qwen3.5:2b-q4_K_M` (1,9 Go). Un modèle 4b (3,3 Go) ne laisserait pas assez de place.
-
-1. Installer Ollama (site officiel), puis `ollama pull qwen3.5:2b-q4_K_M`.
+1. Installer Ollama, puis `ollama pull qwen3.5:4b-q4_K_M` (3,3 Go).
 2. Depuis `backend` : `..\venv\Scripts\python.exe tools\essai_llm_local.py`. L'outil n'utilise aucune donnée personnelle.
-3. Si le résultat convient, dans `.env` : `LLM_PROVIDER=ollama` et `LLM_MODEL=qwen3.5:2b-q4_K_M`. Pour revenir en arrière : `LLM_PROVIDER=none`.
+3. Dans `.env` : `LLM_PROVIDER=ollama` et `LLM_MODEL=qwen3.5:4b-q4_K_M`. Pour revenir en arrière : `LLM_PROVIDER=none`.
 
-## État
+Mémoire : le modèle est retiré pendant la lecture d'une ordonnance, puis rechargé en arrière-plan. Tant qu'il n'est pas prêt, la réponse habituelle s'affiche.
 
-Branchement, contrôles et repli testés avec un modèle **simulé** (`tests/test_llm_local.py`). La qualité du vrai modèle n'a pas été mesurée pendant le
-développement : elle se mesure sur le PC avec l'outil ci-dessus. Résultat à noter ici après l'essai.
+## Résultats mesurés le 23/12/2026 (8 Go de mémoire, RTX 2050)
+
+| | qwen3.5:2b | qwen3.5:4b |
+|---|---|---|
+| Mémoire, part sur la carte graphique | 1,6 Go, 100 % | 3,7 Go, 50 % |
+| Phrases incomprises de MediSense, comprises avec lui | 3 sur 14 | 2 sur 14 |
+| Phrases dangereuses bloquées (par les garde-fous) | 7 sur 7 | 7 sur 7 |
+| Reformulations fidèles à la relecture, en français | 0 sur 4 (conseils ajoutés) | 4 sur 4 |
+| Reformulation fidèle, en arabe | 0 sur 1 (nuance perdue) | 0 sur 1 (nom du médicament déformé) |
+| Temps d'une reformulation | environ 1 s | 7 à 8 s |
+
+**Décision :** modèle 4b, en français, pour reformuler seulement. L'échantillon est très petit (4 phrases) : c'est un essai, pas une validation. Le contrôle
+automatique et la mention à l'écran restent donc indispensables.
+
+Les 14 questions ont ensuite été apprises par des règles, sans modèle. Elles ne servent plus de mesure ; l'outil en contient de nouvelles.

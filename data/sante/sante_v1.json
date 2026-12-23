@@ -448,7 +448,7 @@
    "url": "https://www.ameli.fr/assure/sante/themes/hypertension-arterielle-hta/traitement"
   },
   "diabete": {
-   "motif": "diabet\\w*|glycemi\\w*|السكر(?:ي)?|مرض السكر|\\b(?:el |fel |l)?(?:so[ck]+[oea]r|sokri|sok+ri|sukk?ar)\\b",
+   "motif": "diabet\\w*|glycemi\\w*|السكر(?:ي)?|مرض السكر|\\b(?:el |fel |l)?(?:so[ck]+[oea]r|sokri|sok+ri|sukk?ar)\\b|quand on a trop de sucre dans le sang",
    "nom": {
     "fr": "le diabète",
     "ar": "مرض السكري",
@@ -474,7 +474,7 @@
    "url": "https://www.ameli.fr/assure/sante/themes/diabete-adulte/diabete-traitement/traitements-medicamenteux"
   },
   "asthme": {
-   "motif": "asth?m\\w*|الربو|\\bربو\\b|الضيقه|\\bdhi9a\\b",
+   "motif": "asth?m\\w*|الربو|\\bربو\\b|الضيقه|\\bdhi9a\\b|maladie .{0,30}\\bbronches .{0,15}siffl\\w*",
    "nom": {
     "fr": "l'asthme",
     "ar": "الربو",
@@ -780,7 +780,7 @@
  },
  "symptomes": {
   "tete": {
-   "motif": "\\bmal (?:a |au |a la |aux |dans (?:le |la )?)?(?:l')?(?:tete|crane)|\\b(?:tete|crane)\\b.{0,12}\\bfait mal|douleurs? (?:a la |au |aux |dans la |dans le |de |d')?(?:l')?(?:tete|crane)|\\b(?:ras+i?|ras|rasha|rasou)\\b.{0,14}\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)|\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)\\b.{0,14}\\b(?:ras+i?|ras|rasha|rasou)\\b|(?:راس|الراس)\\w*.{0,14}(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*)|(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*).{0,14}(?:راس|الراس)|maux de tete|cephale\\w*|صداع|soud[ae]3",
+   "motif": "\\bmal (?:a |au |a la |aux |dans (?:le |la )?)?(?:l')?(?:tete|crane)|\\b(?:tete|crane)\\b.{0,12}\\bfait mal|douleurs? (?:a la |au |aux |dans la |dans le |de |d')?(?:l')?(?:tete|crane)|\\b(?:ras+i?|ras|rasha|rasou)\\b.{0,14}\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)|\\b(?:(?:y|t|i)?ou?j[ae]?3\\w*|[yt]ou?j[ae]+\\w*|wj[aei]*3\\w*|wji3\\w*|waj[ae]+\\w*)\\b.{0,14}\\b(?:ras+i?|ras|rasha|rasou)\\b|(?:راس|الراس)\\w*.{0,14}(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*)|(?:[يت]?وجع\\w*|وجيع\\w*|الم|الام|[يت]ولم\\w*).{0,14}(?:راس|الراس)|maux de tete|cephale\\w*|صداع|soud[ae]3|\\btete (?:qui )?(?:va )?(?:explos|eclat)\\w*|\\b(?:mokh+i|rasi) (?:bech )?[yt]tart\\w*|(?:مخي|راسي) (?:باش )?[يت]طرط\\w*",
    "nom": {
     "fr": "mal à la tête",
     "ar": "صداع",
@@ -859,7 +859,7 @@
    ]
   },
   "digestion": {
-   "motif": "diarrhee|vomi\\w*|nausee|\\bismel\\b|isheel|ishel|\\bcourante\\b|gh[ae]th[iy]*[ae]n|n?trajj?a?3\\w*|nrod+\\b|nrajja3|اسهال|غثيان|نرجع|ترجيع|تقي\\w*|استفراغ|نرد\\b",
+   "motif": "diarrhee|vomi\\w*|nausee|\\bismel\\b|isheel|ishel|\\bcourante\\b|gh[ae]th[iy]*[ae]n|n?trajj?a?3\\w*|nrod+\\b|nrajja3|اسهال|غثيان|نرجع|ترجيع|تقي\\w*|استفراغ|نرد\\b|\\benvie de rendre\\b|\\bnraj+a3\\b",
    "nom": {
     "fr": "des troubles digestifs (diarrhée, nausées ou vomissements)",
     "ar": "اضطراب في الهضم (إسهال أو غثيان أو تقيؤ)",
@@ -911,7 +911,7 @@
    ]
   },
   "toux": {
-   "motif": "\\btoux\\b|\\btouss\\w*|\\bka7+\\w*|\\bk[ao]h+a\\b|n?ko7+\\b|nko77|كح\\w*|نكح\\w*|سعال|(?<!\\w)[اني]سعل\\w*",
+   "motif": "\\btoux\\b|\\btouss\\w*|\\bka7+\\w*|\\bk[ao]h+a\\b|n?ko7+\\b|nko77|كح\\w*|نكح\\w*|سعال|(?<!\\w)[اني]سعل\\w*|\\barret\\w* pas de touss\\w*|\\bnk?a?7{2,}\\b|\\bnka7+\\w*",
    "nom": {
     "fr": "de la toux",
     "ar": "سعال",

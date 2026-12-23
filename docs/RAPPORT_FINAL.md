@@ -11,7 +11,7 @@ Il ne remplace ni un médecin ni un pharmacien.
 | Remettre la page droite (90°, 180°, 270°) | Vision par ordinateur et comparaison de lectures |
 | Comprendre les questions en français, arabe et darija | Classifieur entraîné sur des phrases d'exemple |
 | Répondre avec des sources | Recherche dans une base documentée |
-| Comprendre une question difficile, reformuler | Petit modèle de langage local, facultatif et contrôlé |
+| Rendre une réponse générale plus naturelle (en français) | Modèle de langage local (LLM) Qwen 3.5 4b, facultatif et contrôlé |
 
 Les interactions, doses maximales et urgences reposent sur des règles et des données, pas sur un modèle.
 
@@ -38,7 +38,7 @@ fenêtres du navigateur remplacées, pages à l'envers, essais de connexion cons
 - La lecture du manuscrit fait des erreurs : c'est pour cela que chaque ligne est vérifiée. Mesures et petits échantillons : `RESULTATS_OCR_2026-12.md`.
 - Une interaction absente des données ne prouve pas l'absence de risque. Les doses maximales des produits hors catalogue ne sont pas contrôlées.
 - Les contenus de santé viennent de sources citées (ameli.fr, ANSM). **Aucun professionnel de santé ne les a validés.**
-- Le modèle local peut inventer malgré les contrôles ; il est désactivé par défaut.
+- Le modèle de langage local ne fait que reformuler, en 7 à 8 secondes sur le PC d'essai. Pour comprendre des questions, il inventait trop : cette fonction est désactivée (`LLM_LOCAL.md`).
 - Un refus d'inscription laisse deviner qu'une adresse est déjà utilisée (pas d'e-mail de confirmation).
 - Pas d'application mobile native : le site s'adapte au téléphone.
 

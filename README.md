@@ -13,7 +13,7 @@ Scanner d'ordonnances (OCR TrOCR + EasyOCR), vérification par l'utilisateur, s�
 | OCR TrOCR + EasyOCR + consensus | ✅ (poids TrOCR à fournir, voir *Modèles*) |
 | Démo web mono-page `/app/` | ✅ (ancienne, sans compte) |
 | Application web React/TypeScript `/web/` | ✅ — `docs/FRONTEND.md` |
-| Modèle de langage local (facultatif, désactivé par défaut) | ✅ branché, qualité à mesurer sur chaque PC — `docs/LLM_LOCAL.md` |
+| Modèle de langage local (facultatif, désactivé par défaut) | ✅ reformule les réponses générales, avec contrôle — `docs/LLM_LOCAL.md` |
 | Application mobile Flutter | ⏳ à faire |
 | VLM, LayoutLM, détection de pilules | ⏳ non commencé, pour de bonnes raisons — `docs/ROADMAP.md` |
 
@@ -101,7 +101,7 @@ Compléments alimentaires, parapharmacie et médicaments non référencés : lus
 
 
 ## Modèle de langage local (facultatif)
-MediSense répond sans LLM. Un petit modèle local (Ollama) peut l'aider à comprendre une question mal reconnue et à reformuler une réponse générale. Désactivé par défaut : `docs/LLM_LOCAL.md`.
+MediSense répond sans LLM. Un petit modèle local (Ollama) peut rendre ses réponses générales plus naturelles, en français. Désactivé par défaut : `docs/LLM_LOCAL.md`.
 
 ## Application web
 

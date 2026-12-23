@@ -198,7 +198,7 @@ def respond(db: Session, user: models.User, conv: models.ChatConversation, text:
     else:
         rep, compris = (None, None) if scan_id else (dialogue.repondre(text), None)
         # Le modèle local n'aide à comprendre que si MediSense n'a rien trouvé (en français, une fiche trouvée suffit)
-        if rep is None and not scan_id and not dialogue_service.INTERACTION.search(t) and llm_local.actif(settings) \
+        if rep is None and not scan_id and not dialogue_service.INTERACTION.search(t) and settings.llm_comprehension and llm_local.actif(settings) \
                 and (langue != langues.FR or not _documents(db, user, text, t, dialogue)):
             compris, garde2, rep = _comprendre(db, user, text, dialogue, langue, settings, client)
             if garde2 is not None:
