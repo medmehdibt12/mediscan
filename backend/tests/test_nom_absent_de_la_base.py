@@ -92,3 +92,27 @@ def test_nom_hors_base_affiche_celui_qui_est_reconnu(monkeypatch):
         ex.set_product_names(avant)
     assert it["nom_lu"] == "Xyzaline" and it["nom"] is None and it["a_confirmer"]
     assert it["fields"]["nom"]["status"] == "hors_base"
+
+
+def test_consigne_avant_ou_apres_repas_rattachee():
+    """Lectures réelles d'ordo_11 : « 1 cp après chaque repas » lu « Gé Tapres… » et « U CD après… », affiché comme le médicament « Genta »."""
+    avant = list(ex._PRODUCT_ALL)
+    ex.set_product_names([*avant, "Genta"])
+    try:
+        assert ex.match_drug("Gé Tapres chaque repas") is None
+        assert ex.match_drug("Genta 80 mg")[0] == "Genta"                       # le vrai nom court reste reconnu
+        items = ocr_fusion.fuse([_z("2) Xyzaline 250 mg", "2) Xyzaline 250 mg"), _z("U CD  après chaque repas", "Gé Tapres chaque repas"),
+                                 _z("endant  7 jours /f/", "Endant 7 jours AZ")])
+    finally:
+        ex.set_product_names(avant)
+    assert len(items) == 1 and items[0]["nom_lu"] == "Xyzaline"
+    assert items[0]["fields"]["frequence"]["value"] == "après chaque repas" and items[0]["fields"]["duree"]["value"] == "7 jours"
+
+
+@pytest.mark.parametrize("texte,attendu", [
+    ("1 cp, après repas", "après repas"), ("1 cp après les repas", "après les repas"), ("1 cp avant chaque repas", "avant chaque repas"),
+    ("1 cp 3 fois/jour après les repas", "3 fois/jour"),                        # le rythme chiffré l'emporte
+    ("1 cp par jour", "1 fois/jour"), ("1 sachet par jour", "1 fois/jour"),
+    ("2 cp par jour", None), ("11 cp par jour", None), ("pendant 7 jours", None)])   # nombre de prises non écrit : on ne devine pas
+def test_frequences_ajoutees(texte, attendu):
+    assert ex.parse_freq(texte) == attendu

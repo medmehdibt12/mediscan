@@ -146,6 +146,7 @@ def _fold_with_breaks(text):
     return "".join(out), starts
 
 
+COURT_HORS_BASE, COURT_MIN = 5, 95   # nom hors base de 5 lettres : une seule lettre d'écart suffit à en inventer un (« Gé Tapres » -> « Genta »)
 EMBED_MIN = 3   # lettres collées devant un nom connu, dans le même mot : c'est un autre mot, pas un nom bruité
 
 
@@ -160,7 +161,7 @@ def _embedded(t, starts, a):
 def _candidates(t, starts, keys, key2names, lexicon):
     out = []
     for key, score, _ in process.extract(t, keys, scorer=fuzz.partial_ratio, limit=6, score_cutoff=SEUIL):
-        if len(key) <= 4:
+        if len(key) <= 4 or (lexicon and len(key) <= COURT_HORS_BASE and score < COURT_MIN):
             continue
         if len(key) > len(t):                 # texte plus court que le nom : comparaison complète, pas « contenu dans »
             score = fuzz.ratio(key, t)
@@ -296,6 +297,12 @@ MAX_RE = re.compile(r"(?<![a-z])[(c]?\s*max(?:imum)?\.?\s*(\d{1,2})\s*(?:fois\s*
 CHAQUE_RE = re.compile(r"(?:[tr][a-zéè]{3,5}s?\s*les|chaque)\s*(\d{1,2})\s*t?h(?:eures?)?\b", re.I)
 
 
+# « 1 cp par jour » = 1 fois/jour. « 2 cp par jour » ne dit pas en combien de prises : on ne devine pas.
+UN_PAR_JOUR_RE = re.compile(r"(?<![\d,.])1\s*(?:cp|comprim\w*|g[eé]l\w*\.?|sach\w*\.?|ampoules?)\s*(?:par\s+|/\s*)jo\w{1,2}r\b")
+# « Tapres » : la lettre d'avant collée au mot.
+REPAS_RE = re.compile(r"\b[a-zé]?(avant|apr[eèé]s|pendant)\s+(chaque\s+|les?\s+)?repas\b", re.I)
+
+
 def parse_freq(t):
     """Rythme de prise. « si douleur (max 3/jour) » est une prise À LA DEMANDE avec un plafond, pas un rythme régulier :
     le plafond n'est jamais lu comme « 3 fois/jour »."""
@@ -326,6 +333,12 @@ def parse_freq(t):
         return "le matin"
     if re.search(r"couch\w{1,3}", t) or re.search(r"so[iuf]r?\b", t):
         return "le soir"
+    if UN_PAR_JOUR_RE.search(t):
+        return "1 fois/jour"
+    m = REPAS_RE.search(t)                       # en dernier : un rythme chiffré (« 3 fois/jour après les repas ») passe avant
+    if m:
+        art = (m.group(2) or "").strip()
+        return " ".join(x for x in ("après" if m.group(1).startswith("apr") else m.group(1), "les" if art == "le" else art, "repas") if x)
     return None
 
 
@@ -392,8 +405,11 @@ _AVANT_DUREE_RE = re.compile(r"^\W*((?:[A-Za-zÀ-ÿ\d]{1,3}\W+){0,3}?)([A-Za-zÀ
 
 
 def is_duration_line(line):
-    """Ligne « pendant 7 jours », même mal lue (« bendant », « sindant », « endant », « Le 8h pendont ») : jamais un nom de
+    """Ligne de consigne : « pendant 7 jours », même mal lue (« bendant », « sindant », « endant », « Le 8h pendont ») : jamais un nom de
     médicament, toujours la suite du précédent. Seuls des mots très courts peuvent la précéder : « Xyzal pendant 7 jours » n'en est pas une."""
+    r = REPAS_RE.search(line)                          # « U CD après chaque repas » (« 1 cp » mal lu) : même raisonnement
+    if r and all(len(w) <= 3 for w in re.findall(r"[^\W_]+", line[:r.start()])):
+        return True
     m = _AVANT_DUREE_RE.match(line)
     return bool(m) and fuzz.ratio(norm(m.group(2)), "pendant") >= 70
 
