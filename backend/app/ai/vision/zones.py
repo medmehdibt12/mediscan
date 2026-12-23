@@ -83,6 +83,98 @@ def reference_height(boxes) -> float:
     return float(hs[len(hs) // 2]) if hs else 12.0
 
 
+def split_double_lines(img, box, ref_h: float, tall=1.5, valley=0.5, min_part=0.25):
+    """Coupe une boîte qui contient deux lignes d'écriture (détecteur qui les a fusionnées). La coupe se fait au creux le plus
+    marqué du profil d'encre, dans le tiers central ; sans creux net, la boîte est laissée telle quelle (on ne coupe pas un mot).
+    Renvoie une liste de boîtes (une seule si pas de coupe)."""
+    x1, y1, x2, y2 = box
+    h = y2 - y1
+    if h < tall * ref_h or h < 24:
+        return [box]
+    g = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img[y1:y2, x1:x2]
+    ink = (cv2.threshold(g, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1] > 0).astype(np.float32)   # trait seul : le fond du papier ne comble pas le creux
+    prof = np.convolve(ink.sum(axis=1), np.ones(5) / 5, mode="same")
+    lo, hi = int(h * 0.33), int(h * 0.67)
+    if hi - lo < 3:
+        return [box]
+    zone = prof[lo:hi]
+    cut = lo + int(np.median(np.where(zone <= zone.min() * 1.05 + 1)[0]))      # milieu du creux (pas son bord)
+    top_max, bot_max = float(prof[:cut].max()), float(prof[cut:].max())
+    w = x2 - x1
+    if min(top_max, bot_max) < 0.08 * w:          # une moitié sans écriture : ce n'est pas une double ligne
+        return [box]
+    if prof[cut] > valley * min(top_max, bot_max) or cut < min_part * h or h - cut < min_part * h:
+        return [box]
+    return split_double_lines(img, [x1, y1, x2, y1 + cut], ref_h, tall, valley, min_part) + \
+        split_double_lines(img, [x1, y1 + cut, x2, y2], ref_h, tall, valley, min_part)
+
+
+def _traits(img, cote=1600):
+    """Morceaux d'encre (lettres, groupes de lettres) [x1, y1, x2, y2], à l'échelle de l'image. L'ombre et le grain du papier sont
+    écartés (« chapeau noir » : seuls les traits fins et sombres ressortent), de même que ce qui touche le bord de l'image."""
+    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
+    s = min(1.0, cote / max(g.shape))
+    if s < 1:
+        g = cv2.resize(g, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    k = max(15, int(0.025 * max(g.shape)) | 1)
+    bh = cv2.morphologyEx(cv2.GaussianBlur(g, (3, 3), 0), cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    seuil = max(25, cv2.threshold(bh, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0])
+    n, _, st, _ = cv2.connectedComponentsWithStats((bh > seuil).astype(np.uint8), connectivity=8)
+    H, W = g.shape
+    out = []
+    for x, y, w, h, a in st[1:n]:
+        if a >= 8 and x > 2 and y > 2 and x + w < W - 2 and y + h < H - 2:
+            out.append([int(x / s), int(y / s), int(np.ceil((x + w) / s)), int(np.ceil((y + h) / s))])
+    return out
+
+
+PROLONGE_GAP = 0.9       # vide maximal franchi, en hauteurs de zone : un espace entre mots, pas un changement de colonne
+
+
+def etendre_zones(img, boxes, gap: float = PROLONGE_GAP) -> list[list[int]]:
+    """Prolonge chaque ligne à gauche et à droite sur l'écriture que le détecteur a laissée dehors (« D|oliprane », « Augment|in »,
+    « pendant |7 jours ») : un nom amputé est mal lu, et « Augmentin » coupé peut se lire « matin ». Seule la largeur change.
+    On n'absorbe que des traits de la même ligne, à portée d'un espace entre mots, qui n'appartiennent à aucune autre zone ; un
+    grand trait (signature, filet, bord d'ombre) ou un point isolé (grain du papier) n'est pas suivi."""
+    boxes = [list(b) for b in boxes]
+    if not boxes:
+        return boxes
+    H, W = img.shape[:2]
+    traits = _traits(img)
+    ref = reference_height(boxes)
+    centre = lambda t: ((t[0] + t[2]) / 2, (t[1] + t[3]) / 2)
+    dans = lambda t, b: b[0] <= centre(t)[0] <= b[2] and b[1] <= centre(t)[1] <= b[3]
+    libres = [t for t in traits if not any(dans(t, b) for b in boxes)]
+    out = []
+    for i, b in enumerate(boxes):
+        h = b[3] - b[1]
+        u = min(h, 1.3 * ref)                              # boîte anormalement haute : l'unité reste la hauteur d'une ligne
+        haut, bas = b[1] + 0.12 * h, b[3] - 0.12 * h
+        meme = []
+        for t in libres:
+            th, tw = t[3] - t[1], t[2] - t[0]
+            if th > 1.5 * u or tw > 6 * u or max(th, tw) < 0.18 * u:
+                continue
+            cy = centre(t)[1]
+            if haut <= cy <= bas and not any(j != i and o[1] <= cy <= o[3] and abs((o[1] + o[3]) / 2 - cy) < abs((b[1] + b[3]) / 2 - cy)
+                                             for j, o in enumerate(boxes)):
+                meme.append(t)
+        x1, x2 = b[0], b[2]
+        # autre zone sur la même ligne : on ne la franchit pas
+        voisines = [o for j, o in enumerate(boxes) if j != i and min(o[3], b[3]) - max(o[1], b[1]) > 0.5 * min(h, o[3] - o[1])]
+        gauche = max([o[2] for o in voisines if o[2] <= b[0] + 0.3 * h], default=0)
+        droite = min([o[0] for o in voisines if o[0] >= b[2] - 0.3 * h], default=W)
+        for t in sorted(meme, key=lambda t: -t[2]):         # vers la gauche, du plus proche au plus loin
+            if t[0] < x1 and t[0] >= gauche and x1 - t[2] <= gap * u:
+                x1 = t[0]
+        for t in sorted(meme, key=lambda t: t[0]):
+            if t[2] > x2 and t[2] <= droite and t[0] - x2 <= gap * u:
+                x2 = t[2]
+        m = int(0.12 * u)
+        out.append([max(x1 - m, gauche, 0) if x1 < b[0] else b[0], b[1], min(x2 + m, droite, W) if x2 > b[2] else b[2], b[3]])
+    return out
+
+
 def classify(img, box, ref_h: float) -> dict:
     """Type de zone : 'texte', 'signature' ou 'non_texte' (bord sombre, tampon, logo). Heuristique documentée."""
     x1, y1, x2, y2 = box

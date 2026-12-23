@@ -19,7 +19,7 @@ from rapidfuzz import fuzz, process
 
 from .. import ml
 from .. import dosage_check
-from ..extraction import DCI_OF, FIELDS, is_header, KEY2NAMES, KEYS, LEXIQUE_SEUL, _missing, brand_key, extract_all, match_drug, norm, same
+from ..extraction import DCI_OF, FIELDS, is_header, KEY2NAMES, KEYS, LEX_KEY2NAMES, LEX_KEYS, LEXIQUE_SEUL, _missing, brand_key, extract_all, match_drug, norm, same
 
 ENGINES = ("trocr", "easyocr")
 AGREE_CONF = 0.93          # deux moteurs d'accord
@@ -57,13 +57,18 @@ def tier(r) -> str | None:
 
 
 def neighbors(nom_lu: str, limit: int = 3) -> list[dict]:
+    """Noms proches du nom lu : catalogue d'abord, puis marques reconnues hors base (ANMPS, BDPM). Une proposition « hors base »
+    est marquée `hors_base` : la choisir enregistre un produit personnel, sans données d'interactions."""
     t = norm(brand_key(nom_lu or ""))
     if len(t) < 3:
         return []
     out = []
     for key, score, _ in process.extract(t, KEYS, scorer=fuzz.ratio, limit=limit, score_cutoff=NEIGHBOR_MIN):
         out += [{"name": n, "score": round(float(score), 1)} for n in KEY2NAMES[key]]
-    return out
+    seen = {c["name"] for c in out}
+    for key, score, _ in process.extract(t, LEX_KEYS, scorer=fuzz.ratio, limit=limit, score_cutoff=NEIGHBOR_MIN):
+        out += [{"name": n, "score": round(float(score), 1), "hors_base": True} for n in LEX_KEY2NAMES[key] if n not in seen]
+    return sorted(out, key=lambda c: (-c["score"], bool(c.get("hors_base"))))[:limit + 2]
 
 
 def _candidates(readings: dict, nom_lu: str) -> list[dict]:
@@ -148,21 +153,62 @@ def _fuse_field(f, ra, rb, ca, cb, text_a, text_b, suspect):
             "source": eng}
 
 
+PRISE_INHABITUELLE = 4      # à partir de 4 comprimés, sachets, gélules... en une prise
+_PRISE_RE = re.compile(r"^(\d+)\s+(?:comprim|g[eé]lule|sachet|ampoule|cuill)", re.I)
+
+
+def unusual_intake(valeur) -> bool:
+    """« 4 comprimés », « 7 sachets » en UNE prise : possible mais rare, alors qu'un « 1 » manuscrit est souvent lu 4 ou 7, parfois
+    par les deux moteurs à la fois. Leur accord ne suffit donc pas : l'utilisateur doit vérifier. Rien n'est remplacé par « 1 »."""
+    m = _PRISE_RE.match(str(valeur or ""))
+    return bool(m) and int(m.group(1)) >= PRISE_INHABITUELLE
+
+
 def _align(A, B, to_zone):
-    """Associe les entrées des deux moteurs qui partagent au moins une zone (meilleur recouvrement d'abord)."""
+    """Associe les entrées des deux moteurs qui partagent au moins une zone (meilleur recouvrement d'abord ; à recouvrement
+    égal, on préfère associer des entrées qui portent un nom, pour ne pas laisser un médicament nommé en double).
+    Une entrée sans nom dont toutes les zones sont déjà dans un médicament emporté ne crée pas d'élément à part : sa ligne
+    est déjà présentée avec ce médicament (ex. TrOCR lit « Klax 3/jour » là où EasyOCR lit « (max 3 / jour) »)."""
     zs_a = [set(to_zone[i] for i in a["idx"]) for a in A]
     zs_b = [set(to_zone[i] for i in b["idx"]) for b in B]
-    pairs = sorted(((len(sa & sb), ia, ib) for ia, sa in enumerate(zs_a) for ib, sb in enumerate(zs_b) if sa & sb),
-                   reverse=True)
+    pairs = sorted(((len(sa & sb), bool(A[ia].get("nom")) + bool(B[ib].get("nom")), -ia, -ib)
+                    for ia, sa in enumerate(zs_a) for ib, sb in enumerate(zs_b) if sa & sb), reverse=True)
     used_a, used_b, out = set(), set(), []
-    for _, ia, ib in pairs:
+    for _, _, nia, nib in pairs:
+        ia, ib = -nia, -nib
         if ia in used_a or ib in used_b:
             continue
         used_a.add(ia)
         used_b.add(ib)
         out.append((A[ia], B[ib], zs_a[ia] | zs_b[ib]))
-    out += [(a, None, zs_a[i]) for i, a in enumerate(A) if i not in used_a]
-    out += [(None, b, zs_b[i]) for i, b in enumerate(B) if i not in used_b]
+    covered = set().union(*(z for _, _, z in out)) if out else set()
+    for i, a in enumerate(A):
+        if i not in used_a and not (not a.get("nom") and zs_a[i] <= covered):
+            out.append((a, None, zs_a[i]))
+    for i, b in enumerate(B):
+        if i not in used_b and not (not b.get("nom") and zs_b[i] <= covered):
+            out.append((None, b, zs_b[i]))
+    return out
+
+
+def _recoller(A, B, to_zone):
+    """Un moteur lit mal le début d'une ligne de consigne (« ~A cP 3 fois/jour » au lieu de « 1 cp 3 fois/jour ») : elle n'est plus
+    reconnue comme la suite du médicament et devient une entrée à part, alors que l'autre moteur lit tout d'un bloc. Une entrée
+    sans nom qui suit DIRECTEMENT une entrée nommée, et dont les deux zones sont couvertes par UNE seule entrée de l'autre moteur,
+    est rattachée à l'entrée nommée (les champs encore vides sont complétés)."""
+    zs = lambda e: {to_zone[i] for i in e["idx"]}
+    other = [zs(e) for e in B]
+    out = []
+    for e in A:
+        prev = out[-1] if out else None
+        if (prev is not None and prev.get("nom") and not e.get("nom") and prev["idx"][-1] + 1 == e["idx"][0]
+                and any((zs(prev) | zs(e)) <= o for o in other)):
+            for f in FIELDS:
+                if _missing(prev.get(f)) and e.get(f) is not None:
+                    prev[f] = e[f]
+            prev["idx"] = prev["idx"] + e["idx"]
+        else:
+            out.append(e)
     return out
 
 
@@ -183,6 +229,8 @@ def fuse(zones: list[dict]) -> list[dict]:
     ran = tuple(e for e in ENGINES if any(zones[i].get(e) for i in text_idx))
     lines = {e: [_text(zones[i], e) for i in text_idx] for e in ENGINES}
     ext = {e: extract_all(lines[e]) if e in ran else [] for e in ENGINES}
+    if len(ran) == 2:
+        ext = {"trocr": _recoller(ext["trocr"], ext["easyocr"], text_idx), "easyocr": _recoller(ext["easyocr"], ext["trocr"], text_idx)}
     items = []
     for a, b, zset in _align(ext["trocr"], ext["easyocr"], text_idx):
         zl = sorted(zset)
@@ -208,10 +256,17 @@ def fuse(zones: list[dict]) -> list[dict]:
                 if not any(fuzz.ratio(norm(h), norm(x)) >= 80 for x in hints):
                     hints.append(h)
         name_f, cands, name_note = _fuse_name(readings, ran, nom_lu, suspect, conf)
+        if name_f["status"] == "hors_base":                      # nom reconnu par UN moteur (« Flagyl ») : c'est lui qu'on montre, pas la
+            hors = next(r["nom"] for r in (a, b) if tier(r) == "hors_base")      # lecture déformée de l'autre (« Flaqul »)
+            nom_lu = brand_key(hors)
         fields = {"nom": {**name_f, "original_ocr": text["trocr"] or text["easyocr"] or None}}
         notes = [name_note] if name_note else []
         for f in FIELDS:
             fields[f] = _fuse_field(f, a, b, conf["trocr"], conf["easyocr"], text["trocr"], text["easyocr"], suspect)
+            if f == "dose" and any(unusual_intake(v) for v in fields[f]["readings"].values()):
+                if fields[f]["status"] == "ok":
+                    fields[f].update(status="uncertain", confidence=min(fields[f]["confidence"], 0.6))
+                notes.append("Quantité par prise inhabituelle : un « 1 » manuscrit est souvent lu « 4 » ou « 7 ». Vérifiez sur l'ordonnance.")
             if fields[f]["status"] == "conflict":
                 c = fields[f]["conflicts"]
                 notes.append(f"Désaccord TrOCR / EasyOCR sur {f} : « {c['trocr']} » ou « {c['easyocr']} ».")
@@ -249,3 +304,26 @@ def fuse(zones: list[dict]) -> list[dict]:
             "moteurs": [e for e in ENGINES if e in ran],
         })
     return sorted(items, key=lambda it: it["zones"][0] if it["zones"] else 0)
+
+
+# Un chiffre seul ne suffit pas (dates, numéros de téléphone, numéros d'ordre) : il faut une unité, un rythme ou une durée.
+_SIGNE_DE_PRESCRIPTION = re.compile(
+    r"\d\s*(?:mg|mcg|[µu]g|g\b|ml|ui\b|cp\b|c\.|x\b|h\b|/\s*j)"
+    r"|\b(?:fois|jours?|semaines?|mois|matin|soir|midi|comprim\w*|g[eé]lules?|sachets?|cuill\w*|ampoules?|"
+    r"si\s+(?:besoin|douleur|fi[eè]vre|toux)|pendant|chaque|toutes)\b", re.I)
+
+
+def unused_lines(zones: list[dict], items: list[dict]) -> list[dict]:
+    """Lignes de texte lues mais rattachées à AUCUN médicament, et qui ressemblent à une prescription (chiffre, dose, durée, rythme).
+    Sans ce signal, une ligne illisible disparaît : l'utilisateur ne sait pas qu'elle existe. Les en-têtes (patient, médecin, date)
+    et les zones non texte (tampon, signature) ne sont jamais signalées."""
+    used = {i for it in items for i in it.get("zones", [])}
+    out = []
+    for i, z in enumerate(zones):
+        if i in used or z.get("kind", "texte") != "texte":
+            continue
+        texts = [t for t in (_text(z, e) for e in ENGINES) if t and t.strip()]
+        if not texts or not any(_SIGNE_DE_PRESCRIPTION.search(t) for t in texts):
+            continue
+        out.append({"box": z.get("box"), "text": max(texts, key=len)[:120]})
+    return out

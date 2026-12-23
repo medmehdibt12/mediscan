@@ -1,3 +1,4 @@
 -r requirements.txt
 pytest>=8.0
-# entraînement / évaluation (notebooks Colab) : jiwer, accelerate, matplotlib, scikit-learn
+matplotlib>=3.8                  # courbes d'entraînement (tools/plot_training.py), testé
+# entraînement / évaluation (notebooks Colab) : jiwer, accelerate

@@ -2,12 +2,19 @@
 import logging
 import re
 
+import cv2
+
 from .. import ml
 from ..ai.vision import zones as zn
+from ..extraction import CONT_RE, is_duration_line, match_drug
 from ..ocr_eval import to_lines
 
 log = logging.getLogger(__name__)
 _reader = None
+
+
+class OcrIndisponible(RuntimeError):
+    """Aucun moteur OCR utilisable : à ne pas confondre avec une page lue où rien n'est trouvé."""
 
 
 def get_reader():
@@ -43,7 +50,10 @@ def warm_up() -> None:
 
 def run_engines(img_bgr, moteur: str = "auto"):
     """Renvoie (lignes EasyOCR, détails TrOCR ou None). Le TrOCR est facultatif : poids absents = EasyOCR seul."""
-    reader = get_reader()
+    try:
+        reader = get_reader()
+    except Exception as e:
+        raise OcrIndisponible("EasyOCR indisponible") from e
     lines_easy = to_lines(reader.readtext(img_bgr))
     details = None
     if moteur != "easyocr":
@@ -53,6 +63,18 @@ def run_engines(img_bgr, moteur: str = "auto"):
         except Exception as e:  # modèle absent ou erreur : retour à EasyOCR seul
             log.warning("TrOCR indisponible : %s", type(e).__name__)
     return lines_easy, details
+
+
+def lettres_lues(img_bgr, cote: int = 1200) -> float | None:
+    """Quantité de lettres reconnues par EasyOCR, pondérée par sa confiance (choix du sens d'une page couchée). None si indisponible."""
+    s = cote / max(img_bgr.shape[:2])
+    if s < 1:
+        img_bgr = cv2.resize(img_bgr, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    try:
+        return float(sum(c * sum(x.isalpha() for x in t) for _, t, c in get_reader().readtext(img_bgr)))
+    except Exception as e:
+        log.warning("EasyOCR (sens de la page) indisponible : %s", type(e).__name__)
+        return None
 
 
 def _read_easy_zone(reader, img, box):
@@ -97,13 +119,18 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
     if not boxes:
         boxes = [s["box"] for s in shapes if s["kind"] == "texte"]
     ref = zn.reference_height(boxes)
+    boxes = [part for b in boxes for part in zn.split_double_lines(img_bgr, b, ref)]   # deux lignes fusionnées -> deux zones
     out = []
     for b in boxes:
         kind = zn.classify(img_bgr, b, ref)["kind"]
         for s in shapes:                                # boîte incluse dans une grande forme non texte
-            if s["kind"] != "texte" and _inside(b, s["box"]):
+            if s["kind"] != "texte" and _inside(b, s["box"]) and not _cadre_englobant(s, shapes, img_bgr.shape):
                 kind = s["kind"]
         out.append({"box": b, "kind": kind, "trocr": None, "easyocr": None})
+    lignes = [z for z in out if z["kind"] == "texte"]
+    for z, b in zip(lignes, zn.etendre_zones(img_bgr, [z["box"] for z in lignes])):      # lettres laissées dehors par le détecteur
+        if b != z["box"]:
+            z["box_detectee"], z["box"] = z["box"], b
     for s in shapes:                                    # grandes formes non texte sans boîte de détection : à tracer
         if s["kind"] != "texte" and not any(_inside(z["box"], s["box"]) for z in out):
             out.append({"box": s["box"], "kind": s["kind"], "trocr": None, "easyocr": None})
@@ -115,6 +142,8 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
             tr_ok = ml.has_ocr()
         except Exception as e:
             log.warning("TrOCR indisponible : %s", type(e).__name__)
+    if reader is None and not tr_ok:
+        raise OcrIndisponible("EasyOCR et TrOCR indisponibles" if use_tr else "EasyOCR indisponible")
     for z in out:
         if z["kind"] != "texte":
             continue
@@ -125,11 +154,27 @@ def run_zones(img_bgr, moteur: str = "auto") -> list[dict]:
             n = len(easy["text"]) if easy else None
             parts.append((easy, _read_trocr(img_bgr, sb, n) if tr_ok else None))
         z["easyocr"], z["trocr"] = assemble(parts, 0), assemble(parts, 1)
+        if z.get("box_detectee"):
+            _relire_nom_perdu(z, reader, img_bgr, tr_ok)
         z["colonnes"] = len(segs)
         z["morceaux_trocr"] = sum(len(zn.split_wide(img_bgr, sb, chars=len(p[0]["text"]) if p[0] else None))
                                   for sb, p in zip(segs, parts))
         z["marge"] = [t for t in (_marge(parts, i) for i in range(1, len(parts))) if t]
     return out
+
+
+def _relire_nom_perdu(z, reader, img, tr_ok) -> None:
+    """Une zone prolongée se lit en général mieux, mais pas toujours : le TrOCR ramène chaque ligne à un carré, quelques lettres de
+    plus changent sa lecture. Si la ligne prolongée ne donne ni nom reconnu ni consigne, on relit la zone d'origine et on ne garde cette
+    lecture QUE si un nom de médicament y est reconnu."""
+    for eng in ("easyocr", "trocr"):
+        lu = (z[eng] or {}).get("text") or ""
+        if not lu or match_drug(lu) or CONT_RE.match(lu) or is_duration_line(lu):
+            continue
+        b = z["box_detectee"]
+        avant = (_read_easy_zone(reader, img, b) if reader is not None else None) if eng == "easyocr" else (_read_trocr(img, b) if tr_ok else None)
+        if avant and match_drug(avant["text"]):
+            z[eng] = avant
 
 
 def _read_trocr(img, box, chars=None):
@@ -174,6 +219,17 @@ def _marge(parts, i):
         if r and not _keep(i, r["text"]):
             return r["text"]
     return None
+
+
+def _cadre_englobant(shape, shapes, img_shape, part_page=0.5, min_lignes=2) -> bool:
+    """Vrai si une forme « non texte » est en fait le cadre de la page (bord de table, ombre, filet qui relie tout) :
+    elle couvre plus de la moitié de la page ou contient au moins deux lignes de texte. Un vrai tampon, logo ou paraphe
+    ne contient aucune ligne de texte ; sans cette garde, toutes les lignes du cadre étaient écartées sans être lues."""
+    H, W = img_shape[:2]
+    x1, y1, x2, y2 = shape["box"]
+    if (x2 - x1) * (y2 - y1) > part_page * H * W:
+        return True
+    return sum(1 for z in shapes if z["kind"] == "texte" and _inside(z["box"], shape["box"])) >= min_lignes
 
 
 def _inside(a, b, tol=0.6):

@@ -7,7 +7,7 @@ import time
 
 import cv2
 
-from ..ai.vision import document_detector, enhance, image_quality
+from ..ai.vision import document_detector, enhance, image_quality, orientation
 from ..imgprep import deskew
 from . import ocr_engines, ocr_fusion
 
@@ -15,17 +15,19 @@ MAX_SIDE = 2000
 
 
 def prepare(img):
-    """Réduit, redresse la feuille (perspective) puis corrige l'inclinaison. Renvoie (image, infos)."""
+    """Réduit, remet droite une page couchée, redresse la feuille (perspective) puis corrige l'inclinaison. Renvoie (image, infos)."""
     h, w = img.shape[:2]
     if max(h, w) > MAX_SIDE:
         s = MAX_SIDE / max(h, w)
         img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    img, rotation = orientation.redresser(img, ocr_engines.lettres_lues)
     doc = document_detector.detect(img)
     warped = False
     if doc["should_warp"]:
         img, warped = document_detector.warp(img, doc["corners"]), True
     img = deskew(img)
-    return img, {"document_found": doc["found"], "perspective_corrected": warped, "area_ratio": doc["area_ratio"]}
+    return img, {"document_found": doc["found"], "perspective_corrected": warped, "area_ratio": doc["area_ratio"],
+                 "rotation": rotation}
 
 
 def _legacy_med(it: dict) -> dict:
@@ -55,6 +57,7 @@ def analyze_page(img, moteur: str = "auto") -> dict:
     zones = timed("ocr", "easyocr+trocr", lambda: ocr_engines.run_zones(img, moteur))
     items = timed("extraction", "regles", lambda: ocr_fusion.fuse(zones))
 
+    unread = ocr_fusion.unused_lines(zones, items)
     ran = [e for e in ocr_fusion.ENGINES if any(z.get(e) for z in zones)]
     trocr_lines = [{"text": z["trocr"]["text"], "conf": z["trocr"]["conf"], "box": z["box"]} for z in zones if z.get("trocr")]
     easy_lines = [z["easyocr"]["text"] for z in zones if z.get("easyocr")]
@@ -63,7 +66,7 @@ def analyze_page(img, moteur: str = "auto") -> dict:
         "items": items,
         "ocr": {"trocr": trocr_lines or None, "easyocr": easy_lines},
         "zones": [{"box": z["box"], "kind": z["kind"]} for z in zones],
-        "quality": {**quality, "document": doc_info, "pretraitement": steps},
+        "quality": {**quality, "document": doc_info, "pretraitement": steps, "lignes_non_utilisees": unread},
         "logs": logs,
         "raw_meds": [_legacy_med(it) for it in items],
     }

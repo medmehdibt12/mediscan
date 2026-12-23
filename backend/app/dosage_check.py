@@ -27,8 +27,10 @@ ANMPS = ROOT / "data" / "tunisia" / "anmps_generiques_2024.csv"
 COHERENTE, INCOHERENTE, NON_VERIFIABLE = "coherente", "incoherente", "non_verifiable"
 
 # nombre + unité de force. Le nombre peut contenir un séparateur décimal ; « 3 50mg » (espace parasite) donne 50.
-STRENGTH_RE = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(mg|µg|μg|mcg|ug|g|ui|u\.i\.?)(?!\w)", re.I)
-_TO_MG = {"mg": 1.0, "g": 1000.0, "µg": 0.001, "μg": 0.001, "mcg": 0.001, "ug": 0.001}
+# Un signe collé devant le nombre (« &75 mg » pour 875 mg) est un chiffre mal lu : le nombre est incomplet, on ne le retient pas.
+# « m9 » et « mq » sont des « mg » mal lus, sans ambiguïté ; « 3 9 » pour « 3 g » reste non lu (9 peut être un chiffre).
+STRENGTH_RE = re.compile(r"(?<![\d.,&§$€£#@%*?~])(\d+(?:[.,]\d+)?)\s*(m[g9q]|µg|μg|mcg|ug|g|ui|u\.i\.?)(?!\w)", re.I)
+_TO_MG = {"mg": 1.0, "m9": 1.0, "mq": 1.0, "g": 1000.0, "µg": 0.001, "μg": 0.001, "mcg": 0.001, "ug": 0.001}
 
 
 def _fold(s) -> str:
@@ -145,6 +147,13 @@ def _nearest(lu: tuple[str, float], connus: set) -> tuple[str, float] | None:
     return cands[0] if len(cands) == 1 else None
 
 
+def _unite_confondue(lu: tuple[str, float], connus: set) -> tuple[str, float] | None:
+    """Même nombre, unité mille fois trop grande : « 100 mg » lu alors que le produit existe à 100 µg."""
+    if lu[0] != "mg":
+        return None
+    return next((c for c in connus if c[0] == "mg" and abs(c[1] * 1000 - lu[1]) < 1e-6), None)
+
+
 def check(name, text, dci=None, ix: StrengthIndex | None = None) -> DoseCheck:
     """`name` : nom reconnu (ou lu) ; `text` : texte OCR de la ligne ; `dci` : substance si on la connaît."""
     ix = ix or index()
@@ -159,12 +168,15 @@ def check(name, text, dci=None, ix: StrengthIndex | None = None) -> DoseCheck:
     base = dict(lu=_fmt(lu), connus=[_fmt(s) for s in liste], reference=ref)
     if lu in connus:
         return DoseCheck(COHERENTE, **base)
-    proche = _nearest(lu, connus)
-    sugg = _fmt(proche) if proche else None
+    micro = _unite_confondue(lu, connus)
+    proche = None if micro else _nearest(lu, connus)
+    sugg = f"{lu[1]:g} µg" if micro else _fmt(proche) if proche else None
     ou = "ce produit" if ref == "produit" else "cette substance"
     note = f"Dosage lu {base['lu']} absent des dosages connus pour {ou} ({', '.join(base['connus'])})."
     if sugg:
         note += f" Lecture probable : {sugg}."
+    if micro:
+        note += " Attention, mg et µg : une erreur d'unité multiplie la dose par 1000."
     return DoseCheck(INCOHERENTE, suggestion=sugg, note=note + " Vérifiez sur l'ordonnance.", **base)
 
 

@@ -73,3 +73,7 @@ data/bdpm/
 
 frontend/dist/
 frontend/node_modules/
+
+# Écriture manuscrite collectée (données personnelles) et mélanges d'entraînement
+data/ecriture_reelle/
+data/melange_trocr*/

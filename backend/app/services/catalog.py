@@ -46,7 +46,22 @@ def reload_matcher(db: Session) -> int:
     from .. import extraction
     rows = db.query(models.Drug.brand_name, models.Drug.dci).order_by(models.Drug.id).all()
     extraction.set_catalog([(n, d) for n, d in rows])
+    # Marques des produits importés (ANMPS, BDPM) : reconnues, mais « hors base » (sans interactions). Les lignes à relire
+    # (pending_review) ou rejetées ne servent pas à la reconnaissance.
+    from .. import models_knowledge as mk
+    names = [n for (n,) in db.query(mk.Product.name).filter(mk.Product.validation_status.in_(mk.USABLE)).distinct()]
+    extraction.set_product_names(names)
     _names["key"] = None
     from ..ai.chatbot import rag_service
     rag_service.invalidate()
     return len(rows)
+
+
+def reload_matcher_from_db() -> int:
+    """Pour les outils en ligne de commande (eval_real, debug_zones) : même reconnaissance que l'application."""
+    from ..database import SessionLocal
+    db = SessionLocal()
+    try:
+        return reload_matcher(db)
+    finally:
+        db.close()

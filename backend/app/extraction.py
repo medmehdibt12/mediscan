@@ -78,10 +78,35 @@ def set_catalog(rows):
     for n in NAMES:
         KEY2NAMES.setdefault(norm(brand_key(n)), []).append(n)
     KEYS[:] = list(KEY2NAMES)
+    _rebuild_lexicon()
+
+
+# Noms de marque des produits importés (ANMPS, BDPM) : l'OCR sait les lire, mais ils n'ont ni DCI ni interactions dans
+# la base de médicaments. Ils passent par le même niveau « reconnu, hors base » que le lexique d'entraînement.
+_PRODUCT_ALL: list[str] = []
+
+
+def set_product_names(names):
+    """Charge les noms de marque des produits importés. Les marques déjà au catalogue sont ignorées (le catalogue gagne)."""
+    seen = {}
+    for n in names:
+        b = brand_key(str(n or "").strip()).strip()
+        k = norm(b)
+        if len(k) >= 5 and k not in KEY2NAMES and k not in seen:
+            seen[k] = b.capitalize()
+    _PRODUCT_ALL[:] = sorted(seen.values())
+    _rebuild_lexicon()
+
+
+def _rebuild_lexicon():
     LEX_KEY2NAMES.clear()
     for n in _LEX_ALL:
         if n not in DCI_OF:
             LEX_KEY2NAMES.setdefault(norm(brand_key(n)), []).append(n)
+    for n in _PRODUCT_ALL:                      # un produit déjà connu du catalogue ou du lexique n'ajoute rien
+        k = norm(brand_key(n))
+        if k not in KEY2NAMES and k not in LEX_KEY2NAMES:
+            LEX_KEY2NAMES[k] = [n]
     LEX_KEYS[:] = list(LEX_KEY2NAMES)
     LEXIQUE_SEUL.clear()
     LEXIQUE_SEUL.update(n for v in LEX_KEY2NAMES.values() for n in v)
@@ -121,6 +146,7 @@ def _fold_with_breaks(text):
     return "".join(out), starts
 
 
+COURT_HORS_BASE, COURT_MIN = 5, 95   # nom hors base de 5 lettres : une seule lettre d'écart suffit à en inventer un (« Gé Tapres » -> « Genta »)
 EMBED_MIN = 3   # lettres collées devant un nom connu, dans le même mot : c'est un autre mot, pas un nom bruité
 
 
@@ -135,7 +161,7 @@ def _embedded(t, starts, a):
 def _candidates(t, starts, keys, key2names, lexicon):
     out = []
     for key, score, _ in process.extract(t, keys, scorer=fuzz.partial_ratio, limit=6, score_cutoff=SEUIL):
-        if len(key) <= 4:
+        if len(key) <= 4 or (lexicon and len(key) <= COURT_HORS_BASE and score < COURT_MIN):
             continue
         if len(key) > len(t):                 # texte plus court que le nom : comparaison complète, pas « contenu dans »
             score = fuzz.ratio(key, t)
@@ -219,13 +245,13 @@ def suggest_drug(cand):
 DOSE_RE = re.compile(
     r"(?:((?<![^\W\d_])\d+|(?<!\w)(?-i:[lI|]))\s*)?"
     r"(c\w{0,2}pri\w{1,3}|cp\b|g\w?lules?|g[eé\w]l\.|sach\w{0,3}\.?|ampoules?|bouff\w{0,4}\.?|"
-    r"cuill\w+\s+\w+\s+caf\w+|unit\w{1,2}s?)",
+    r"cuill\w+\s+\w+\s+(?:caf\w+|soupe)|c\.\s*[àa]\s*(?:soupe|caf\w+)|unit\w{1,2}s?)",
     re.I,
 )
 DUREE_RE = re.compile(r"(\d+)\s*(jo\w{2,3}s?|jc\w{2,3}|jrs?\b|j\b|sem(?:aines?\b|\.|\b)|mois)", re.I)
 DUREE_SEULE_RE = re.compile(r"(?<![/\w])(jours|joury|jcurs|semaines|mois)\b", re.I)
 CONT_RE = re.compile(
-    r"^\W*(\d|(?-i:[lI|])\s|c\w{0,2}pri|cp\b|g\w?lule|sachet|ampoule|cuill|matin|soir|pendant|qsp)",
+    r"^\W*(\d|(?-i:[lI|])\s|ap{1,2}li\w{2,5}\s|c\w{0,2}pri|cp\b|g\w?lule|sachet|ampoule|cuill|matin|soir|pendant|qsp|[(c]?max\b|toutes\b|chaque\b|si\s)",
     re.I,
 )
 
@@ -243,7 +269,9 @@ def canon_unit(u):
         return "ampoule"
     if u.startswith("bouff"):
         return "bouffée"
-    if u.startswith("cuill"):
+    if "soupe" in u:
+        return "cuillère à soupe"
+    if u.startswith("cuill") or u.startswith("c."):
         return "cuillère à café"
     return "unité"
 
@@ -259,18 +287,41 @@ def parse_dose(t):
     qty = "?" if qty is None else re.sub(r"[lI|]", "1", qty)  # '?' = chiffre illisible
     unit = canon_unit(m.group(2))
     plural = (qty.isdigit() and int(qty) > 1) or (qty == "?" and m.group(2).lower().endswith("s"))
-    if plural and unit != "cuillère à café":
+    if plural and unit not in ("cuillère à café", "cuillère à soupe"):
         unit += "s"
     return f"{qty} {unit}"
 
 
+MOTIF_RE = re.compile(r"\bsi\s+(?:besoin|douleurs?|fi[eè]vre|toux|naus[eé]es?|vomissements?)\b")
+MAX_RE = re.compile(r"(?<![a-z])[(c]?\s*max(?:imum)?\.?\s*(\d{1,2})\s*(?:fois\s*)?/\s*j\w*", re.I)
+CHAQUE_RE = re.compile(r"(?:[tr][a-zéè]{3,5}s?\s*les|chaque)\s*(\d{1,2})\s*t?h(?:eures?)?\b", re.I)
+
+
+# « 1 cp par jour » = 1 fois/jour. « 2 cp par jour » ne dit pas en combien de prises : on ne devine pas.
+UN_PAR_JOUR_RE = re.compile(r"(?<![\d,.])1\s*(?:cp|comprim\w*|g[eé]l\w*\.?|sach\w*\.?|ampoules?)\s*(?:par\s+|/\s*)jo\w{1,2}r\b")
+# « Tapres » : la lettre d'avant collée au mot.
+REPAS_RE = re.compile(r"\b[a-zé]?(avant|apr[eèé]s|pendant)\s+(chaque\s+|les?\s+)?repas\b", re.I)
+
+
 def parse_freq(t):
+    """Rythme de prise. « si douleur (max 3/jour) » est une prise À LA DEMANDE avec un plafond, pas un rythme régulier :
+    le plafond n'est jamais lu comme « 3 fois/jour »."""
     t = t.lower()
+    m = CHAQUE_RE.search(t)
+    if m and 1 <= int(m.group(1)) <= 24:
+        return f"toutes les {int(m.group(1))} h"
+    motif = MOTIF_RE.search(t)
+    mx = MAX_RE.search(t)
+    if mx:
+        plafond = f"max {mx.group(1)}/jour"
+        return f"{motif.group(0)} ({plafond})" if motif else plafond
+    if motif:
+        return motif.group(0)
     if re.search(r"matin\W*(?:\w{1,2}\W+){0,2}midi\W*(?:\w{1,2}\W+){0,2}so\w{1,3}", t):
         return "3 fois/jour"
     if re.search(r"matin\W*(?:\w{1,2}\W+){0,2}so\w{1,3}", t):    # « matin et soir », « le matin et le soir », « matin/soir »
         return "matin et soir"
-    m = re.search(r"(\d)?\s*f\w{2}s\s*[/l|i\s]*\s*(?:par\s*)?j\w{2,3}r", t)
+    m = re.search(r"(\d)?\s*[ft]\w{2}s\s*[/l|i\s]*\s*(?:par\s*)?j\w{2,3}r", t)   # « tois » : f lu t
     if m:
         return f"{m.group(1) or '?'} fois/jour"
     m = re.search(r"x\s*(\d)\s*/\s*j", t) or re.search(r"(?<![\d/])(\d)\s*x?\s*/\s*j", t)   # x2/j, 2x/jour, 1/j
@@ -282,6 +333,12 @@ def parse_freq(t):
         return "le matin"
     if re.search(r"couch\w{1,3}", t) or re.search(r"so[iuf]r?\b", t):
         return "le soir"
+    if UN_PAR_JOUR_RE.search(t):
+        return "1 fois/jour"
+    m = REPAS_RE.search(t)                       # en dernier : un rythme chiffré (« 3 fois/jour après les repas ») passe avant
+    if m:
+        art = (m.group(2) or "").strip()
+        return " ".join(x for x in ("après" if m.group(1).startswith("apr") else m.group(1), "les" if art == "le" else art, "repas") if x)
     return None
 
 
@@ -326,6 +383,58 @@ def _apply_colist(e, text):
         e["note"] = "Plusieurs médicaments sur la même ligne : vérifiez chacun (même consigne recopiée)."
 
 
+FIN_DU_NOM = {"si", "pendant", "matin", "soir", "midi", "toutes", "chaque", "max", "avant", "apres", "par", "avec", "en", "au"}
+# Numéro de liste en début de ligne : « 2) Oméprazole 20 mg », « 1) Flagyl », « 2/ Oméprazole » (TrOCR lit souvent « ) » comme « / »).
+# Sans cela, le chiffre arrête la lecture du nom et la ligne entière devient le nom lu. « 2 bouffées » et « 1/j » ne sont pas touchés.
+LIST_MARK_RE = re.compile(r"^\s*[\(\[]?\d{1,2}\s*(?:\)|\]|/\s|\.\s)\s*")
+
+
+# « 2) Gaviscon 250 mg » souvent lu « 2j Gaviscon 250 mg » : sans correction, le numéro devient une durée de « 2 jours ». On ne corrige
+# que devant un mot suivi d'un dosage, ou un mot à majuscule qui n'est pas une consigne (« 7j Toutes les 8 h » reste une durée).
+LIST_J_RE = re.compile(
+    r"^(\W*\d{1,2})[jJ]\s+(?=[A-Za-zÀ-ÿ\-]{4,}\s+\d+(?:[.,]\d+)?\s*(?:m[g9q]|mcg|[µu]g|g\b|%)"
+    r"|(?!Tou[ts]|Matin|Soir|Midi|Pendant|Avant|Apr|Chaque|Puis|Appl)[A-ZÀ-Ý][a-zà-ÿ]{3,})")
+
+
+def strip_list_mark(line):
+    return LIST_MARK_RE.sub("", line, count=1)
+
+
+# Dosage écrit juste après le nom (« Gaviscon 250 m9 », « Flagyl 500 mq ») : preuve que la ligne nomme un médicament, même inconnu.
+_AVANT_DUREE_RE = re.compile(r"^\W*((?:[A-Za-zÀ-ÿ\d]{1,3}\W+){0,3}?)([A-Za-zÀ-ÿ]{5,8})\W+[\dIl/]{1,3}[\s_]*(?:jo|j\b|sem|mois)", re.I)
+
+
+def is_duration_line(line):
+    """Ligne de consigne : « pendant 7 jours », même mal lue (« bendant », « sindant », « endant », « Le 8h pendont ») : jamais un nom de
+    médicament, toujours la suite du précédent. Seuls des mots très courts peuvent la précéder : « Xyzal pendant 7 jours » n'en est pas une."""
+    r = REPAS_RE.search(line)                          # « U CD après chaque repas » (« 1 cp » mal lu) : même raisonnement
+    if r and all(len(w) <= 3 for w in re.findall(r"[^\W_]+", line[:r.start()])):
+        return True
+    m = _AVANT_DUREE_RE.match(line)
+    return bool(m) and fuzz.ratio(norm(m.group(2)), "pendant") >= 70
+
+
+FORCE_RE = re.compile(r"\d+(?:[.,]\d+)?\s*(?:m[g9q]|mcg|[µu]g|g|ml|%)(?![A-Za-zÀ-ÿ])", re.I)
+
+
+def unknown_name(line):
+    """Ligne qui nomme un médicament ABSENT de la base : « 2) Gaviscon 250 mg », « 1) Flagyl ». Renvoie (nom lu, dosage écrit ?) ou None.
+    Il faut une preuve : un dosage après le nom, ou un numéro de liste (alors confirmé seulement si une consigne suit, cf. extract_all)."""
+    if HEADER_RE.search(line) or ":" in line:
+        return None
+    nu = strip_list_mark(line).lstrip("-–—•*. ")
+    m = re.match(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'\-]{3,}(?:\s+[A-Za-zÀ-ÿ'\-]+){0,2}", nu)
+    if not m or norm(m.group().split()[0]) in STOP_LEAD | STOP_HINTS | CONSIGNES:
+        return None
+    force = bool(FORCE_RE.match(nu[m.end():].lstrip(" ,")))
+    if not force and not LIST_MARK_RE.match(line):
+        return None
+    return m.group().strip(), force
+
+
+CONSIGNES = {"appliquer", "prendre", "mettre", "instiller", "toutes", "chaque", "jusqu", "avant", "apres", "renouveler", "faire"}
+
+
 STOP_HINTS = {"voie", "orale", "sol", "buv", "comprime", "comprimes", "gelule", "gelules", "sirop", "ampoule", "poudre"}
 MARQUE_RE = re.compile(r"\(\s*([A-ZÉÈÀÇÂÊÎÔÛ][A-ZÉÈÀÇÂÊÎÔÛ'\-]{3,}(?:\s+[A-ZÉÈÀÇÂÊÎÔÛ][A-ZÉÈÀÇÂÊÎÔÛ'\-]{2,})*)")
 
@@ -348,8 +457,12 @@ def name_hints(line):
             if len(re.sub(r"[^A-Za-zÀ-ÿ]", "", sub)) >= 5 and sub.lower() not in [h.lower() for h in out]:
                 out.append(sub)
     # « – LACTIBIANE, 1 sachet… » / « Lactibiane 1 sachet… » : les premiers mots, avant la virgule, les deux-points ou le premier chiffre
-    lead = re.split(r"[,:;*()\[\]|{}\d]", line.lstrip("-–—•* ").strip(), 1)[0].strip()
+    lead = re.split(r"[,:;*()\[\]|{}\d]", strip_list_mark(line).lstrip("-–—•* ").strip(), 1)[0].strip()
     words = [w for w in lead.split() if re.sub(r"[^A-Za-zÀ-ÿ]", "", w)]
+    for i, w in enumerate(words):
+        if i >= 1 and norm(w) in FIN_DU_NOM:                           # « Toplexil si toux » : le nom s'arrête où la consigne commence
+            words = words[:i]
+            break
     if len(words) > 3:
         words = words[:1]                                              # pas de séparateur lisible : on garde le premier mot
     lead = " ".join(words)
@@ -378,10 +491,13 @@ def is_header(text):
 
 def extract_line(line):
     """Renvoie un dict (médicament, dose, fréquence, durée) ou None si la ligne n'est pas un médicament."""
+    line = LIST_J_RE.sub(r"\1) ", line)
     has_colon = ":" in line
     head, rest = line.split(":", 1) if has_colon else (line, line)
-    cand = head.lstrip("-•* ").strip()
+    cand = strip_list_mark(head).lstrip("-•* ").strip()
     m = match_drug(head if has_colon else line)
+    if m and m[1] < 100 and is_duration_line(line):
+        m = None                                        # « sindant 14 jours » ressemble à une marque : c'est « pendant »
 
     dose, freq, duree = parse_dose(rest), parse_freq(rest), parse_duree(rest)
     has_info = any([dose, freq, duree])
@@ -411,11 +527,21 @@ def extract_line(line):
             e["note"] = _dosage_note(name, lu)
         _apply_colist(e, line)          # « AMOXICILLINE 500 mg, CLAMOXYL 500 mg » : plusieurs noms même si la consigne est illisible
         return e
+    if not m and (u := unknown_name(line)):
+        # nom absent de la base, consigne sur la ligne suivante : sans cette entrée, la consigne prenait la place du nom
+        nom, force = u
+        return {**base, "nom_lu": nom, "hints": hints or [nom], "seul": True, "nom": None, "score": 0, "a_confirmer": True,
+                "inconnu": True, "force": force}
     return None
 
 
 def _missing(v):
     return v is None or str(v).startswith("?")
+
+
+def _complete_plafond(last, e):
+    """Ligne « (max 3/jour) » qui complète un « si douleur » déjà lu, même si tous les champs sont remplis."""
+    return bool((e.get("frequence") or "").startswith("max ") and (last.get("frequence") or "").startswith("si "))
 
 
 def extract_all(lines):
@@ -429,15 +555,20 @@ def extract_all(lines):
             continue
         can_merge = (
             e["nom"] is None
+            and not e.get("inconnu")
             and last is not None
-            and CONT_RE.match(line.lstrip("-•* "))
-            and any(_missing(last[f]) for f in FIELDS)
+            and (CONT_RE.match(line.lstrip("-•* ")) or is_duration_line(line))
+            and (any(_missing(last[f]) for f in FIELDS) or _complete_plafond(last, e))
         )
         if can_merge:
             # consigne sur la ligne d'après : on la rattache au médicament précédent
             for f in FIELDS:
                 if _missing(last[f]) and e[f] is not None:
                     last[f] = e[f]
+            fr = e.get("frequence")
+            if fr and fr.startswith("max ") and last.get("frequence", "") and last["frequence"].startswith("si ") \
+                    and "(max" not in last["frequence"]:
+                last["frequence"] = f"{last['frequence']} ({fr})"       # « 1 cp si douleur » + « (max 3/jour) »
             last["idx"].append(i)
         else:
             e["idx"] = [i]
@@ -446,7 +577,8 @@ def extract_all(lines):
             for name, score, ok in e.pop("coligne", []):   # même consigne, autre médicament : entrée séparée
                 out.append({**e, "idx": [i], "nom": name, "score": round(score, 1), "a_confirmer": True, "dosage_ok": ok,
                             "note": "Même ligne que le médicament précédent : vérifiez ce nom et le dosage."})
-    return out
+    # nom inconnu sans dosage écrit ni consigne à la suite (« 12. Rue Habib ») : rien ne prouve que c'est un médicament
+    return [e for e in out if not e.get("inconnu") or e["force"] or any(e[f] is not None for f in FIELDS)]
 
 
 def evaluate(labels, extracted_map):

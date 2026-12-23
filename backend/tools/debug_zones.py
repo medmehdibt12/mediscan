@@ -27,6 +27,8 @@ def main():
     img = cv2.imread(a.image)
     if img is None:
         sys.exit("Image illisible.")
+    from app.services import catalog
+    catalog.reload_matcher_from_db()    # même reconnaissance que l'application
     img, doc = scan_pipeline.prepare(img)
     img, steps = enhance.enhance(img)
     print("Document :", doc)
