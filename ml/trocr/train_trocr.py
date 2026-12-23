@@ -18,6 +18,7 @@ lignes réelles de validation SANS dégrader les lignes synthétiques :
   --augment      déforme légèrement les lignes dont la colonne `origin` vaut « reel » (ml/trocr/augmentation.py)
   --val-splits   un ou plusieurs jeux de validation. Avec plusieurs : le PREMIER sert à choisir le meilleur point, le
                  SECOND est une garde : un point dont le CER dépasse celui du modèle de départ de plus de --garde est écarté.
+  Tous les points de contrôle sont gardés ; le meilleur est choisi d'après le journal (selection.py), rechargé, re-mesuré.
   La colonne `repeat` du manifest (si présente) répète les lignes correspondantes à chaque époque.
 
 Statut : ce script n'a PAS été exécuté dans l'environnement de rédaction (ni torch, ni GPU). Lancez-le d'abord avec
@@ -35,6 +36,7 @@ from transformers import (Seq2SeqTrainer, Seq2SeqTrainingArguments, TrOCRProcess
                           default_data_collator, set_seed)
 
 from augmentation import augmenter
+from selection import choisir_point
 
 BASE = "microsoft/trocr-small-handwritten"
 MAX_LEN = 64
@@ -69,22 +71,6 @@ class Lines(torch.utils.data.Dataset):
         pv = self.proc(img, return_tensors="pt").pixel_values[0]
         ids = self.tk(r["text"], padding="max_length", max_length=MAX_LEN, truncation=True).input_ids
         return {"pixel_values": pv, "labels": torch.tensor([t if t != self.tk.pad_token_id else -100 for t in ids])}
-
-
-class SelectionTrainer(Seq2SeqTrainer):
-    """Ajoute `eval_selection` = CER du jeu principal (+1 si la garde est dépassée) : le meilleur point est donc le
-    meilleur sur l'écriture réelle PARMI ceux qui n'ont pas dégradé le jeu de garde."""
-    primaire = garde = None
-    ref_garde = 0.0
-    tolerance = 0.005
-
-    def evaluate(self, *args, **kwargs):
-        m = super().evaluate(*args, **kwargs)
-        if self.primaire and self.garde and f"eval_{self.primaire}_cer" in m and f"eval_{self.garde}_cer" in m:
-            depasse = m[f"eval_{self.garde}_cer"] > self.ref_garde + self.tolerance
-            m["eval_selection"] = m[f"eval_{self.primaire}_cer"] + (1.0 if depasse else 0.0)
-            m["eval_garde_respectee"] = 0.0 if depasse else 1.0
-        return m
 
 
 def main():
@@ -148,42 +134,57 @@ def main():
         return {"cer": jiwer.cer(ref, pred)}
 
     multi = len(vals) > 1
+    # Tous les points de contrôle sont gardés (poids seuls, ~250 Mo chacun) : le meilleur est choisi APRÈS l'entraînement
+    # par `selection.choisir_point` puis rechargé avec from_pretrained (voir selection.py : load_best_model_at_end
+    # recharge mal l'encodeur avec la version récente de transformers).
     args = Seq2SeqTrainingArguments(
         a.work, per_device_train_batch_size=a.batch, per_device_eval_batch_size=a.batch,
         predict_with_generate=True, generation_max_length=MAX_LEN, eval_strategy="steps",
         eval_steps=a.eval_steps if not a.smoke else 25, save_steps=a.eval_steps if not a.smoke else 25,
         logging_steps=50 if not a.smoke else 5,
         num_train_epochs=a.epochs, max_steps=50 if a.smoke else -1, learning_rate=a.lr, fp16=torch.cuda.is_available(),
-        load_best_model_at_end=True, metric_for_best_model="selection" if multi else "cer", greater_is_better=False,
-        save_total_limit=1, remove_unused_columns=False, dataloader_num_workers=2, report_to="none", seed=a.seed)
-    trainer = SelectionTrainer(model=model, args=args, train_dataset=train,
-                               eval_dataset=vals if multi else vals[noms_val[0]],
-                               compute_metrics=metrics, data_collator=default_data_collator)
+        load_best_model_at_end=False, save_total_limit=None, save_only_model=True,
+        remove_unused_columns=False, dataloader_num_workers=2, report_to="none", seed=a.seed)
+    trainer = Seq2SeqTrainer(model=model, args=args, train_dataset=train,
+                             eval_dataset=vals if multi else vals[noms_val[0]],
+                             compute_metrics=metrics, data_collator=default_data_collator)
 
-    # Mesure du modèle de DÉPART sur chaque jeu de val (sert de référence à la garde, et de recoupement avec les mesures locales).
+    # Mesure du modèle de DÉPART sur chaque jeu de val (référence de la garde, et recoupement avec les mesures locales).
     depart = {}
     if multi:
         for nom, ds in vals.items():
             depart[nom] = trainer.evaluate(eval_dataset=ds, metric_key_prefix=f"depart_{nom}")[f"depart_{nom}_cer"]
-        trainer.primaire, trainer.garde = noms_val[0], noms_val[1]
-        trainer.ref_garde, trainer.tolerance = depart[noms_val[1]], a.garde
         print("CER du modèle de départ :", depart)
 
     trainer.train()
-    model.save_pretrained(out)
-    processor.save_pretrained(out)
 
-    final = {}
+    # Meilleur point d'après le journal, rechargé proprement, puis RE-MESURÉ : le CER du modèle écrit doit reproduire
+    # celui du point de contrôle, sinon le modèle écrit n'est pas celui qu'on croit.
     if multi:
-        for nom, ds in vals.items():
-            final[nom] = trainer.evaluate(eval_dataset=ds, metric_key_prefix=f"final_{nom}")[f"final_{nom}_cer"]
-        print("CER du modèle retenu :", final)
-        garde_ok = trainer.state.best_metric is not None and trainer.state.best_metric < 1.0
-        if not garde_ok:
-            print("ATTENTION : aucun point de contrôle ne respecte la garde sur", noms_val[1],
-                  "-> ce modèle dégrade les lignes synthétiques ; ne pas l'utiliser sans comparaison complète.")
+        cle_p, cle_g = f"eval_{noms_val[0]}_cer", f"eval_{noms_val[1]}_cer"
+        meilleur, points = choisir_point(trainer.state.log_history, cle_p, cle_g, depart[noms_val[1]], a.garde)
     else:
-        garde_ok = None
+        meilleur, points = choisir_point(trainer.state.log_history, "eval_cer")
+    ckpt = Path(a.work) / f"checkpoint-{meilleur['step']}"
+    if not ckpt.exists():
+        raise SystemExit(f"Point de contrôle introuvable : {ckpt}")
+    print("Points évalués :", json.dumps(points, ensure_ascii=False))
+    print("Point retenu   :", meilleur)
+    best = VisionEncoderDecoderModel.from_pretrained(ckpt)
+    best.generation_config.max_length = MAX_LEN
+    best.save_pretrained(out)
+    processor.save_pretrained(out)
+    ev = Seq2SeqTrainer(model=best, args=args, data_collator=default_data_collator, compute_metrics=metrics)
+    final = {nom: ev.evaluate(eval_dataset=ds, metric_key_prefix="final")["final_cer"] for nom, ds in vals.items()}
+    print("CER du modèle retenu (rechargé) :", final)
+    coherent = abs(final[noms_val[0]] - meilleur["primaire"]) < 0.005
+    if not coherent:
+        print("ATTENTION : le modèle rechargé ne reproduit pas la mesure du point de contrôle",
+              f"({final[noms_val[0]]:.4f} contre {meilleur['primaire']:.4f}) : ne pas utiliser ce modèle, signalez-le.")
+    garde_ok = meilleur["garde_respectee"] if multi else None
+    if multi and not garde_ok:
+        print("ATTENTION : aucun point de contrôle ne respecte la garde sur", noms_val[1],
+              "-> ce modèle dégrade les lignes synthétiques ; ne pas l'utiliser sans comparaison complète.")
 
     # Ce que le notebook d'origine ne gardait pas.
     (out / "log_history.json").write_text(json.dumps(trainer.state.log_history, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -192,9 +193,10 @@ def main():
     cfg = {"base": BASE, "init": a.init, "init_weights_md5": file_md5(init_w) if init_w else None,
            "seed": a.seed, "epochs": a.epochs, "lr": a.lr, "batch": a.batch, "augment": a.augment,
            "val_splits": noms_val, "val_lines": {k: len(v) for k, v in vals.items()}, "garde": a.garde if multi else None,
-           "train_lines": len(train), "best_step": trainer.state.best_global_step, "best_metric": trainer.state.best_metric,
-           "best_cer": trainer.state.best_metric,  # nom historique de la clé
-           "cer_depart": depart or None, "cer_final": final or None, "garde_respectee": garde_ok,
+           "train_lines": len(train), "best_step": meilleur["step"], "best_metric": meilleur["selection"],
+           "best_cer": meilleur["primaire"],  # nom historique de la clé : CER du jeu principal au point retenu
+           "points": points, "recharge_coherent": coherent,
+           "cer_depart": depart or None, "cer_final": final, "garde_respectee": garde_ok,
            "manifest_md5": file_md5(data / "manifest.csv"), "weights_md5": file_md5(weights) if weights else None,
            "smoke": a.smoke}
     (out / "train_config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")

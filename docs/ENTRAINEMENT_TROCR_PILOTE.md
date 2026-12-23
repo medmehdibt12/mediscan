@@ -61,7 +61,9 @@ adaptez les chemins ci-dessous.
 !pip install -q transformers jiwer accelerate
 !cd /content/w && python train_trocr.py --data melange_trocr_v1 --init trocr_mediscan_20261222 --out /content/smoke --work /content/smoke_work --lr 2e-5 --augment --val-splits val_reel,val_synth --smoke
 ```
-Attendu : la ligne `CER du modèle de départ` avec deux valeurs (voir E), puis `Journal` et `Config`. En cas d'erreur, copiez-la-moi telle quelle.
+Attendu : `CER du modèle de départ` (deux valeurs, voir E), `Points évalués`, `Point retenu`, `CER du modèle retenu (rechargé)`, puis `Journal` et `Config`.
+Il ne doit PAS y avoir de message `ATTENTION : le modèle rechargé ne reproduit pas la mesure`. Les points de contrôle (≈ 250 Mo chacun) sont tous conservés dans `--work` pendant l'entraînement : le meilleur est choisi d'après le journal (`ml/trocr/selection.py`), rechargé, puis re-mesuré. En cas d'erreur, copiez-la-moi telle quelle.
+*Historique : le premier essai du 23/12 a montré que `load_best_model_at_end` de transformers (version récente de Colab) recharge mal l'encodeur (clés « manquantes/inattendues ») ; cette méthode l'a remplacé.*
 4. **Seulement après un essai réussi**, l'entraînement réel (10 à 20 minutes sur T4) :
 ```python
 !cd /content/w && python train_trocr.py --data melange_trocr_v1 --init trocr_mediscan_20261222 --out /content/trocr_candidat_20261223 --work /content/trocr_out --lr 2e-5 --epochs 5 --augment --val-splits val_reel,val_synth --eval-steps 100
@@ -76,10 +78,12 @@ Téléchargez `trocr_candidat_20261223` depuis Drive vers `C:\Users\hp\candidats
 Ouvrez `train_config.json` : `garde_respectee` doit valoir `true`, `smoke` doit valoir `false`.
 
 ## E. Lire le premier signal, sans conclure
+- Essai du 23/12 (`--smoke`, 50 pas, sans valeur de mesure) : `cer_depart` Colab de la série C = 0,6039 contre 0,604 mesuré en local : **les deux environnements concordent**.
 - `cer_depart` doit être proche de vos mesures locales du modèle de départ (CER lâche série C ≈ 0,59 ; Colab utilise fp16 et
   un autre calcul de CER : un écart de quelques centièmes est normal, un grand écart ne l'est pas, dans ce cas on enquête avant tout).
 - `cer_final` : `val_reel` doit baisser nettement ; `val_synth` ne doit pas dépasser `cer_depart` de plus de 0,005.
 Ce n'est pas le verdict : le verdict vient de l'étape F.
+- **Limites de ces deux chiffres.** `val_reel` (série C) reprend les mêmes tournures de phrase que A et B : une partie de la baisse peut venir de l'apprentissage du gabarit des feuilles et non de l'écriture seule. `val_synth` est très facile (CER de départ 0,005 contre 0,037 sur le test de `dataset_v2`) : c'est une alarme précoce, pas une garantie. Les vraies portes sont celles de F (ordonnances réelles, `dataset_v2` test et test_unseen).
 
 ## F. Sur votre PC : toutes les mesures du candidat, puis le verdict
 Même `--images` et même `--truth` que pour vos mesures de départ (reprenez ces deux commandes dans l'historique PowerShell),
