@@ -10,6 +10,8 @@ import re
 import threading
 import unicodedata
 
+from ..ai.chatbot import langues, regles_arabe_darija, safety_guardrails
+
 log = logging.getLogger("mediscan.ml")
 _LOCK = threading.Lock()
 _STATE: dict = {}
@@ -81,6 +83,12 @@ def classify(text: str) -> dict:
     t = _fold(text)
     if EMERGENCY_RULES.search(t):
         return {"intent": "medical_advice_request", "confidence": 1.0, "engine": "safety_rule", "emergency": True, "alternatives": []}
+    # mêmes garde-fous que l'assistant : urgences dans les trois langues, conseils médicaux en arabe et en darija
+    if (cat := safety_guardrails.categorize(text)) in safety_guardrails.PRIORITAIRES:
+        return {"intent": "medical_advice_request", "confidence": 1.0, "engine": "safety_rule", "emergency": True, "alternatives": [], "category": cat}
+    cat = regles_arabe_darija.categorie(langues.normaliser(text))
+    if cat and cat != "effet_indesirable":
+        return {"intent": "medical_advice_request", "confidence": 1.0, "engine": "safety_rule", "emergency": False, "alternatives": [], "category": cat}
     if ADVICE_RULES.search(t):
         return {"intent": "medical_advice_request", "confidence": 1.0, "engine": "safety_rule", "emergency": False, "alternatives": []}
     s = _load()

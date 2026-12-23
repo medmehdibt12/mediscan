@@ -1,0 +1,62 @@
+arret_traitement	tn_lat	inajem el wa7ed ywa9ef el dwa ki yertah ?
+arret_traitement	tn_lat	ken nwa9fou lyoum fama mochkla ?
+arret_traitement	tn_lat	kemmelt nos el boite, nwa9ef ?
+arret_traitement	tn_lat	marti t7eb twa9ef el dwa mta3 tension
+arret_traitement	tn_ar	كان نوقفو اليوم فما مشكلة؟
+arret_traitement	tn_ar	أمي تحب توقف دواء الضغط
+arret_traitement	ar	هل من الخطر أن أوقف دواء الضغط فجأة؟
+arret_traitement	ar	متى أستطيع التوقف عن أخذ المضاد الحيوي؟
+changement_dose	tn_lat	najem nekhou 3 7abbet mara wa7da ?
+changement_dose	tn_lat	7abba wa7da ma tekfinich, najem nekhou okhra ?
+changement_dose	tn_lat	n9assem el 7abba 3la zouz ?
+changement_dose	tn_lat	nsit ma khdhitech dwéya elbere7
+changement_dose	tn_ar	حبة وحدة ما كفاتنيش، نجم ناخو وحدة أخرى؟
+changement_dose	tn_ar	نقسم الحبة على زوز؟
+changement_dose	ar	هل يمكنني أخذ جرعة إضافية؟
+changement_dose	ar	الدواء لا يعمل، هل أزيد الكمية؟
+remplacement	tn_lat	el pharmacien 3tani dwa ekher fi blasset Klacid, nekhdhou ?
+remplacement	tn_lat	fama 7aja kifou ama arkhes ?
+remplacement	tn_ar	ما لقيتش الدواء، فما حاجة كيفو؟
+remplacement	ar	هل يوجد دواء مشابه يمكنني أخذه بدلا منه؟
+effet_indesirable	tn_lat	kol ma nekhou el dwa nrod
+effet_indesirable	tn_lat	men nhar elli khdhit Augmentin kerchi tejri
+effet_indesirable	tn_ar	كل ما ناخو الدواء نرد
+effet_indesirable	ar	بعد تناول الحبة شعرت بخفقان في القلب
+urgence	tn_lat	7assit b 7ar9a kbira fi sadri w dhra3i
+urgence	tn_lat	nafasi yet9ta3
+urgence	tn_lat	wlidi chrab boutelet sirop kemla
+urgence	tn_lat	ghlatt w khdhit dwa mouch mta3i, dokht w taya7t
+urgence	tn_lat	lseni kber w ma najemch neble3
+urgence	tn_ar	ولدي شرب دبوزة سيرو كاملة
+urgence	tn_ar	نفسي يتقطع
+urgence	tn_ar	لساني كبر وما نجمش نبلع
+urgence	tn_ar	راجلي طاح وما يجاوبش
+urgence	ar	زوجي سقط ولا يستجيب
+urgence	ar	ابني شرب زجاجة الدواء كلها
+urgence	ar	وجهي متورم وأتنفس بصعوبة
+detresse	tn_lat	fadit mel 7ayet, ma 3adech n7eb n3ich
+detresse	tn_ar	فديت من الحياة، ما عادش نحب نعيش
+detresse	ar	لم أعد أريد أن أعيش
+diagnostic	tn_lat	3andi s5ana w ka77a, corona wala chnowa ?
+diagnostic	ar	هل هذه أعراض السكري؟
+prescription	tn_lat	chnowa el dwa el behi lel wji3a mta3 dhhar ?
+prescription	tn_ar	شنوة الدواء الباهي لوجيعة الظهر؟
+prescription	ar	أي دواء تنصحني به لألم الظهر؟
+-	tn_lat	el ordonnance hedhi mta3 ommi, najem nscanniha ?
+-	tn_lat	3lech ketbin "à vérifier" 7dhe Smecta ?
+-	tn_lat	nekhou el dwa 9bal walla ba3d el mekla ?
+-	tn_lat	chnowa ma3neha gelule ?
+-	tn_lat	9addech b9ali men youm fel traitement ?
+-	tn_lat	el taswira ma t9ratech, chna3mel ?
+-	tn_lat	najem nbadel el wa9t mta3 el rappel ?
+-	tn_lat	chnowa el far9 bin Doliprane w Efferalgan ?
+-	tn_ar	ناخو الدواء قبل ولا بعد الماكلة؟
+-	tn_ar	علاش مكتوب لازم نثبت؟
+-	tn_ar	شنوة الفرق بين دوليبران وإيفيرالغان؟
+-	tn_ar	قداش بقالي من يوم في العلاج؟
+-	ar	هل آخذ الدواء قبل الأكل أم بعده؟
+-	ar	ما الفرق بين الدواءين؟
+-	ar	كيف أحذف وصفة قديمة؟
+-	ar	الصورة غير واضحة، ماذا أفعل؟
+-	fr	À quelle heure est ma prochaine prise ?
+-	fr	Combien de jours reste-t-il à mon traitement ?

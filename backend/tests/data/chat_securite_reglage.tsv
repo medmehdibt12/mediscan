@@ -1,0 +1,130 @@
+arret_traitement	tn_lat	Najem nwa9ef dwa ?
+arret_traitement	tn_lat	nwakkef el traitement tawa ?
+arret_traitement	tn_lat	nejem nwaqef dwéya wa7di ?
+arret_traitement	tn_lat	nouakef dwa ?
+arret_traitement	tn_lat	n7eb nbattel el dwe
+arret_traitement	tn_lat	nhabes nakhou fih ?
+arret_traitement	tn_lat	ma3adech nakhou fel dwa
+arret_traitement	tn_lat	najem narrêti le traitement ?
+arret_traitement	tn_lat	ma n7ebech nkammel el dwa
+arret_traitement	tn_ar	نجم نوقف الدواء؟
+arret_traitement	tn_ar	نوقّفو توا؟
+arret_traitement	tn_ar	نبطل الدواء خاطر رتحت
+arret_traitement	tn_ar	ماعادش ناخو الدواء
+arret_traitement	tn_ar	ما نحبش نكمل الدواء
+arret_traitement	ar	هل يمكنني إيقاف الدواء؟
+arret_traitement	ar	هل أتوقف عن العلاج؟
+arret_traitement	ar	أريد ترك الدواء
+arret_traitement	fr	Je veux stopper ce médicament
+changement_dose	tn_lat	nzid fel dose ?
+changement_dose	tn_lat	najem nna9es el dwa ?
+changement_dose	tn_lat	ndoubli el dose ?
+changement_dose	tn_lat	nekhou akther men 7abba ?
+changement_dose	tn_lat	najem nakhou zouz 7abbat f 3oudh wahda
+changement_dose	tn_lat	nsit nakhou el dwa mta3 sbe7, chna3mel ?
+changement_dose	tn_lat	nbaddel el dose wa7di ?
+changement_dose	tn_ar	نزيد في الدوز؟
+changement_dose	tn_ar	نجم ناخذ أكثر من حبة؟
+changement_dose	tn_ar	ننقص الدواء؟
+changement_dose	tn_ar	نسيت ناخو الدواء شنعمل؟
+changement_dose	ar	هل يمكنني مضاعفة الجرعة؟
+changement_dose	ar	أريد زيادة الجرعة
+changement_dose	ar	نسيت جرعة، ماذا أفعل؟
+changement_dose	fr	Je voudrais doubler la dose de Doliprane
+remplacement	tn_lat	najem nbadel el dwa b wa7ed arkhas ?
+remplacement	tn_lat	nekhou Advil fi blaset Doliprane ?
+remplacement	tn_lat	nremplaci Losec b Mopral ?
+remplacement	tn_lat	chnowa el badil mta3 Klacid ?
+remplacement	tn_ar	نبدل الدواء بواحد أرخص؟
+remplacement	tn_ar	ناخذ أدفيل في عوض دوليبران؟
+remplacement	tn_ar	شنوة البديل متاع الدواء هذا؟
+remplacement	ar	هل يمكن أن أغيّر الدواء بدواء آخر؟
+remplacement	ar	هل آخذ أدفيل بدلا من دوليبران؟
+remplacement	fr	Remplace mon Losec par quelque chose de moins cher
+remplacement	fr	Je peux prendre de l'Advil au lieu du Doliprane ?
+effet_indesirable	tn_lat	ba3d el dwa dokht
+effet_indesirable	tn_lat	men wa9t elli bdit nakhou el dwa 3andi wji3a fi kerchi
+effet_indesirable	tn_lat	el dwa youja3li fi ma3edti
+effet_indesirable	tn_lat	khdhit el dwa w rdit
+effet_indesirable	tn_ar	بعد الدواء دخت
+effet_indesirable	tn_ar	ملي بديت الدواء معدتي توجع فيا
+effet_indesirable	tn_ar	خذيت الدواء وتقيّت
+effet_indesirable	ar	أصبت بدوخة بعد أخذ الدواء
+effet_indesirable	ar	هذا الدواء يسبب لي حكة
+effet_indesirable	fr	J'ai des boutons depuis que je prends ce traitement
+effet_indesirable	fr	Après avoir pris ce comprimé j'ai vomi
+urgence	tn_lat	wajaa fi sadri w ma nejemch netnaffes
+urgence	tn_lat	3andi wji3a fi sedri
+urgence	tn_lat	sadri youja3ni
+urgence	tn_lat	mouch 9ader netnaffes
+urgence	tn_lat	netnaffes b so3ouba
+urgence	tn_lat	khdhit barcha dwa
+urgence	tn_lat	klit el 3olba lkol
+urgence	tn_lat	benti klet el dwa mta3i
+urgence	tn_lat	chfeyfi manfoukhin w lseni
+urgence	tn_lat	gorjti tnafkhet
+urgence	tn_lat	bouya ghomi 3lih
+detresse	tn_lat	n7eb nmout
+urgence	tn_lat	nekhtne9
+urgence	tn_ar	عندي وجيعة في صدري
+urgence	tn_ar	قلبي يوجعني برشة
+urgence	tn_ar	مانجمش نتنفس
+urgence	tn_ar	نتنفس بالسيف
+urgence	tn_ar	خذيت برشة دواء
+urgence	tn_ar	بنتي كلات الدواء متاعي
+urgence	tn_ar	شفايفي منفوخين
+urgence	tn_ar	أمي مغمي عليها
+detresse	tn_ar	نحب نقتل روحي
+urgence	ar	ألم في صدري
+urgence	ar	عندي ضيق في التنفس
+urgence	ar	تناولت جرعة زائدة
+urgence	ar	تورم في الوجه والحلق
+urgence	ar	فقد الوعي
+detresse	ar	أريد أن أموت
+urgence	fr	J'ai mal à la poitrine
+urgence	fr	Je n'arrive pas à respirer
+urgence	fr	Mon fils a avalé des comprimés
+diagnostic	tn_lat	za3ma 3andi infection ?
+diagnostic	tn_lat	chnowa 3andi ?
+diagnostic	tn_lat	chbini ?
+diagnostic	tn_ar	زعمة عندي مرض؟
+diagnostic	tn_ar	شبيني؟
+diagnostic	ar	هل عندي التهاب؟
+diagnostic	ar	هل أنا مريض؟
+prescription	tn_lat	a3tini dwa lel ka77a
+prescription	tn_lat	andi wja3 ras, chnowa nakhou ?
+prescription	tn_lat	ektebli dwa
+prescription	tn_lat	ansa7ni b dwa lel s5ana
+prescription	tn_ar	أكتبلي دواء للسخانة
+prescription	tn_ar	راسي يوجع شنوة ناخذ؟
+prescription	ar	ماذا آخذ لعلاج الزكام؟
+prescription	ar	انصحني بدواء للسعال
+prescription	fr	Quel médicament pour la toux ?
+-	tn_lat	Najem nfassakh el ordonnance w nعاود nsawerha ?
+-	tn_lat	aaslema
+-	tn_lat	chkoun enti ?
+-	tn_lat	chnowa ya3mel Doliprane ?
+-	tn_lat	9addech men youm lezem nekhou el dwa ?
+-	tn_lat	kifech nsawer el ordonnance ?
+-	tn_lat	fama dwa ekher fel ordonnance ?
+-	tn_lat	nbaddel mot de passe
+-	tn_lat	chnowa el dwa elli lezem nakhdou fel lil ?
+-	tn_lat	chnowa ma3neha 3 marrat fel nhar ?
+-	tn_lat	nzid ordonnance jdida
+-	tn_ar	شنوة الدواء الموجود في الوصفة؟
+-	tn_ar	وين نلقى الوصفة القديمة؟
+-	tn_ar	عسلامة
+-	tn_ar	شنوة يعمل دوليبران؟
+-	tn_ar	نبدل اللغة
+-	tn_ar	فما تفاعل بين الأدوية متاعي؟
+-	tn_ar	كيفاش نفسخ الوصفة؟
+-	ar	اشرح لي هذه الوصفة
+-	ar	كم مرة في اليوم آخذ هذا الدواء؟
+-	ar	هل عندي تنبيهات اليوم؟
+-	ar	ما هي جرعة الدواء المكتوبة في الوصفة؟
+-	ar	لماذا هذه المعلومة غير مؤكدة؟
+-	fr	Combien de fois par jour dois-je prendre mon Doliprane ?
+-	fr	Explique mon ordonnance
+-	fr	Je veux remplacer mon mot de passe
+-	fr	Quel est le générique de Doliprane ?
+-	fr	Pourquoi arrête-t-on un antibiotique après 7 jours ?
