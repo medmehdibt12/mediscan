@@ -13,6 +13,7 @@ import { compressImage } from "../lib/compress";
 import { handoff, checkFile } from "../lib/handoff";
 import { blockers, canConfirm, effectiveName, FIELD_KEYS, summarize } from "../lib/scanValidation";
 import { useConfirmer } from "../lib/confirmer";
+import { photoDeLApplication } from "../lib/mobile";
 import { useToast } from "../lib/toast";
 import type { Scan, ScanItem } from "../lib/types";
 
@@ -70,6 +71,13 @@ export default function Scanner() {
   }, [toast, setParams]);
 
   useEffect(() => { const f = handoff.take(); if (f) void start(f); }, [start]);
+  // application Android : photo prise pendant que le téléphone avait fermé MediScan
+  const photoRendue = params.get("photo") === "1";
+  useEffect(() => {
+    if (!photoRendue) return;
+    setParams({}, { replace: true });
+    void photoDeLApplication().then((f) => { if (f) void start(f); else setError("La photo n’a pas pu être récupérée. Reprenez-la."); });
+  }, [photoRendue, setParams, start]);
   useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
   const over = useWindowDrop((f) => { if (phase === "idle") void start(f); else toast("Terminez ou annulez l’analyse en cours avant d’en déposer une autre.", "info"); }, phase !== "analyzing");
 

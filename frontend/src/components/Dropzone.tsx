@@ -58,8 +58,9 @@ export function Dropzone({ onFile, onError, compact = false, busy = false }: { o
         <span className="muted small"><span className="a-souris">ou cliquez pour choisir un fichier · vous pouvez aussi coller une image (Ctrl+V)</span><span className="au-doigt">Touchez ici pour prendre une image de votre téléphone</span></span>
         <span className="faint small"><FileText size={13} /> JPG, PNG ou PDF · 8 Mo maximum · l’image n’est jamais enregistrée</span>
       </div>
-      <input ref={input} type="file" accept="image/png,image/jpeg,application/pdf" hidden onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
-      <input id="camera-input" type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
+      {/* stopPropagation : sinon le clic remonte à la zone, qui ouvrirait le choix de fichiers à la place de l’appareil photo */}
+      <input ref={input} onClick={(e) => e.stopPropagation()} type="file" accept="image/png,image/jpeg,application/pdf" hidden onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
+      <input id="camera-input" onClick={(e) => e.stopPropagation()} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
     </div>
   );
 }

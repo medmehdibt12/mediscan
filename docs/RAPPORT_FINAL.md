@@ -40,7 +40,7 @@ fenêtres du navigateur remplacées, pages à l'envers, essais de connexion cons
 - Les contenus de santé viennent de sources citées (ameli.fr, ANSM). **Aucun professionnel de santé ne les a validés.**
 - Le modèle de langage local ne fait que reformuler, en 7 à 8 secondes sur le PC d'essai. Pour comprendre des questions, il inventait trop : cette fonction est désactivée (`LLM_LOCAL.md`).
 - Un refus d'inscription laisse deviner qu'une adresse est déjà utilisée (pas d'e-mail de confirmation).
-- Pas d'application mobile native : le site s'adapte au téléphone.
+- Application Android légère (`MOBILE.md`) : elle affiche le MediScan du PC, qui doit rester allumé sur le même réseau.
 
 ## Lancer et tester (Windows, PowerShell)
 

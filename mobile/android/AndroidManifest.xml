@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tn.mediscan.app" android:versionCode="2" android:versionName="1.1">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+    <!-- Une seule autorisation. L'appareil photo du téléphone est ouvert par une demande au système : l'application n'y accède pas elle-même. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- allowBackup=false : la session n'est jamais copiée dans le cloud. Trafic en clair : limité aux adresses privées par Adresse.java. -->
+    <application android:label="MediScan" android:icon="@mipmap/ic_launcher" android:theme="@style/MediScan" android:allowBackup="false"
+        android:fullBackupContent="false" android:usesCleartextTraffic="true" android:supportsRtl="true">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|layoutDirection|fontScale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <provider android:name=".PhotoProvider" android:authorities="tn.mediscan.app.photos" android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>

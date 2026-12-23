@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nuit">#0B1F3A</color>
+    <style name="MediScan" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/nuit</item>
+        <item name="android:statusBarColor">@color/nuit</item>
+        <item name="android:navigationBarColor">@color/nuit</item>
+        <item name="android:colorAccent">#3FD0C6</item>
+    </style>
+</resources>

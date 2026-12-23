@@ -14,7 +14,7 @@ Scanner d'ordonnances (OCR TrOCR + EasyOCR), vérification par l'utilisateur, s�
 | Démo web mono-page `/app/` | ✅ (ancienne, sans compte) |
 | Application web React/TypeScript `/web/` | ✅ — `docs/FRONTEND.md` |
 | Modèle de langage local (facultatif, désactivé par défaut) | ✅ reformule les réponses générales, avec contrôle — `docs/LLM_LOCAL.md` |
-| Application mobile Flutter | ⏳ à faire |
+| Application Android (se connecte au PC par le Wi-Fi) et iPhone par le navigateur | ✅ à essayer sur chaque téléphone — `docs/MOBILE.md` |
 | VLM, LayoutLM, détection de pilules | ⏳ non commencé, pour de bonnes raisons — `docs/ROADMAP.md` |
 
 Bilan : `docs/RAPPORT_FINAL.md` · Audit initial : `docs/AUDIT.md` · Résultats OCR réels : `docs/EVALUATION.md`.

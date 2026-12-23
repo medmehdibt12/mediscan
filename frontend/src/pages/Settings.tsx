@@ -5,6 +5,7 @@ import { DownloadButton } from "../components/DownloadButton";
 import { api, token } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useConfirmer } from "../lib/confirmer";
+import { dansAppAndroid } from "../lib/mobile";
 import { useToast } from "../lib/toast";
 
 export default function SettingsPage() {
@@ -26,6 +27,7 @@ export default function SettingsPage() {
     } catch (x) { toast(x instanceof Error ? x.message : "Erreur", "err"); } finally { setBusy(false); }
   }
   async function exportData(): Promise<boolean> {
+    if (dansAppAndroid()) { toast("L’export se fait depuis le site, sur votre PC.", "info"); return false; }
     try {
       const res = await fetch("/auth/me/export", { headers: { Authorization: `Bearer ${token.get() ?? ""}` } });
       if (!res.ok) throw new Error("Export impossible.");
@@ -56,6 +58,13 @@ export default function SettingsPage() {
         </div>
         <button className="btn primary" disabled={busy}>{busy ? <span className="spinner" /> : "Enregistrer"}</button>
       </form>
+      {dansAppAndroid() && (
+        <section className="glass card">
+          <h3>Application Android</h3>
+          <p className="small muted">Si l’adresse de votre PC a changé, indiquez la nouvelle.</p>
+          <a className="btn" href="mediscan://serveur">Changer l’adresse du PC</a>
+        </section>
+      )}
       <section className="glass card">
         <h3>Vos données</h3>
         <p className="small muted">Exportez tout ce que MediScan conserve à votre sujet, ou supprimez définitivement votre compte.</p>
