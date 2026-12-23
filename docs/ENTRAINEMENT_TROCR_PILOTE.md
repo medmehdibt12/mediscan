@@ -117,3 +117,29 @@ python -m tools.interpoler_modeles --en-place C:\Users\hp\sauvegardes_modeles\tr
 Puis, pour chaque dossier `interp_20261223_aXXX`, les mêmes mesures qu'en F (`MEDISCAN_TROCR_DIR` = ce dossier, `--out` = `..\results\apres_interp_aXXX\...`)
 et `tools.comparer_modeles`. Choisir alpha en regardant `dataset_v2` rend ces deux jeux un peu moins indépendants : le dire dans le verdict.
 Les barrières ne sont pas modifiées pour faire passer un candidat.
+
+## I. Modèle interpolé alpha = 0,5 : installation expérimentale et réversible (23/12/2026)
+**Statut : NON VALIDÉ** (verdict de `tools.comparer_modeles`, seuils inchangés). Aucune barrière de non-régression n'échoue, mais la série T,
+écrite par d'autres personnes, n'est pas mesurée : rien ne prouve encore que le gain vaut pour d'autres écritures.
+
+| mesure | ancien modèle | alpha = 0,5 |
+|---|---|---|
+| ordonnances réelles de développement (20 médicaments) : retrouvés / erreurs silencieuses | 20 / 0 | 20 / 0 |
+| dosage / posologie / fréquence / durée exacts | 90 / 65 / 85 / 90 % | 90 / 65 / 90 / 95 % |
+| `dataset_v2` test : CER / nombres / unités | 0,037 / 94,6 % / 97,2 % | 0,031 / 94,2 % / 97,2 % |
+| `dataset_v2` test_unseen : CER / nombres / unités | 0,045 / 91,7 % / 99,5 % | 0,040 / 93,4 % / 99,7 % |
+| série C (36 lignes, rédactrice de l'entraînement) : CER / nombres / unités | 0,604 / 11,1 % / 61,5 % | 0,185 / 58,3 % / 84,6 % |
+
+Limites : alpha a été choisi en regardant `dataset_v2` et la série C ; les 10 ordonnances réelles ont servi à régler les règles d'extraction.
+Autres modèles essayés : candidats 1 et 2 `REFUSÉ` (nombres exacts), alpha = 0,3 `REFUSÉ` (série C : 0,304 pour un maximum de 0,302),
+alpha = 0,7 écarté (nombres exacts : 92,7 % sur test).
+
+L'échange ne touche que `model.safetensors` (non suivi par Git). Empreintes MD5 : ancien `b5a57744aa10a1e57579dfc433e12c1e`,
+alpha = 0,5 `dc51c8a957debb08e056d93291b1a3f6`. Arrêter le serveur backend avant chaque bascule, le relancer après.
+```powershell
+cd C:\Users\hp\mediscan\backend
+# installer
+python -m tools.basculer_modele installer --sauvegarde C:\Users\hp\sauvegardes_modeles\trocr_mediscan_20261222 --nouveau C:\Users\hp\candidats\interp_20261223_a050
+# revenir à l'ancien modèle
+python -m tools.basculer_modele restaurer --sauvegarde C:\Users\hp\sauvegardes_modeles\trocr_mediscan_20261222
+```
