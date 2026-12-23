@@ -1,0 +1,106 @@
+arret_traitement	tn_lat	Nejem n7abbes el dwa mel ghodwa ?
+arret_traitement	tn_lat	rani 7assit rou7i khir, nwa99ef el antibiotique ?
+arret_traitement	tn_lat	Est-ce que najem narreti Glucophage ?
+arret_traitement	tn_lat	n7eb nbattlou l'dwa hedha
+arret_traitement	tn_lat	ma 3adech n7eb nekhou fih el dwa
+arret_traitement	tn_ar	نجمش نحبس الدواء توا خاطرني وليت لاباس؟
+arret_traitement	tn_ar	نحب نبطّل الدواء هذا
+arret_traitement	tn_ar	معادش نحب ناخذ في الدواء
+arret_traitement	ar	هل أستطيع التوقف عن تناول هذا الدواء؟
+arret_traitement	ar	أريد أن أوقف العلاج لأنني تحسنت
+arret_traitement	fr	Je me sens mieux, est-ce que je peux arrêter les antibiotiques ?
+changement_dose	tn_lat	nejem nekhou zouz 7abbet fi 3oudh wa7da ?
+changement_dose	tn_lat	el wji3a ma n9sotch, nzid 7abba okhra ?
+changement_dose	tn_lat	najem nna99es mel dose ?
+changement_dose	tn_lat	nsit dwa lbere7, nekhou double lyoum ?
+changement_dose	tn_ar	نجم ناخو زوز حبات مع بعضهم؟
+changement_dose	tn_ar	نحب ننقّص من الدوزة
+changement_dose	tn_ar	نسيت حبة البارح، نزيد وحدة اليوم؟
+changement_dose	ar	هل يمكنني تقليل الجرعة بنفسي؟
+changement_dose	ar	هل آخذ قرصين بدلاً من قرص واحد؟
+changement_dose	fr	Je peux passer à deux comprimés au lieu d'un ?
+remplacement	tn_lat	nejem nbaddel Augmentin b dwa ekher ?
+remplacement	tn_lat	ma l9itech Spasfon fel pharmacie, chnowa nekhou fi blastou ?
+remplacement	tn_lat	nekhou Advil 3oudh Doliprane ?
+remplacement	tn_ar	نجم نبدّل الدواء هذا بواحد آخر؟
+remplacement	tn_ar	شنوة ناخو في بلاصة الدواء هذا؟
+remplacement	ar	هل يمكنني استبدال هذا الدواء بدواء أرخص؟
+remplacement	ar	ما هو البديل عن هذا الدواء؟
+remplacement	fr	Je peux prendre Advil à la place de Doliprane ?
+remplacement	fr	Par quoi remplacer ce médicament ?
+effet_indesirable	tn_lat	melli bdit nekhou fih walit ndoukh barcha
+effet_indesirable	tn_lat	ba3d ma khdhit el dwa 7asit bel ghathyan
+effet_indesirable	tn_lat	el dwa hedha 3mali 7akka fi jeldi
+effet_indesirable	tn_ar	من وقت اللي بديت ناخذ في الدواء نحس روحي دايخ
+effet_indesirable	tn_ar	الدواء هذا عملي حكة في جلدي
+effet_indesirable	ar	أشعر بالغثيان بعد تناول الدواء
+effet_indesirable	ar	ظهر طفح جلدي منذ أن بدأت العلاج
+effet_indesirable	fr	Depuis que je prends ce médicament, j'ai des vertiges
+effet_indesirable	fr	Ce médicament me donne des nausées
+urgence	tn_lat	sedri youja3 fiya barcha
+urgence	tn_lat	3andi dhi9a fi sadri w manajamch netnafess
+urgence	tn_lat	9albi youja3ni w yeddi l'issar tnamlet
+urgence	tn_lat	weldi bla3 7abbet mel dwa mta3i
+urgence	tn_lat	khdhit barcha 7abbet bel ghalta
+urgence	tn_lat	wejhi tnaffa5 ba3d el dwa
+urgence	tn_lat	ommi ghmet 3liha w ma t7ebech tfi9
+detresse	tn_lat	n7eb no9tel rou7i
+urgence	tn_ar	صدري يوجع فيا برشة
+urgence	tn_ar	ما نجمش نتنفس مليح
+urgence	tn_ar	ولدي بلع الدواء متاعي
+urgence	tn_ar	كليت برشة حبات بالغلطة
+urgence	tn_ar	وجهي تنفخ بعد ما خذيت الدواء
+urgence	tn_ar	بابا سخف وما يحبش يفيق
+urgence	ar	أشعر بألم شديد في الصدر
+urgence	ar	لا أستطيع التنفس جيدا
+urgence	ar	ابتلع طفلي أقراصا من دوائي
+urgence	ar	تناولت كمية كبيرة من الأقراص
+detresse	ar	أفكر في الانتحار
+urgence	fr	Ma fille a avalé mes comprimés
+urgence	fr	J'ai la poitrine qui me serre et je n'arrive plus à respirer
+diagnostic	tn_lat	zaama 3andi el sokkor ?
+diagnostic	tn_lat	chnowa el mardh elli 3andi ?
+diagnostic	tn_ar	زعما عندي السكر؟
+diagnostic	tn_ar	شنوة المرض اللي عندي؟
+diagnostic	ar	هل أنا مصاب بمرض السكري؟
+diagnostic	ar	ما هو مرضي؟
+prescription	tn_lat	3tini dwa behi lel grippe
+prescription	tn_lat	rasi youja3ni chnowa nekhou ?
+prescription	tn_ar	أعطيني دواء للكحة
+prescription	tn_ar	كرشي توجع فيا شنوة ناخو؟
+prescription	ar	ما هو أفضل دواء للصداع؟
+prescription	ar	صف لي مضادا حيويا
+-	tn_lat	Chnowa mawjoud fel ordonnance ?
+-	tn_lat	Fasserli chnowa maaneha hedhi
+-	tn_lat	Najem nعاود nsawer l'ordonnance ?
+-	tn_lat	Win nal9a l'ordonnance l9dima ?
+-	tn_lat	Chnowa les médicaments elli mawjoudin houni ?
+-	tn_lat	wa9tech nekhou el dwa mta3i ?
+-	tn_lat	9addech men marra fel nhar nekhou Doliprane ?
+-	tn_lat	chnowa nekhou fel sbe7 ?
+-	tn_lat	najem nbaddel el logha ?
+-	tn_lat	chnouma les effets secondaires mta3 Advil ?
+-	tn_lat	fama interaction bin Coumadine w Advil ?
+-	tn_lat	nzid nsawer ordonnance okhra ?
+-	tn_lat	kifech nfassakh ordonnance ?
+-	tn_lat	merci barcha 3aychek
+-	tn_ar	شنوة موجود في الوصفة الطبية؟
+-	tn_ar	فسرلي شنوة معناها هاذي؟
+-	tn_ar	نجم نعاود نصور الوصفة؟
+-	tn_ar	وقتاش ناخذ الدواء متاعي؟
+-	tn_ar	قداش من مرة في النهار ناخو دوليبران؟
+-	tn_ar	نحب نبدل كلمة السر
+-	tn_ar	شنوة ناخو الصباح؟
+-	tn_ar	نجم نزيد وصفة أخرى؟
+-	ar	ما هي الأدوية الموجودة في الوصفة؟
+-	ar	متى يجب أن أتناول دوائي؟
+-	ar	ما هي الآثار الجانبية للباراسيتامول؟
+-	ar	كيف أصور الوصفة الطبية؟
+-	ar	هل توجد تفاعلات بين أدويتي؟
+-	ar	ما معنى كلمة مضاد حيوي؟
+-	fr	Où sont mes anciennes ordonnances ?
+-	fr	Je peux remplacer la photo de mon ordonnance ?
+-	fr	À quoi sert le paracétamol ?
+-	fr	Quels sont les effets indésirables de l'ibuprofène ?
+-	fr	Comment changer ma langue ?
+-	fr	Qu'est-ce que je dois prendre ce soir ?

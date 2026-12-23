@@ -7,6 +7,8 @@ interactions, allergies) → réponse extractive. Information absente = « infor
 from sqlalchemy.orm import Session
 
 from .. import models
+from ..ai.chatbot import langues, safety_guardrails
+from ..core.config import get_settings
 from . import allergy_service, medication_service
 from . import knowledge_service as ks
 from . import ml_service
@@ -99,6 +101,11 @@ def ask(db: Session, user: models.User, question: str) -> dict:
     cache: dict = {}
     base = {"question": q, "intent": intent, "confidence": cls["confidence"], "intent_engine": cls["engine"], "mode": "extractive",
             "llm_used": False, "sections": [], "sources": [], "entities": [], "insufficient": False, "disclaimer": DISCLAIMER}
+    # refus dans la langue de la question (ou message d'écoute en cas de détresse) ; en français, les textes historiques restent
+    langue, cat = langues.detecter_langue(q), cls.get("category")
+    if cat and (langue != langues.FR or cat == "detresse"):
+        texte = safety_guardrails.message(cat, langue, get_settings().emergency_text)
+        return {**base, "answer": texte, "safety": "emergency" if cls.get("emergency") else "no_medical_advice", "sections": [{"title": "MediSense", "items": [{"text": texte}]}]}
     if cls.get("emergency"):
         return {**base, "answer": EMERGENCY_MSG, "safety": "emergency", "sections": [{"title": "Urgence", "items": [{"text": EMERGENCY_MSG}]}]}
     if intent == "medical_advice_request":

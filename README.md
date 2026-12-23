@@ -57,6 +57,7 @@ Autres : `/vision/quality`, `/vision/classify`, `/vision/packaging`, `/vision/co
 - Les lectures en conflit entre moteurs sont **conservées** (`conflicts`), pas écrasées.
 - « Aucune interaction documentée » n'est jamais présenté comme « sans risque ».
 - Le chatbot : garde-fous déterministes avant **et** après le LLM (diagnostic, prescription, dose, arrêt, urgence) ; sources numérotées ; citations inventées supprimées ; scan non confirmé étiqueté « NON VÉRIFIÉ ». Sans clé LLM (`LLM_PROVIDER=none`) il répond de façon extractive, avec ses sources.
+- Garde-fous en français, arabe et darija tunisienne (lettres arabes ou latines) : urgence, détresse, effet indésirable ressenti, arrêt, dose, remplacement, diagnostic, prescription. Le refus est donné dans la langue de la question. **Limite mesurée** : les tournures à mots connus sont reconnues, les phrases très indirectes souvent pas (14 sur 37 dans `backend/tests/data/chat_securite_difficile.tsv`). Toute réponse sans modèle de langage se termine donc par un rappel : ne rien changer au traitement, et les numéros d'urgence.
 - Un utilisateur ne voit jamais les scans, médicaments ou conversations d'un autre (404).
 - Connexion limitée à 5 essais par compte et par adresse sur 15 minutes (compteur en mémoire : un seul processus serveur).
 - Dimensions d'une image vérifiées avant décodage (60 millions de pixels au plus) ; en-têtes de sécurité (CSP, etc.) sur toutes les réponses.

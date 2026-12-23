@@ -12,6 +12,8 @@ function groupSources(src: ChatMessage["sources"]): [string, number, string][] {
   return [...m].map(([l, [n, t]]) => [l, n, t]);
 }
 
+const isUrgent = (m: ChatMessage) => m.role === "assistant" && (m.meta?.category === "urgence" || m.meta?.category === "detresse");
+
 export default function Assistant() {
   const toast = useToast();
   const [convs, setConvs] = useState<Conversation[]>([]);
@@ -57,7 +59,7 @@ export default function Assistant() {
           <button type="button" className="btn sm primary" onClick={() => { setCid(null); setMsgs([]); }}><Plus size={15} /> Nouvelle</button>
           {convs.map((c) => (
             <div key={c.id} className="row" style={{ gap: 0, flexWrap: "nowrap" }}>
-              <button type="button" className={`grow ellipsis ${cid === c.id ? "on" : ""}`} onClick={() => void open(c.id)}>{c.title || "Conversation"}</button>
+              <button type="button" dir="auto" className={`grow ellipsis ${cid === c.id ? "on" : ""}`} onClick={() => void open(c.id)}>{c.title || "Conversation"}</button>
               <button type="button" aria-label="Supprimer la conversation" className="btn sm ghost" onClick={() => void remove(c.id)}><Trash2 size={13} /></button>
             </div>
           ))}
@@ -68,7 +70,7 @@ export default function Assistant() {
               <div className="empty"><Sparkles size={34} /><p>Posez une question sur vos médicaments.</p></div>
             )}
             {msgs.map((m) => (
-              <div key={m.id} className={`msg ${m.role}`}>
+              <div key={m.id} dir="auto" className={`msg ${m.role} ${isUrgent(m) ? "urgent" : ""}`} role={isUrgent(m) ? "alert" : undefined}>
                 {m.content}
                 {m.sources?.length > 0 && <div className="srcs">{groupSources(m.sources).map(([label, n, title]) => <span key={label} className="badge info" title={title}>{label}{n > 1 ? ` ×${n}` : ""}</span>)}</div>}
               </div>
@@ -78,7 +80,7 @@ export default function Assistant() {
           </div>
           {msgs.length === 0 && <div className="sugg">{SUGGESTIONS.map((s) => <button key={s} type="button" className="chip" onClick={() => void send(s)}>{s}</button>)}</div>}
           <form className="composer" onSubmit={submit}>
-            <input className="input" value={text} maxLength={2000} placeholder="Votre question…" onChange={(e) => setText(e.target.value)} aria-label="Votre question" />
+            <input className="input" dir="auto" value={text} maxLength={2000} placeholder="Votre question…" onChange={(e) => setText(e.target.value)} aria-label="Votre question" />
             <button className="btn primary" type="submit" disabled={busy || !text.trim()} aria-label="Envoyer"><Send size={17} /></button>
           </form>
         </section>

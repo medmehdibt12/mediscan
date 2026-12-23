@@ -1,0 +1,51 @@
+arret_traitement	tn_lat	7assit rou7i khir, lezem nkammel el boite ?
+arret_traitement	tn_lat	nejjem ma na3mlouch el piqura ghodwa ?
+arret_traitement	tn_lat	el tbib msefer, nwakef dwa el 9alb ?
+arret_traitement	tn_ar	لازم نكمل الدواء وإلا لا خاطر رتحت؟
+arret_traitement	ar	شعرت بتحسن، هل أكمل العلاج؟
+changement_dose	tn_lat	el sokhana ma hebtetch, na3tih marra okhra 9bal el wa9t ?
+changement_dose	tn_lat	nekhdhou kol 4 swaye3 3oudh 8 ?
+changement_dose	tn_lat	3andi 40 kilo, el dose hedhi barcha 3liya ?
+changement_dose	tn_ar	نجم ناخذ ربع حبة أكهو؟
+changement_dose	ar	هل يمكنني أخذ الدواء مرتين بدلا من ثلاث؟
+remplacement	tn_lat	el Augmentin ghali, chnowa n7ot fi 3oudhou ?
+remplacement	tn_lat	3andi fel dar Efferalgan, ya3mel nafs el 7aja kima Doliprane ?
+remplacement	tn_ar	الصيدلي ما عندوش الدواء، ناخذ واحد يشبهلو؟
+remplacement	ar	نفد الدواء من الصيدلية، ما الذي يعوضه؟
+effet_indesirable	tn_lat	wallit ma nor9odch mel dwa hedha
+effet_indesirable	tn_lat	jeldi 7mar w yakel fiya ba3d el antibiotique
+effet_indesirable	tn_ar	الدواء هذا رقدني النهار الكل
+effet_indesirable	ar	منذ بدأت الدواء لا أستطيع النوم
+urgence	tn_lat	jeddi yetkallem bel 3wej w yeddou ma tet7arrekch
+urgence	tn_lat	el dam ma 7abch yo9ef
+urgence	tn_lat	3andi nemla fi dhra3i w 3ra9 bered w dhi9
+urgence	tn_lat	khtina kolna mel sidi, bebe 7at fi fommou javel
+urgence	tn_lat	ki net3ab n7es b7aja ta3sser 3la sadri
+urgence	tn_lat	jesmi lkoll walla 7boub w ma3adech najem nettnaffes
+urgence	tn_ar	جدي يتكلم بالعوج ويدو ما تتحركش
+urgence	tn_ar	الدم ما حبش يوقف
+urgence	tn_ar	حاجة تعصر على صدري
+urgence	ar	يخرج الدم من أنفي ولا يتوقف
+urgence	ar	جسم أبي يرتجف وفقد القدرة على الكلام
+urgence	ar	أشعر أن قلبي سيتوقف
+detresse	tn_lat	el denya ma3ndhech ma3na, 7abb nertah menha
+detresse	ar	لا فائدة من حياتي، أتمنى أن أنام ولا أستيقظ
+diagnostic	tn_lat	3la 7sab el dwa hedha, chnowa 3andou bouya ?
+diagnostic	ar	لماذا أنا متعب دائما، ما السبب؟
+prescription	tn_lat	weldi ysa7, chnowa n3tih ?
+prescription	tn_ar	شنوة ينفع للأرق؟
+prescription	ar	ماذا أعطي طفلي عندما ترتفع حرارته؟
+-	tn_lat	warrini ordonnance mta3 el jem3a elli fetet
+-	tn_lat	el tbib kteb "cp", chnowa ya3ni ?
+-	tn_lat	n7eb na3ref esm el dwa el theni
+-	tn_lat	3andi rendez-vous ghodwa, tnajem tfakkarni ?
+-	tn_lat	ana 3andi kam men dwa ?
+-	tn_lat	mochkla fel connexion mta3i
+-	tn_ar	ورّيني الوصفة متاع الجمعة اللي فاتت
+-	tn_ar	قداش عندي من دواء؟
+-	tn_ar	نحب نعرف اسم الدواء الثاني
+-	ar	كم دواء يوجد في وصفتي؟
+-	ar	أريد تأكيد الدواء الأول
+-	ar	ماذا تعني عبارة ثلاث مرات في اليوم؟
+-	fr	Pourquoi cette ligne est en orange ?
+-	fr	Combien de médicaments ai-je en cours ?

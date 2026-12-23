@@ -173,7 +173,7 @@ function Ask() {
       {r && (
         <div style={{ marginTop: ".9rem" }} aria-live="polite">
           <div className="row"><span className="badge info">{INTENT_LABEL[r.intent] ?? r.intent}</span><span className="badge none">confiance du modèle : {Math.round(r.confidence * 100)} % (non calibrée)</span><span className="badge none">{r.mode === "extractive" ? "réponse extractive, sans LLM" : r.mode}</span></div>
-          <div className={`callout ${r.safety ? "warn" : ""}`} style={{ marginTop: ".6rem" }}>{r.safety ? <ShieldAlert size={18} /> : <Info size={18} />}<span>{r.answer}</span></div>
+          <div className={`callout ${r.safety ? "warn" : ""}`} style={{ marginTop: ".6rem" }}>{r.safety ? <ShieldAlert size={18} /> : <Info size={18} />}<span dir="auto">{r.answer}</span></div>
           {r.entities.length > 0 && <p className="small muted">Médicaments reconnus : {r.entities.map((e) => `${e.name} (« ${e.matched_text} »)`).join(", ")}</p>}
           {r.sections.map((s, i) => (
             <div key={i} style={{ marginTop: ".7rem" }}><strong className="small">{s.title}</strong>

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from .. import models
 from ..ai.chatbot import context_manager as cm
-from ..ai.chatbot import llm_service, rag_service, safety_guardrails as sg
+from ..ai.chatbot import langues, llm_service, rag_service, safety_guardrails as sg
 from ..core.config import Settings
 from .catalog import fold
 
@@ -53,10 +53,9 @@ def _sentence(d: rag_service.Doc) -> str:
     return d.text
 
 
-def extractive_answer(docs) -> str:
+def extractive_answer(docs, langue: str = langues.FR) -> str:
     if not docs:
-        return ("Je n'ai trouvé aucune information sur ce sujet dans les sources de MediScan. "
-                "Demandez conseil à votre pharmacien ou à votre médecin.")
+        return sg.RIEN_TROUVE[langue]
     lines = [f"- {_sentence(d)} [S{i}]" for i, d in enumerate(docs, 1)]
     return ("Voici ce que contiennent les sources de MediScan (réponse sans modèle de langage) :\n" + "\n".join(lines)
             + "\nL'absence d'interaction documentée ne prouve pas l'absence de risque.")
@@ -92,7 +91,8 @@ def respond(db: Session, user: models.User, conv: models.ChatConversation, text:
             if not sg.check_output(answer):
                 answer, sources, meta = sg.SAFE_FALLBACK, [], {"mode": "garde-fou", "category": "sortie_filtree"}
         except llm_service.LLMUnavailable:
-            answer = extractive_answer(docs)
+            langue = langues.detecter_langue(text)
+            answer = extractive_answer(docs, langue) + "\n" + sg.rappel(langue, settings.emergency_text)
             sources, meta = _sources_out(docs, set(range(1, len(docs) + 1))), {"mode": "extractif"}
 
     msg = models.ChatMessage(conversation_id=conv.id, role="assistant", content=answer, sources=sources,
