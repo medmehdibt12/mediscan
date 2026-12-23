@@ -250,7 +250,7 @@ DOSE_RE = re.compile(
 DUREE_RE = re.compile(r"(\d+)\s*(jo\w{2,3}s?|jc\w{2,3}|jrs?\b|j\b|sem(?:aines?\b|\.|\b)|mois)", re.I)
 DUREE_SEULE_RE = re.compile(r"(?<![/\w])(jours|joury|jcurs|semaines|mois)\b", re.I)
 CONT_RE = re.compile(
-    r"^\W*(\d|(?-i:[lI|])\s|c\w{0,2}pri|cp\b|g\w?lule|sachet|ampoule|cuill|matin|soir|pendant|qsp|[(c]?max\b|toutes\b|chaque\b|si\s)",
+    r"^\W*(\d|(?-i:[lI|])\s|ap{1,2}li\w{2,5}\s|c\w{0,2}pri|cp\b|g\w?lule|sachet|ampoule|cuill|matin|soir|p?endant|qsp|[(c]?max\b|toutes\b|chaque\b|si\s)",
     re.I,
 )
 
@@ -376,8 +376,37 @@ FIN_DU_NOM = {"si", "pendant", "matin", "soir", "midi", "toutes", "chaque", "max
 LIST_MARK_RE = re.compile(r"^\s*[\(\[]?\d{1,2}\s*(?:\)|\]|/\s|\.\s)\s*")
 
 
+# « 2) Gaviscon 250 mg » souvent lu « 2j Gaviscon 250 mg » : sans correction, le numéro devient une durée de « 2 jours ». On ne corrige
+# que devant un mot suivi d'un dosage, ou un mot à majuscule qui n'est pas une consigne (« 7j Toutes les 8 h » reste une durée).
+LIST_J_RE = re.compile(
+    r"^(\W*\d{1,2})[jJ]\s+(?=[A-Za-zÀ-ÿ\-]{4,}\s+\d+(?:[.,]\d+)?\s*(?:m[g9q]|mcg|[µu]g|g\b|%)"
+    r"|(?!Tou[ts]|Matin|Soir|Midi|Pendant|Avant|Apr|Chaque|Puis|Appl)[A-ZÀ-Ý][a-zà-ÿ]{3,})")
+
+
 def strip_list_mark(line):
     return LIST_MARK_RE.sub("", line, count=1)
+
+
+# Dosage écrit juste après le nom (« Gaviscon 250 m9 », « Flagyl 500 mq ») : preuve que la ligne nomme un médicament, même inconnu.
+FORCE_RE = re.compile(r"\d+(?:[.,]\d+)?\s*(?:m[g9q]|mcg|[µu]g|g|ml|%)(?![A-Za-zÀ-ÿ])", re.I)
+
+
+def unknown_name(line):
+    """Ligne qui nomme un médicament ABSENT de la base : « 2) Gaviscon 250 mg », « 1) Flagyl ». Renvoie (nom lu, dosage écrit ?) ou None.
+    Il faut une preuve : un dosage après le nom, ou un numéro de liste (alors confirmé seulement si une consigne suit, cf. extract_all)."""
+    if HEADER_RE.search(line) or ":" in line:
+        return None
+    nu = strip_list_mark(line).lstrip("-–—•*. ")
+    m = re.match(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'\-]{3,}(?:\s+[A-Za-zÀ-ÿ'\-]+){0,2}", nu)
+    if not m or norm(m.group().split()[0]) in STOP_LEAD | STOP_HINTS | CONSIGNES:
+        return None
+    force = bool(FORCE_RE.match(nu[m.end():].lstrip(" ,")))
+    if not force and not LIST_MARK_RE.match(line):
+        return None
+    return m.group().strip(), force
+
+
+CONSIGNES = {"appliquer", "prendre", "mettre", "instiller", "toutes", "chaque", "jusqu", "avant", "apres", "renouveler", "faire"}
 
 
 STOP_HINTS = {"voie", "orale", "sol", "buv", "comprime", "comprimes", "gelule", "gelules", "sirop", "ampoule", "poudre"}
@@ -436,6 +465,7 @@ def is_header(text):
 
 def extract_line(line):
     """Renvoie un dict (médicament, dose, fréquence, durée) ou None si la ligne n'est pas un médicament."""
+    line = LIST_J_RE.sub(r"\1) ", line)
     has_colon = ":" in line
     head, rest = line.split(":", 1) if has_colon else (line, line)
     cand = strip_list_mark(head).lstrip("-•* ").strip()
@@ -469,6 +499,11 @@ def extract_line(line):
             e["note"] = _dosage_note(name, lu)
         _apply_colist(e, line)          # « AMOXICILLINE 500 mg, CLAMOXYL 500 mg » : plusieurs noms même si la consigne est illisible
         return e
+    if not m and (u := unknown_name(line)):
+        # nom absent de la base, consigne sur la ligne suivante : sans cette entrée, la consigne prenait la place du nom
+        nom, force = u
+        return {**base, "nom_lu": nom, "hints": hints or [nom], "seul": True, "nom": None, "score": 0, "a_confirmer": True,
+                "inconnu": True, "force": force}
     return None
 
 
@@ -492,6 +527,7 @@ def extract_all(lines):
             continue
         can_merge = (
             e["nom"] is None
+            and not e.get("inconnu")
             and last is not None
             and CONT_RE.match(line.lstrip("-•* "))
             and (any(_missing(last[f]) for f in FIELDS) or _complete_plafond(last, e))
@@ -513,7 +549,8 @@ def extract_all(lines):
             for name, score, ok in e.pop("coligne", []):   # même consigne, autre médicament : entrée séparée
                 out.append({**e, "idx": [i], "nom": name, "score": round(score, 1), "a_confirmer": True, "dosage_ok": ok,
                             "note": "Même ligne que le médicament précédent : vérifiez ce nom et le dosage."})
-    return out
+    # nom inconnu sans dosage écrit ni consigne à la suite (« 12. Rue Habib ») : rien ne prouve que c'est un médicament
+    return [e for e in out if not e.get("inconnu") or e["force"] or any(e[f] is not None for f in FIELDS)]
 
 
 def evaluate(labels, extracted_map):

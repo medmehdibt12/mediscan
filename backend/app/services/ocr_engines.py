@@ -2,6 +2,8 @@
 import logging
 import re
 
+import cv2
+
 from .. import ml
 from ..ai.vision import zones as zn
 from ..ocr_eval import to_lines
@@ -53,6 +55,18 @@ def run_engines(img_bgr, moteur: str = "auto"):
         except Exception as e:  # modèle absent ou erreur : retour à EasyOCR seul
             log.warning("TrOCR indisponible : %s", type(e).__name__)
     return lines_easy, details
+
+
+def lettres_lues(img_bgr, cote: int = 1200) -> float | None:
+    """Quantité de lettres reconnues par EasyOCR, pondérée par sa confiance (choix du sens d'une page couchée). None si indisponible."""
+    s = cote / max(img_bgr.shape[:2])
+    if s < 1:
+        img_bgr = cv2.resize(img_bgr, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    try:
+        return float(sum(c * sum(x.isalpha() for x in t) for _, t, c in get_reader().readtext(img_bgr)))
+    except Exception as e:
+        log.warning("EasyOCR (sens de la page) indisponible : %s", type(e).__name__)
+        return None
 
 
 def _read_easy_zone(reader, img, box):

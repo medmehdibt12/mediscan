@@ -7,7 +7,7 @@ import time
 
 import cv2
 
-from ..ai.vision import document_detector, enhance, image_quality
+from ..ai.vision import document_detector, enhance, image_quality, orientation
 from ..imgprep import deskew
 from . import ocr_engines, ocr_fusion
 
@@ -15,17 +15,19 @@ MAX_SIDE = 2000
 
 
 def prepare(img):
-    """Réduit, redresse la feuille (perspective) puis corrige l'inclinaison. Renvoie (image, infos)."""
+    """Réduit, remet droite une page couchée, redresse la feuille (perspective) puis corrige l'inclinaison. Renvoie (image, infos)."""
     h, w = img.shape[:2]
     if max(h, w) > MAX_SIDE:
         s = MAX_SIDE / max(h, w)
         img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    img, rotation = orientation.redresser(img, ocr_engines.lettres_lues)
     doc = document_detector.detect(img)
     warped = False
     if doc["should_warp"]:
         img, warped = document_detector.warp(img, doc["corners"]), True
     img = deskew(img)
-    return img, {"document_found": doc["found"], "perspective_corrected": warped, "area_ratio": doc["area_ratio"]}
+    return img, {"document_found": doc["found"], "perspective_corrected": warped, "area_ratio": doc["area_ratio"],
+                 "rotation": rotation}
 
 
 def _legacy_med(it: dict) -> dict:
